@@ -389,6 +389,13 @@ def get_js(filename: str):
         return FileResponse(f"{filename}.js", headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"})
     raise HTTPException(status_code=404, detail="File not found")
 
+@app.get("/vendor/{filename}.js")
+def get_vendor_js(filename: str):
+    path = os.path.join("vendor", f"{filename}.js")
+    if os.path.exists(path):
+        return FileResponse(path, media_type="application/javascript", headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"})
+    raise HTTPException(status_code=404, detail="File not found")
+
 @app.get("/{filename}.json")
 def get_json(filename: str):
     if os.path.exists(f"{filename}.json"):

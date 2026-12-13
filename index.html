@@ -55,7 +55,7 @@
     <!-- Load YouTube IFrame API asynchronously without blocking HTML parsing -->
     <script src="https://www.youtube.com/iframe_api" async></script>
     
-    <link rel="stylesheet" href="style_mobile_fix_v4.css?v=371">
+    <link rel="stylesheet" href="style_mobile_fix_v4.css?v=372">
     <link rel="stylesheet" href="desktop_stacks.css?v=4" media="(min-width: 769px)">
     <link rel="stylesheet" href="braccato_unison.css?v=1">
     <link rel="manifest" href="manifest.json">
@@ -2407,13 +2407,8 @@
                     </button>
                 </div>
 
-                <!-- Bottom Player Action Bar: Lyrics on Left, Cast/Capsule in Center, Queue on Right -->
+                <!-- Bottom Player Action Bar: Cast/Queue Capsule -->
                 <div class="player-bottom-utility-row">
-                    <button id="player-lyrics-btn" class="player-utility-btn active" title="Toggle Lyrics">
-                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-                            <path d="M19.5 3.5h-15C3.12 3.5 2 4.62 2 6v9c0 1.38 1.12 2.5 2.5 2.5h2v3.25c0 .67.81 1 1.28.53L11.53 17.5h7.97c1.38 0 2.5-1.12 2.5-2.5V6c0-1.38-1.12-2.5-2.5-2.5zm-11 8.5c-.83 0-1.5-.67-1.5-1.5 0-.41.17-.79.44-1.06.66-.66.86-1.04.86-1.69h-1.3c0-.55.45-1 1-1 1.38 0 2.5 1.12 2.5 2.5 0 .97-.43 1.63-1.06 2.25-.13.13-.25.26-.44.5zm6 0c-.83 0-1.5-.67-1.5-1.5 0-.41.17-.79.44-1.06.66-.66.86-1.04.86-1.69h-1.3c0-.55.45-1 1-1 1.38 0 2.5 1.12 2.5 2.5 0 .97-.43 1.63-1.06 2.25-.13.13-.25.26-.44.5z"/>
-                        </svg>
-                    </button>
                     <button id="player-cast-btn" class="player-utility-btn" title="Cast Audio" onclick="alert('AxioTune Cast is active on your network');">
                         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"></path>
@@ -2432,11 +2427,6 @@
                             <span style="font-size:18px; line-height:1; font-weight:700;">∞</span >
                         </button>
                     </div>
-                    <button id="player-queue-btn" class="player-utility-btn" title="Toggle Queue">
-                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-                            <path d="M4 6a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm0 7.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm0 7.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM8.5 4.5h12c.55 0 1 .45 1 1s-.45 1-1 1h-12c-.55 0-1-.45-1-1s.45-1 1-1zm0 7.5h12c.55 0 1 .45 1 1s-.45 1-1 1h-12c-.55 0-1-.45-1-1s.45-1 1-1zm0 7.5h12c.55 0 1 .45 1 1s-.45 1-1 1h-12c-.55 0-1-.45-1-1s.45-1 1-1z"/>
-                        </svg>
-                    </button>
                 </div>
                 <!-- BitChord Phone Device Label -->
                 <div class="player-device-label">AXIØN's Phone</div>
@@ -2453,6 +2443,21 @@
                     </div>
                 </div>
             </div>
+
+        <!-- Top-Right Unified Liquid Glass Lyrics | Queue Pill -->
+        <div id="player-top-utility-pill" class="player-top-utility-pill" role="group" aria-label="Lyrics and Queue">
+            <button id="player-lyrics-btn" class="player-utility-btn active" title="Toggle Lyrics" aria-label="Lyrics">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                    <path d="M19.5 3.5h-15C3.12 3.5 2 4.62 2 6v9c0 1.38 1.12 2.5 2.5 2.5h2v3.25c0 .67.81 1 1.28.53L11.53 17.5h7.97c1.38 0 2.5-1.12 2.5-2.5V6c0-1.38-1.12-2.5-2.5-2.5zm-11 8.5c-.83 0-1.5-.67-1.5-1.5 0-.41.17-.79.44-1.06.66-.66.86-1.04.86-1.69h-1.3c0-.55.45-1 1-1 1.38 0 2.5 1.12 2.5 2.5 0 .97-.43 1.63-1.06 2.25-.13.13-.25.26-.44.5zm6 0c-.83 0-1.5-.67-1.5-1.5 0-.41.17-.79.44-1.06.66-.66.86-1.04.86-1.69h-1.3c0-.55.45-1 1-1 1.38 0 2.5 1.12 2.5 2.5 0 .97-.43 1.63-1.06 2.25-.13.13-.25.26-.44.5z"/>
+                </svg>
+            </button>
+            <span class="player-pill-divider" aria-hidden="true"></span>
+            <button id="player-queue-btn" class="player-utility-btn" title="Toggle Queue" aria-label="Queue">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                    <path d="M4 6a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm0 7.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm0 7.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM8.5 4.5h12c.55 0 1 .45 1 1s-.45 1-1 1h-12c-.55 0-1-.45-1-1s.45-1 1-1zm0 7.5h12c.55 0 1 .45 1 1s-.45 1-1 1h-12c-.55 0-1-.45-1-1s.45-1 1-1zm0 7.5h12c.55 0 1 .45 1 1s-.45 1-1 1h-12c-.55 0-1-.45-1-1s.45-1 1-1z"/>
+                </svg>
+            </button>
+        </div>
 
         <!-- Right Panel (Lyrics) -->
         <div id="right-panel">
@@ -3698,22 +3703,82 @@
             <div id="youtube-player" style="position: fixed; bottom: 0; right: 0; width: 200px; height: 200px; pointer-events: none; opacity: 0.001; z-index: -9999;"></div>
         </div>
 
-    <!-- Mini Player Pill -->
-    <div id="mini-player" class="hidden-mini">
-        <img id="mini-cover" src="default_cover.jpg?v=3" alt="Mini Cover" onerror="this.onerror=null; this.src='default_cover.jpg?v=3';">
-        <div id="mini-info">
-            <div id="mini-title">AxioTune</div>
-            <div id="mini-artist">Ready to stream</div>
-        </div>
-        <div id="mini-controls">
-            <button id="mini-play-pause-btn" class="mini-btn">
+    <!-- Apple Music Tahoe Floating Liquid Glass Mini Player -->
+    <div id="mini-player" class="hidden-mini" role="region" aria-label="Mini Player">
+        <div class="mini-transport-group">
+            <button id="mini-shuffle-btn" class="mini-btn mini-btn-sm" title="Shuffle" aria-label="Shuffle">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+            </button>
+            <button id="mini-prev-btn" class="mini-btn" title="Previous" aria-label="Previous">
+                <svg viewBox="0 0 24 24"><path d="M19.5 6.48v11.04c0 .8-.99 1.26-1.63.82l-8.2-5.56a.93.93 0 0 1 0-1.56l8.2-5.56c.64-.44 1.63.02 1.63.82zm-8.8 0v11.04c0 .8-.99 1.26-1.63.82l-8.2-5.56a.93.93 0 0 1 0-1.56l8.2-5.56c.64-.44 1.63.02 1.63.82z"/></svg>
+            </button>
+            <button id="mini-play-pause-btn" class="mini-btn mini-btn-primary" title="Play / Pause" aria-label="Play or Pause">
                 <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             </button>
-            <button id="mini-next-btn" class="mini-btn" title="Next">
-                <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+            <button id="mini-next-btn" class="mini-btn" title="Next" aria-label="Next">
+                <svg viewBox="0 0 24 24"><path d="M4.5 6.48v11.04c0 .8.99 1.26 1.63.82l8.2-5.56a.93.93 0 0 0 0-1.56l-8.2-5.56c-.64-.44-1.63.02-1.63.82zm8.8 0v11.04c0 .8.99 1.26 1.63.82l8.2-5.56a.93.93 0 0 0 0-1.56l-8.2-5.56c-.64-.44-1.63.02-1.63.82z"/></svg>
+            </button>
+            <button id="mini-repeat-btn" class="mini-btn mini-btn-sm" title="Repeat" aria-label="Repeat">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            </button>
+        </div>
+
+        <div class="mini-now-playing" id="mini-now-playing-trigger">
+            <img id="mini-cover" src="default_cover.jpg?v=3" alt="Mini Cover" onerror="this.onerror=null; this.src='default_cover.jpg?v=3';">
+            <div id="mini-info">
+                <div id="mini-title">AxioTune</div>
+                <div id="mini-artist">Ready to stream</div>
+            </div>
+        </div>
+
+        <div id="mini-controls" class="mini-utility-group">
+            <button id="mini-lyrics-btn" class="mini-btn" title="Lyrics Drawer" aria-label="Toggle Mini Lyrics">
+                <svg viewBox="0 0 24 24"><path d="M19.5 3.5h-15C3.12 3.5 2 4.62 2 6v9c0 1.38 1.12 2.5 2.5 2.5h2v3.25c0 .67.81 1 1.28.53L11.53 17.5h7.97c1.38 0 2.5-1.12 2.5-2.5V6c0-1.38-1.12-2.5-2.5-2.5zm-11 8.5c-.83 0-1.5-.67-1.5-1.5 0-.41.17-.79.44-1.06.66-.66.86-1.04.86-1.69h-1.3c0-.55.45-1 1-1 1.38 0 2.5 1.12 2.5 2.5 0 .97-.43 1.63-1.06 2.25-.13.13-.25.26-.44.5zm6 0c-.83 0-1.5-.67-1.5-1.5 0-.41.17-.79.44-1.06.66-.66.86-1.04.86-1.69h-1.3c0-.55.45-1 1-1 1.38 0 2.5 1.12 2.5 2.5 0 .97-.43 1.63-1.06 2.25-.13.13-.25.26-.44.5z"/></svg>
+            </button>
+            <button id="mini-queue-btn" class="mini-btn" title="Queue" aria-label="Toggle Queue">
+                <svg viewBox="0 0 24 24"><path d="M4 6a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm0 7.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm0 7.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM8.5 4.5h12c.55 0 1 .45 1 1s-.45 1-1 1h-12c-.55 0-1-.45-1-1s.45-1 1-1zm0 7.5h12c.55 0 1 .45 1 1s-.45 1-1 1h-12c-.55 0-1-.45-1-1s.45-1 1-1zm0 7.5h12c.55 0 1 .45 1 1s-.45 1-1 1h-12c-.55 0-1-.45-1-1s.45-1 1-1z"/></svg>
+            </button>
+            <button id="mini-audio-btn" class="mini-btn" title="Audio Quality & Output" aria-label="Audio Quality">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>
+            </button>
+            <button id="mini-volume-btn" class="mini-btn" title="Volume" aria-label="Volume Control">
+                <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
             </button>
         </div>
     </div>
+
+    <!-- Mini Player Floating Popovers (Audio Quality + Volume) -->
+    <div id="mini-audio-popover" class="mini-popover hidden" role="dialog" aria-label="Audio Output & Quality">
+        <div class="mini-pop-title">Audio Output</div>
+        <button type="button" class="mini-pop-opt" data-quality="auto"><span>Auto Adaptive</span><span class="mini-pop-badge">Smart</span></button>
+        <button type="button" class="mini-pop-opt" data-quality="hq"><span>High Quality</span><span class="mini-pop-badge">160k</span></button>
+        <button type="button" class="mini-pop-opt" data-quality="ultra"><span>Ultra Lossless</span><span class="mini-pop-badge">320k</span></button>
+    </div>
+    <div id="mini-volume-popover" class="mini-popover mini-volume-pop hidden" role="dialog" aria-label="Volume Control">
+        <button type="button" id="mini-mute-toggle" class="mini-pop-mute" title="Mute / Unmute" aria-label="Mute">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+        </button>
+        <input type="range" id="mini-volume-slider" min="0" max="1" step="0.02" value="1" aria-label="Volume">
+        <span id="mini-volume-pct" class="mini-pop-pct">100%</span>
+    </div>
+
+    <!-- Floating Right-Side Lyrics Drawer (Opened from Mini Player Lyrics Button) -->
+    <aside id="mini-lyrics-drawer" class="mini-lyrics-drawer hidden-drawer" aria-label="Floating Lyrics">
+        <div class="mld-header">
+            <img id="mld-cover" src="default_cover.jpg?v=3" alt="" onerror="this.onerror=null;this.src='default_cover.jpg?v=3';">
+            <div class="mld-meta">
+                <div id="mld-title" class="mld-title">AxioTune</div>
+                <div id="mld-artist" class="mld-artist">Lyrics</div>
+            </div>
+            <button type="button" id="mld-expand-btn" class="mld-btn" title="Open Full Player" aria-label="Open Full Player">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            </button>
+            <button type="button" id="mld-close-btn" class="mld-btn" title="Close Lyrics" aria-label="Close">✕</button>
+        </div>
+        <div id="mini-lyrics-drawer-body" class="mld-body">
+            <div class="mld-empty">Play a track to see live synced lyrics here.</div>
+        </div>
+    </aside>
 
     <!-- Add to Playlist Popup -->
     <div id="add-to-playlist-popup" class="add-to-playlist-popup">
@@ -3891,7 +3956,7 @@
     </nav>
 
     <script src="braccato_unison_bundle.js?v=12"></script>
-    <script src="app_v3.js?v=358"></script>
+    <script src="app_v3.js?v=359"></script>
     <script src="desktop_stacks.js?v=5" defer></script>
     <script src="mobile_stacks.js?v=11" defer></script>
     <script>
