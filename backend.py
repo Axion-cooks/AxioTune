@@ -1779,7 +1779,7 @@ async def get_home(seeds: str = "", history: str = "", taste_artists: str = "", 
     try:
         async def _safe_home_full():
             try:
-                return await asyncio.wait_for(asyncio.to_thread(lambda: ytmusic.get_home(limit=25)), timeout=6.0)
+                return await asyncio.wait_for(asyncio.to_thread(lambda: ytmusic.get_home(limit=25)), timeout=10.0)
             except Exception:
                 return []
         home_data, (taste_seeds, taste_tracks) = await asyncio.gather(
@@ -1897,6 +1897,37 @@ async def get_artist(id: str):
             return ytmusic.get_artist(id)
 
         artist = await run_sync(fetch_artist)
+        artist_name = (artist or {}).get("name") or ""
+
+        async def fetch_artist_playlists():
+            if not artist_name:
+                return []
+            try:
+                def _search_pls():
+                    res = ytmusic.search(f"{artist_name}", filter="playlists", limit=8) or []
+                    cleaned = []
+                    seen = set()
+                    for p in res:
+                        bid = p.get("browseId")
+                        title = p.get("title")
+                        if not bid or not title or bid in seen:
+                            continue
+                        seen.add(bid)
+                        cleaned.append({
+                            "browseId": bid,
+                            "title": title,
+                            "author": p.get("author") or "Playlist",
+                            "itemCount": p.get("itemCount") or "",
+                            "thumbnails": p.get("thumbnails") or [],
+                        })
+                    return cleaned
+                return await asyncio.wait_for(asyncio.to_thread(_search_pls), timeout=3.0)
+            except Exception:
+                return []
+
+        if isinstance(artist, dict):
+            artist["playlists"] = await fetch_artist_playlists()
+
         return {"status": "success", "artist": artist}
     except Exception as e:
         return {"status": "error", "message": str(e)}

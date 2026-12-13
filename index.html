@@ -55,7 +55,7 @@
     <!-- Load YouTube IFrame API asynchronously without blocking HTML parsing -->
     <script src="https://www.youtube.com/iframe_api" async></script>
     
-    <link rel="stylesheet" href="style_mobile_fix_v4.css?v=377">
+    <link rel="stylesheet" href="style_mobile_fix_v4.css?v=379">
     <link rel="stylesheet" href="desktop_stacks.css?v=4" media="(min-width: 769px)">
     <link rel="stylesheet" href="braccato_unison.css?v=1">
     <link rel="manifest" href="manifest.json">
@@ -102,11 +102,9 @@
                 padding: 0 16px !important;
                 box-sizing: border-box !important;
                 border-radius: 999px !important;
-                background: rgba(255, 255, 255, 0.08) !important;
-                border: 1px solid rgba(255, 255, 255, 0.15) !important;
-                box-shadow: none !important;
-                backdrop-filter: none !important;
-                -webkit-backdrop-filter: none !important;
+                background: rgba(24, 24, 28, 0.34) !important;
+                border: 1px solid rgba(255, 255, 255, 0.24) !important;
+                box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.36) !important;
             }
             #pc-sticky-header .pch-action-group {
                 display: flex !important;
@@ -114,11 +112,9 @@
                 gap: 2px !important;
                 padding: 4px !important;
                 border-radius: 999px !important;
-                background: rgba(255, 255, 255, 0.08) !important;
-                border: 1px solid rgba(255, 255, 255, 0.15) !important;
-                box-shadow: none !important;
-                backdrop-filter: none !important;
-                -webkit-backdrop-filter: none !important;
+                background: rgba(24, 24, 28, 0.34) !important;
+                border: 1px solid rgba(255, 255, 255, 0.24) !important;
+                box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.36) !important;
             }
             #pc-sticky-header .pch-glass-bg,
             #pc-sticky-header .pch-border-line {
@@ -1906,7 +1902,7 @@
 
         <!-- RIGHT: Action buttons -->
         <div class="pch-actions">
-            <div class="pch-action-group">
+            <div class="pch-action-group" id="pch-action-group">
                 <!-- GitHub Button (with dynamic rotating BG effect) -->
             <a href="https://github.com/Axion-Builds/AxioTune" target="_blank" rel="noopener noreferrer" class="Btn" title="AxioTune on GitHub" style="text-decoration: none;">
                 <span class="svgContainer">
@@ -1928,7 +1924,7 @@
             </button>
             </div>
             <!-- Profile & Settings -->
-            <button class="pch-action-btn pch-profile-btn" title="Profile / Sign In" onclick="if(typeof openLoginPortal === 'function') openLoginPortal(); else if(typeof openProfileModal === 'function') openProfileModal();">
+            <button class="pch-action-btn pch-profile-btn" id="pch-profile-btn" title="Profile / Sign In" onclick="if(typeof openLoginPortal === 'function') openLoginPortal(); else if(typeof openProfileModal === 'function') openProfileModal();">
                 <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
             </button>
         </div>
@@ -3970,7 +3966,7 @@
     </nav>
 
     <script src="braccato_unison_bundle.js?v=12"></script>
-    <script src="app_v3.js?v=364"></script>
+    <script src="app_v3.js?v=365"></script>
     <script src="desktop_stacks.js?v=5" defer></script>
     <script src="mobile_stacks.js?v=11" defer></script>
     <script>

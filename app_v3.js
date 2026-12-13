@@ -2375,7 +2375,9 @@ function onPlayerStateChange(event) {
         // ============================================================
         const fullScreenBtn = document.getElementById('full-screen-btn');
         if (fullScreenBtn) {
-            fullScreenBtn.addEventListener('click', () => {
+            fullScreenBtn.addEventListener('click', (e) => {
+                e.currentTarget?.blur?.();
+                window.hidePosterHoverActions?.();
                 if (!document.fullscreenElement) {
                     document.documentElement.requestFullscreen().catch(err => console.log(err));
                 } else {
@@ -2399,6 +2401,9 @@ function onPlayerStateChange(event) {
         document.addEventListener('fullscreenchange', () => {
             const isFs = !!document.fullscreenElement;
             clearTimeout(_fsUiHideTimer);
+            fullScreenBtn?.blur?.();
+            document.getElementById('floating-pip-btn')?.blur?.();
+            window.hidePosterHoverActions?.();
             if (isFs) {
                 document.body.classList.add('full-screen-mode');
                 document.body.classList.remove('show-ui');
@@ -8576,104 +8581,311 @@ function onPlayerStateChange(event) {
             else if (typeof showHome === 'function') showHome();
         });
 
+        function normalizeReleaseYear(val) {
+            const m = String(val || '').match(/(19|20)\d{2}/);
+            return m ? parseInt(m[0], 10) : 0;
+        }
+
+        function sortArtistReleasesNewestFirst(items) {
+            if (!Array.isArray(items)) return [];
+            return items.slice().sort((a, b) => normalizeReleaseYear(b.year) - normalizeReleaseYear(a.year));
+        }
+
+        function buildArtistMediaCardHtml({ imageUrl, title, subtitle, onclickAttr, extraClass = '' }) {
+            return `
+                <div class="am-media-card ${extraClass}" onclick="${onclickAttr}">
+                    <div class="am-media-cover-wrap">
+                        <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(title)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='default_cover.jpg'">
+                        <span class="am-media-play-badge" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.54.84l11-6.86a1 1 0 0 0 0-1.68l-11-6.86A1 1 0 0 0 8 5.14z"/></svg>
+                        </span>
+                    </div>
+                    <div class="am-media-title">${escapeHtml(title)}</div>
+                    <div class="am-media-sub">${escapeHtml(subtitle)}</div>
+                </div>
+            `;
+        }
+
+        function buildArtistTrackRowHtml(song, idx, artistName) {
+            const songThumb = song.thumbnails && song.thumbnails.length > 0
+                ? getCoverUrl(song.title, song.thumbnails[song.thumbnails.length - 1].url, song.id || song.videoId)
+                : 'default_cover.jpg';
+            const vid = song.videoId || song.id || '';
+            const albumLabel = song.album?.name || artistName;
+            const ctxQuery = `${song.title} ${artistName}`.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            return `
+                <div class="am-song-row" onclick="window.playArtistTrack(${idx})">
+                    <div class="am-song-thumb-wrap">
+                        <img src="${escapeHtml(songThumb)}" alt="${escapeHtml(song.title)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='default_cover.jpg'">
+                        <span class="am-song-hover-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+                    </div>
+                    <div class="am-song-meta">
+                        <div class="am-song-title">${escapeHtml(song.title)}</div>
+                        <div class="am-song-sub">${escapeHtml(albumLabel)}</div>
+                    </div>
+                    <button class="am-song-more-btn" title="More options" aria-label="More options" onclick="event.stopPropagation(); openSongContextMenu(event, '${ctxQuery}', '${escapeHtml(vid)}')">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                    </button>
+                </div>
+            `;
+        }
+
         async function showArtistPage(browseId) {
             showScreenExcept('artist-screen');
             const content = document.getElementById('artist-content');
             content.innerHTML = '<div class="empty-state loading-state-wrapper" style="margin-top:100px;">' + TERMINAL_LOADER_HTML + '</div>';
-            
+
             try {
                 const res = await fetch(`/api/artist?id=${encodeURIComponent(browseId)}`);
                 const data = await res.json();
-                
+
                 if (data.status === 'success' && data.artist) {
                     const artist = data.artist;
-                    const thumb = artist.thumbnails && artist.thumbnails.length > 0 ? getCoverUrl(artist.name, artist.thumbnails[artist.thumbnails.length-1].url) : 'default_cover.jpg';
-                    const subs = artist.subscribers ? ` • ${artist.subscribers}` : '';
-                    
-                    let html = `
-                        <div class="hero-banner">
-                            <button class="screen-back-btn hero-back-btn" title="Back" onclick="window.goBack()">
-                                <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-                            </button>
-                            <div class="hero-bg" style="background-image: url('${thumb}')"></div>
-                            <div class="hero-content">
-                                <img src="${thumb}" alt="${artist.name}" class="hero-avatar anim-pop">
-                                <div class="hero-info">
-                                    <h1 class="anim-slide-up" style="animation-delay: 0.1s">${artist.name}</h1>
-                                    <p class="anim-slide-up" style="animation-delay: 0.2s">Artist${subs}</p>
-                                    <div class="apple-btn-row anim-slide-up" style="animation-delay: 0.3s">
-                                        <button class="apple-btn apple-play-btn" onclick="playFirstTrack()"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Play</button>
-                                        <button class="apple-btn apple-shuffle-btn" onclick="playFirstTrack()"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M10.59,9.17L5.41,4,4,5.41l5.17,5.17,1.42-1.41zM14.5,4l2.04,2.04L4,18.59,5.41,20l12.55-12.55L20,9.5V4h-5.5zm.33,9.41l-1.41,1.41,3.13,3.13L14.5,20H20v-5.5l-2.04,2.04-3.13-3.13z"/></svg> Shuffle</button>
-                                        ${getFollowButtonHtml(browseId, artist.name, thumb)}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                    
-                    let firstSongJson = '';
+                    const artistName = artist.name || 'Artist';
+                    const rawThumb = artist.thumbnails && artist.thumbnails.length > 0 ? artist.thumbnails[artist.thumbnails.length - 1].url : '';
+                    const thumb = rawThumb ? getCoverUrl(artistName, rawThumb) : 'default_cover.jpg';
+                    const listenerParts = [];
+                    if (artist.monthlyListeners) listenerParts.push(`${artist.monthlyListeners} monthly listeners`);
+                    if (artist.subscribers) listenerParts.push(`${artist.subscribers} subscribers`);
+                    const statsText = listenerParts.join(' • ') || 'Verified Artist';
 
-                    if (artist.songs && artist.songs.results && artist.songs.results.length > 0) {
-                        let seeAllBtn = '';
-                        if (artist.songs.browseId) {
-                            seeAllBtn = `<button class="see-all-btn anim-slide-up" style="animation-delay: 0.4s" onclick="fetchArtistAllSongs('${artist.songs.browseId}', '${artist.name.replace(/'/g, "\\'")}')">See All</button>`;
-                        }
-                        html += `<div class="page-section"><div class="section-header"><h2 class="anim-slide-up" style="animation-delay: 0.4s">Top Songs</h2>${seeAllBtn}</div><div class="tracklist-container" id="artist-songs-container">`;
-                        artist.songs.results.forEach((song, idx) => {
-                            const songThumb = song.thumbnails && song.thumbnails.length > 0 ? getCoverUrl(song.title, song.thumbnails[song.thumbnails.length-1].url, song.id || song.videoId) : 'default_cover.jpg';
-                            const songJson = JSON.stringify({title: song.title, artist: artist.name}).replace(/"/g, '&quot;');
-                            if(idx === 0) firstSongJson = songJson;
-                            const delay = 0.4 + (idx * 0.05);
-                            html += `
-                                <div class="tracklist-item anim-slide-up" style="animation-delay: ${delay}s" onclick="playTrackFromList('${songJson}')">
-                                    <div class="tracklist-index">${idx + 1}</div>
-                                    <img src="${songThumb}">
-                                    <div class="tracklist-info">
-                                        <div class="tracklist-title">${song.title}</div>
-                                        <div class="tracklist-artist">${artist.name}</div>
-                                    </div>
-                                    <button class="song-options-btn" onclick="event.stopPropagation(); openSongContextMenu(event, '${song.title.replace(/'/g, "\\'").replace(/"/g, '&quot;')} ${artist.name.replace(/'/g, "\\'").replace(/"/g, '&quot;')}')">
-                                        <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
-                                    </button>
-                                    <button class="premium-play-btn"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
-                                </div>
-                            `;
-                        });
-                        html += `</div></div>`;
-                    }
-                    
-                    if (artist.albums && artist.albums.results && artist.albums.results.length > 0) {
-                        html += `<div class="page-section"><h2 class="anim-slide-up" style="animation-delay: 0.8s">Albums</h2><div class="vinyl-scroll-container anim-slide-up" style="animation-delay: 0.9s">`;
-                        artist.albums.results.forEach(album => {
-                            const albThumb = album.thumbnails && album.thumbnails.length > 0 ? getCoverUrl(album.title, album.thumbnails[album.thumbnails.length-1].url, album.browseId) : 'default_cover.jpg';
-                            html += `
-                                <div class="vinyl-card" onclick="showAlbumPage('${album.browseId}')">
-                                    <div class="vinyl-cover-wrapper">
-                                        <div class="vinyl-disc"></div>
-                                        <img src="${albThumb}" class="vinyl-cover">
-                                    </div>
-                                    <div class="vinyl-info">${album.title}<br><span>${album.year || artist.name}</span></div>
-                                </div>
-                            `;
-                        });
-                        html += `</div></div>`;
-                    }
-                    
-                    if (artist.description) {
-                         html += `<div class="page-section"><h2 class="anim-slide-up" style="animation-delay: 1s">About</h2>
-                         <p class="anim-slide-up" style="animation-delay: 1.1s; color: rgba(255,255,255,0.7); line-height: 1.6;">${artist.description}</p></div>`;
-                    }
+                    const topSongs = Array.isArray(artist.songs?.results) ? artist.songs.results : [];
+                    const singlesSorted = sortArtistReleasesNewestFirst(artist.singles?.results);
+                    const albumsSorted = sortArtistReleasesNewestFirst(artist.albums?.results);
+                    const playlists = Array.isArray(artist.playlists) ? artist.playlists : [];
+                    const videos = Array.isArray(artist.videos?.results) ? artist.videos.results : [];
+                    const related = Array.isArray(artist.related?.results) ? artist.related.results : [];
 
-                    // Attach the first song to window so Play button works
-                    window.playFirstTrack = () => {
-                        if(firstSongJson) playTrackFromList(firstSongJson);
+                    window._artistPageTracks = topSongs.map(s => ({
+                        id: s.videoId || s.id || '',
+                        videoId: s.videoId || s.id || '',
+                        title: s.title,
+                        artist: artistName,
+                        cover: s.thumbnails?.length ? getCoverUrl(s.title, s.thumbnails[s.thumbnails.length - 1].url, s.videoId || s.id) : thumb
+                    }));
+
+                    window.playArtistTrack = (startIdx = 0) => {
+                        const list = window._artistPageTracks || [];
+                        const target = list[startIdx] || list[0];
+                        if (!target) return;
+                        window.playTrackFromList(JSON.stringify(target));
                     };
 
+                    window.playFirstTrack = () => window.playArtistTrack(0);
+                    window.shuffleArtistTracks = () => {
+                        const list = window._artistPageTracks || [];
+                        if (!list.length) return;
+                        const randIdx = Math.floor(Math.random() * list.length);
+                        window.playTrackFromList(JSON.stringify(list[randIdx]));
+                    };
+
+                    let html = `
+                        <div class="am-artist-page">
+                            <section class="am-artist-hero">
+                                <div class="am-artist-hero-bg" style="background-image: url('${escapeHtml(thumb)}')"></div>
+                                <div class="am-artist-hero-scrim"></div>
+                                <button class="am-artist-back-btn" title="Back" aria-label="Back" onclick="window.goBack()">
+                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                                </button>
+                                <div class="am-artist-hero-inner">
+                                    <img src="${escapeHtml(thumb)}" alt="${escapeHtml(artistName)}" class="am-artist-portrait" onerror="this.onerror=null;this.src='default_cover.jpg'">
+                                    <div class="am-artist-hero-meta">
+                                        <span class="am-artist-eyebrow">ARTIST</span>
+                                        <h1 class="am-artist-title">${escapeHtml(artistName)}</h1>
+                                        <div class="am-artist-stats">${escapeHtml(statsText)}</div>
+                                        <div class="am-artist-actions">
+                                            <button class="am-btn am-btn-primary" onclick="window.playFirstTrack()">
+                                                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.54.84l11-6.86a1 1 0 0 0 0-1.68l-11-6.86A1 1 0 0 0 8 5.14z"/></svg>
+                                                <span>Play</span>
+                                            </button>
+                                            <button class="am-btn am-btn-secondary" onclick="window.shuffleArtistTracks()">
+                                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><path d="M4 20L21 3"/><polyline points="21 16 21 21 16 21"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
+                                                <span>Shuffle</span>
+                                            </button>
+                                            ${getFollowButtonHtml(browseId, artistName, thumb)}
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+                    `;
+
+                    // ── Latest Release + Trending Songs 2-Column Spotlight ──
+                    const latestRelease = singlesSorted[0] || albumsSorted[0] || null;
+                    if (latestRelease || topSongs.length > 0) {
+                        html += `<section class="am-artist-body"><div class="am-spotlight-grid">`;
+
+                        if (latestRelease) {
+                            const latestThumb = latestRelease.thumbnails?.length
+                                ? getCoverUrl(latestRelease.title, latestRelease.thumbnails[latestRelease.thumbnails.length - 1].url, latestRelease.browseId)
+                                : thumb;
+                            const latestKind = artist.singles?.results?.includes(latestRelease) ? 'Single / New Song' : 'Album';
+                            const latestSub = [latestRelease.year || 'New', latestKind].filter(Boolean).join(' • ');
+                            html += `
+                                <div class="am-spotlight-col">
+                                    <div class="am-sec-head">
+                                        <h2>Latest Release</h2>
+                                    </div>
+                                    <div class="am-latest-card" onclick="showAlbumPage('${escapeHtml(latestRelease.browseId)}')">
+                                        <img src="${escapeHtml(latestThumb)}" alt="${escapeHtml(latestRelease.title)}" class="am-latest-cover" onerror="this.onerror=null;this.src='default_cover.jpg'">
+                                        <div class="am-latest-info">
+                                            <span class="am-latest-kicker">NEW BY ${escapeHtml(artistName.toUpperCase())}</span>
+                                            <div class="am-latest-title">${escapeHtml(latestRelease.title)}</div>
+                                            <div class="am-latest-sub">${escapeHtml(latestSub)}</div>
+                                            <span class="am-latest-cta">Open Release ›</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }
+
+                        if (topSongs.length > 0) {
+                            const seeAllBtn = artist.songs?.browseId
+                                ? `<button class="am-see-all-btn see-all-btn" onclick="fetchArtistAllSongs('${escapeHtml(artist.songs.browseId)}', '${artistName.replace(/'/g, "\\'")}')">See All ›</button>`
+                                : '';
+                            html += `
+                                <div class="am-spotlight-col am-spotlight-songs">
+                                    <div class="am-sec-head">
+                                        <h2>Trending Songs</h2>
+                                        ${seeAllBtn}
+                                    </div>
+                                    <div class="am-songs-grid" id="artist-songs-container">
+                                        ${topSongs.slice(0, 8).map((song, idx) => buildArtistTrackRowHtml(song, idx, artistName)).join('')}
+                                    </div>
+                                </div>
+                            `;
+                        }
+
+                        html += `</div></section>`;
+                    }
+
+                    // ── New Songs & Singles ──
+                    if (singlesSorted.length > 0) {
+                        html += `
+                            <section class="am-artist-body">
+                                <div class="am-sec-head"><h2>New Songs &amp; Singles</h2></div>
+                                <div class="am-card-row">
+                                    ${singlesSorted.map(s => {
+                                        const sThumb = s.thumbnails?.length ? getCoverUrl(s.title, s.thumbnails[s.thumbnails.length - 1].url, s.browseId) : 'default_cover.jpg';
+                                        return buildArtistMediaCardHtml({
+                                            imageUrl: sThumb,
+                                            title: s.title,
+                                            subtitle: s.year ? `${s.year} • Single` : 'Single',
+                                            onclickAttr: `showAlbumPage('${escapeHtml(s.browseId)}')`
+                                        });
+                                    }).join('')}
+                                </div>
+                            </section>
+                        `;
+                    }
+
+                    // ── New & Featured Playlists by/featuring Artist ──
+                    if (playlists.length > 0 || artist.radioId) {
+                        const playlistCards = [];
+                        if (artist.radioId && !playlists.some(p => p.browseId === artist.radioId)) {
+                            playlistCards.push(buildArtistMediaCardHtml({
+                                imageUrl: thumb,
+                                title: `${artistName} Essentials`,
+                                subtitle: 'Artist Mix & Radio',
+                                onclickAttr: `window.playFirstTrack()`
+                            }));
+                        }
+                        playlists.forEach(p => {
+                            const pThumb = p.thumbnails?.length ? getCoverUrl(p.title, p.thumbnails[p.thumbnails.length - 1].url, p.browseId) : thumb;
+                            const sub = p.author && p.author !== 'Playlist' ? p.author : (p.itemCount ? `${p.itemCount} songs` : 'Playlist');
+                            playlistCards.push(buildArtistMediaCardHtml({
+                                imageUrl: pThumb,
+                                title: p.title,
+                                subtitle: sub,
+                                onclickAttr: `showRemotePlaylistPage('${escapeHtml(p.browseId)}')`
+                            }));
+                        });
+                        html += `
+                            <section class="am-artist-body">
+                                <div class="am-sec-head"><h2>Playlists &amp; Essentials</h2></div>
+                                <div class="am-card-row">${playlistCards.join('')}</div>
+                            </section>
+                        `;
+                    }
+
+                    // ── Albums ──
+                    if (albumsSorted.length > 0) {
+                        html += `
+                            <section class="am-artist-body">
+                                <div class="am-sec-head"><h2>Albums</h2></div>
+                                <div class="am-card-row">
+                                    ${albumsSorted.map(alb => {
+                                        const aThumb = alb.thumbnails?.length ? getCoverUrl(alb.title, alb.thumbnails[alb.thumbnails.length - 1].url, alb.browseId) : 'default_cover.jpg';
+                                        return buildArtistMediaCardHtml({
+                                            imageUrl: aThumb,
+                                            title: alb.title,
+                                            subtitle: alb.year ? `${alb.year} • Album` : artistName,
+                                            onclickAttr: `showAlbumPage('${escapeHtml(alb.browseId)}')`
+                                        });
+                                    }).join('')}
+                                </div>
+                            </section>
+                        `;
+                    }
+
+                    // ── Music Videos ──
+                    if (videos.length > 0) {
+                        html += `
+                            <section class="am-artist-body">
+                                <div class="am-sec-head"><h2>Music Videos</h2></div>
+                                <div class="am-card-row">
+                                    ${videos.slice(0, 10).map(v => {
+                                        const vThumb = v.thumbnails?.length ? getCoverUrl(v.title, v.thumbnails[v.thumbnails.length - 1].url, v.videoId) : thumb;
+                                        const vPayload = JSON.stringify({ videoId: v.videoId || '', title: v.title, artist: artistName, cover: vThumb }).replace(/"/g, '&quot;');
+                                        return buildArtistMediaCardHtml({
+                                            imageUrl: vThumb,
+                                            title: v.title,
+                                            subtitle: v.views || artistName,
+                                            onclickAttr: `playTrackFromList('${vPayload}')`,
+                                            extraClass: 'am-video-card'
+                                        });
+                                    }).join('')}
+                                </div>
+                            </section>
+                        `;
+                    }
+
+                    // ── Similar Artists ──
+                    if (related.length > 0) {
+                        html += `
+                            <section class="am-artist-body">
+                                <div class="am-sec-head"><h2>Similar Artists</h2></div>
+                                <div class="am-related-row">
+                                    ${related.slice(0, 10).map(rel => {
+                                        const rThumb = rel.thumbnails?.length ? getCoverUrl(rel.title, rel.thumbnails[rel.thumbnails.length - 1].url, rel.browseId) : 'default_cover.jpg';
+                                        return `
+                                            <div class="am-related-card" onclick="showArtistPage('${escapeHtml(rel.browseId)}')">
+                                                <img src="${escapeHtml(rThumb)}" alt="${escapeHtml(rel.title)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='default_cover.jpg'">
+                                                <div class="am-related-name">${escapeHtml(rel.title)}</div>
+                                                <div class="am-related-sub">${escapeHtml(rel.subscribers || 'Artist')}</div>
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            </section>
+                        `;
+                    }
+
+                    // ── About ──
+                    if (artist.description) {
+                        html += `
+                            <section class="am-artist-body am-artist-about-sec">
+                                <div class="am-sec-head"><h2>About ${escapeHtml(artistName)}</h2></div>
+                                <p class="am-artist-about-copy">${escapeHtml(artist.description)}</p>
+                            </section>
+                        `;
+                    }
+
+                    html += `</div>`;
                     content.innerHTML = html;
                 } else {
                     content.innerHTML = '<div class="empty-state">Could not load artist.</div>';
                 }
-            } catch(e) {
+            } catch (e) {
                 content.innerHTML = '<div class="empty-state">Error connecting to server.</div>';
             }
         }
@@ -9859,18 +10071,20 @@ document.addEventListener('DOMContentLoaded', () => {
     // 2. PiP MiniPlayer
     const pipBtn = document.getElementById('floating-pip-btn');
     if (pipBtn) {
-        pipBtn.addEventListener('click', async () => {
-            if (!('documentPictureInPicture' in window)) {
-                alert('MiniPlayer (Document PiP) is not supported in your browser. Please use Chrome or Edge v111+ on Desktop.');
-                return;
-            }
-            
-            if (window.pipWindow) {
-                window.pipWindow.close();
-                return;
-            }
-            
+        pipBtn.addEventListener('click', async (e) => {
+            e.currentTarget?.blur?.();
+            window.hidePosterHoverActions?.();
             try {
+                if (!('documentPictureInPicture' in window)) {
+                    alert('MiniPlayer (Document PiP) is not supported in your browser. Please use Chrome or Edge v111+ on Desktop.');
+                    return;
+                }
+                
+                if (window.pipWindow) {
+                    window.pipWindow.close();
+                    return;
+                }
+                
                 const pipWindow = await window.documentPictureInPicture.requestWindow({
                     width: 380,
                     height: 140,
@@ -9952,6 +10166,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 
             } catch (error) {
                 console.error('PiP failed', error);
+            } finally {
+                window.hidePosterHoverActions?.();
             }
         });
     }
@@ -10269,37 +10485,28 @@ window.toggleFollowArtist = function(browseId, name, thumb) {
 window.fetchArtistAllSongs = async function(browseId, artistName) {
     const container = document.getElementById('artist-songs-container');
     if(!container) return;
-    
-    // Find the See All button and show loading state
-    const btn = document.querySelector('.section-header .see-all-btn');
+
+    const btn = document.querySelector('#artist-content .see-all-btn');
     if(btn) {
         btn.dataset.originalText = btn.innerText;
         btn.innerHTML = 'Loading...';
         btn.disabled = true;
     }
-    
+
     try {
         const res = await fetch(`/api/playlist?id=${encodeURIComponent(browseId)}`);
         const data = await res.json();
-        
-        if (data.status === 'success' && data.playlist && data.playlist.tracks) {
-            let html = '<div class="sr-card-grid">';
-            data.playlist.tracks.forEach((song, idx) => {
-                const songThumb = song.thumbnails && song.thumbnails.length > 0 ? getCoverUrl(song.title, song.thumbnails[song.thumbnails.length-1].url, song.id || song.videoId) : 'default_cover.jpg';
-                const songJson = JSON.stringify({title: song.title, artist: artistName}).replace(/"/g, '&quot;');
-                
-                html += `
-                    <div class="sr-card album anim-slide-up" style="animation-delay: ${0.05 + (Math.min(idx, 20) * 0.05)}s" onclick="playSong('${song.videoId}', '${songJson}', this)">
-                        <img src="${songThumb}" class="sr-card-cover" alt="${song.title}">
-                        <div class="sr-card-name">${song.title}</div>
-                        <div class="sr-card-sub">${artistName}</div>
-                    </div>
-                `;
-            });
-            html += '</div>';
-            container.innerHTML = html;
-            
-            if(btn) btn.style.display = 'none'; // hide the See All button after loading all songs
+
+        if (data.status === 'success' && data.playlist && Array.isArray(data.playlist.tracks)) {
+            window._artistPageTracks = data.playlist.tracks.map(s => ({
+                id: s.videoId || s.id || '',
+                videoId: s.videoId || s.id || '',
+                title: s.title,
+                artist: artistName,
+                cover: s.thumbnails?.length ? getCoverUrl(s.title, s.thumbnails[s.thumbnails.length - 1].url, s.videoId || s.id) : 'default_cover.jpg'
+            }));
+            container.innerHTML = data.playlist.tracks.map((song, idx) => buildArtistTrackRowHtml(song, idx, artistName)).join('');
+            if(btn) btn.style.display = 'none';
         } else {
             if(btn) {
                 btn.innerHTML = 'Error';
@@ -10457,21 +10664,37 @@ document.addEventListener('DOMContentLoaded', async () => {
     glare.id = 'cover-glare';
     container.appendChild(glare);
 
-    // --- 3D Tilt Logic ---
+    let posterSuppressUntil = 0;
+    window.hidePosterHoverActions = function() {
+        posterSuppressUntil = Date.now() + 260;
+        container.classList.remove('poster-actions-visible');
+        if (document.activeElement && container.contains(document.activeElement)) {
+            try { document.activeElement.blur(); } catch (err) {}
+        }
+    };
+    window.addEventListener('blur', () => window.hidePosterHoverActions(), { passive: true });
+
+    // --- 3D Tilt Logic + Poster Hover Actions ---
     container.addEventListener('mouseenter', () => {
         container.style.animation = 'none';
         container.style.transition = 'none';
+        if (Date.now() >= posterSuppressUntil) {
+            container.classList.add('poster-actions-visible');
+        }
     });
 
     container.addEventListener('mousemove', (e) => {
         container.style.animation = 'none';
+        if (Date.now() >= posterSuppressUntil) {
+            container.classList.add('poster-actions-visible');
+        }
         const rect = container.getBoundingClientRect();
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
         const dx = (e.clientX - cx) / (rect.width / 2);
         const dy = (e.clientY - cy) / (rect.height / 2);
 
-        container.style.transform = `perspective(800px) rotateX(${dy * -18}deg) rotateY(${dx * 18}deg) scale(1.06)`;
+        container.style.transform = `perspective(950px) rotateX(${dy * -4.5}deg) rotateY(${dx * 4.5}deg) scale(1.015)`;
 
         // Move glare to mouse position
         const gx = ((e.clientX - rect.left) / rect.width) * 100;
@@ -10481,6 +10704,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     container.addEventListener('mouseleave', () => {
+        container.classList.remove('poster-actions-visible');
         container.style.transition = 'transform 0.6s cubic-bezier(0.2,0.8,0.2,1)';
         container.style.transform = '';
         setTimeout(() => { 
@@ -12095,10 +12319,27 @@ window.AxioLivePoster = (function () {
 
 // ===== Liquid Glass Optics Engine (liquidglass.dev — calibrated per component) =====
 (function initAxioLiquidGlass() {
+  const MINI_PLAYER_GLASS_OPTS = { mode: 'backdrop', fit: true, radius: 80, refraction: 60, bezel: 1, curvature: 5, chroma: 0.5, blur: 1, specular: 0.8 };
   const TARGETS = [
     {
       id: 'mini-player',
-      opts: { mode: 'backdrop', fit: true, radius: 80, refraction: 60, bezel: 1, curvature: 5, chroma: 0.5, blur: 1, specular: 0.8 }
+      opts: MINI_PLAYER_GLASS_OPTS
+    },
+    {
+      id: 'pch-search-pill',
+      opts: MINI_PLAYER_GLASS_OPTS
+    },
+    {
+      id: 'pch-action-group',
+      opts: MINI_PLAYER_GLASS_OPTS
+    },
+    {
+      id: 'pch-profile-btn',
+      opts: MINI_PLAYER_GLASS_OPTS
+    },
+    {
+      id: 'bezel-nav-column',
+      opts: MINI_PLAYER_GLASS_OPTS
     },
     {
       id: 'pch-back-btn',
