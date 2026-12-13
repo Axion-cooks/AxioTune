@@ -12082,7 +12082,7 @@ window.AxioLivePoster = (function () {
   const TARGETS = [
     {
       id: 'mini-player',
-      opts: { mode: 'backdrop', fit: true, radius: 80, refraction: 60, bezel: 0.45, curvature: 4, chroma: 0.5, blur: 0.5, specular: 0.8 }
+      opts: { mode: 'backdrop', fit: true, radius: 80, refraction: 60, bezel: 1, curvature: 5, chroma: 0.5, blur: 1, specular: 0.8 }
     },
     {
       id: 'player-top-utility-pill',
