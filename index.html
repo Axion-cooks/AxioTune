@@ -10,7 +10,7 @@
     <title>AxioTune - Premium Music Streaming</title>
     <meta name="title" content="AxioTune - Premium Music Streaming">
     <meta name="description" content="A blazing fast, ad-free premium music streaming platform with liquid glass UI, synced lyrics, and instant playback. Built for music lovers.">
-    <meta name="theme-color" content="#060d0a">
+    <meta name="theme-color" content="#070a10">
 
     <!-- Open Graph / Facebook / WhatsApp -->
     <link rel="canonical" href="https://axiotune.onrender.com/">
@@ -55,7 +55,7 @@
     <!-- Load YouTube IFrame API asynchronously without blocking HTML parsing -->
     <script src="https://www.youtube.com/iframe_api" async></script>
     
-    <link rel="stylesheet" href="style_mobile_fix_v4.css?v=373">
+    <link rel="stylesheet" href="style_mobile_fix_v4.css?v=374">
     <link rel="stylesheet" href="desktop_stacks.css?v=4" media="(min-width: 769px)">
     <link rel="stylesheet" href="braccato_unison.css?v=1">
     <link rel="manifest" href="manifest.json">
@@ -2338,6 +2338,28 @@
                     <img src="default_cover.jpg?v=3" id="default-cover-icon" alt="Default Cover" style="width: 100%; height: 100%; object-fit: cover; position: absolute; z-index: 1;">
                     <img id="cover-art" src="" alt="Album Cover" onerror="this.onerror=null; this.src='default_cover.jpg?v=3';">
                     <video id="live-poster-video" class="live-poster-video" muted loop playsinline autoplay crossorigin="anonymous" preload="auto" aria-hidden="true"></video>
+                    <div class="poster-hover-actions" aria-label="Poster Actions">
+                        <button id="floating-pip-btn" class="poster-symbol-btn" title="MiniPlayer (PiP)" aria-label="MiniPlayer (PiP)">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2.5" y="4.5" width="19" height="15" rx="3.5"/>
+                                <rect x="12" y="11" width="7.5" height="6.5" rx="1.8" fill="currentColor" fill-opacity="0.35" stroke="currentColor" stroke-width="1.6"/>
+                            </svg>
+                        </button>
+                        <button id="full-screen-btn" class="poster-symbol-btn" title="Full Screen" aria-label="Full Screen">
+                            <svg class="fs-enter-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M15 3h6v6"/>
+                                <path d="M9 21H3v-6"/>
+                                <path d="M21 3l-7 7"/>
+                                <path d="M3 21l7-7"/>
+                            </svg>
+                            <svg class="fs-exit-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                                <path d="M4 14h6v6"/>
+                                <path d="M20 10h-6V4"/>
+                                <path d="M14 10l7-7"/>
+                                <path d="M10 14l-7 7"/>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
                 <!-- BitChord Hi-Fi Audio Specs Tag -->
                 <div id="mobile-audio-specs-tag" class="mobile-audio-specs">AAC • 44.1 kHz • 320 kbps • Stereo</div>
@@ -2443,21 +2465,6 @@
                     </div>
                 </div>
             </div>
-
-        <!-- Top-Right Unified Liquid Glass Lyrics | Queue Pill -->
-        <div id="player-top-utility-pill" class="player-top-utility-pill" role="group" aria-label="Lyrics and Queue">
-            <button id="player-lyrics-btn" class="player-utility-btn active" title="Toggle Lyrics" aria-label="Lyrics">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-                    <path d="M19.5 3.5h-15C3.12 3.5 2 4.62 2 6v9c0 1.38 1.12 2.5 2.5 2.5h2v3.25c0 .67.81 1 1.28.53L11.53 17.5h7.97c1.38 0 2.5-1.12 2.5-2.5V6c0-1.38-1.12-2.5-2.5-2.5zm-11 8.5c-.83 0-1.5-.67-1.5-1.5 0-.41.17-.79.44-1.06.66-.66.86-1.04.86-1.69h-1.3c0-.55.45-1 1-1 1.38 0 2.5 1.12 2.5 2.5 0 .97-.43 1.63-1.06 2.25-.13.13-.25.26-.44.5zm6 0c-.83 0-1.5-.67-1.5-1.5 0-.41.17-.79.44-1.06.66-.66.86-1.04.86-1.69h-1.3c0-.55.45-1 1-1 1.38 0 2.5 1.12 2.5 2.5 0 .97-.43 1.63-1.06 2.25-.13.13-.25.26-.44.5z"/>
-                </svg>
-            </button>
-            <span class="player-pill-divider" aria-hidden="true"></span>
-            <button id="player-queue-btn" class="player-utility-btn" title="Toggle Queue" aria-label="Queue">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-                    <path d="M4 6a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm0 7.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm0 7.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM8.5 4.5h12c.55 0 1 .45 1 1s-.45 1-1 1h-12c-.55 0-1-.45-1-1s.45-1 1-1zm0 7.5h12c.55 0 1 .45 1 1s-.45 1-1 1h-12c-.55 0-1-.45-1-1s.45-1 1-1zm0 7.5h12c.55 0 1 .45 1 1s-.45 1-1 1h-12c-.55 0-1-.45-1-1s.45-1 1-1z"/>
-                </svg>
-            </button>
-        </div>
 
         <!-- Right Panel (Lyrics) -->
         <div id="right-panel">
@@ -2566,27 +2573,16 @@
             </div>
         </div>
 
-        <!-- Top-right controls: Modern Liquid Glass Action Capsule (PiP & Fullscreen) -->
-        <div id="top-right-controls" class="top-actions-dock">
-            <button id="floating-pip-btn" class="top-action-pill-btn" title="MiniPlayer (PiP)" aria-label="MiniPlayer (PiP)">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="2.5" y="4.5" width="19" height="15" rx="3.5"/>
-                    <rect x="12" y="11" width="7.5" height="6.5" rx="1.8" fill="currentColor" fill-opacity="0.35" stroke="currentColor" stroke-width="1.6"/>
+        <!-- Top-right controls: Separate Minimal Lyrics & Queue Icon Buttons (No Liquid Glass) -->
+        <div id="top-right-controls" class="player-top-utility-group" role="group" aria-label="Lyrics and Queue">
+            <button id="player-lyrics-btn" class="player-utility-btn active" title="Toggle Lyrics" aria-label="Lyrics">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor">
+                    <path d="M19.5 3.5h-15C3.12 3.5 2 4.62 2 6v9c0 1.38 1.12 2.5 2.5 2.5h2v3.25c0 .67.81 1 1.28.53L11.53 17.5h7.97c1.38 0 2.5-1.12 2.5-2.5V6c0-1.38-1.12-2.5-2.5-2.5zm-11 8.5c-.83 0-1.5-.67-1.5-1.5 0-.41.17-.79.44-1.06.66-.66.86-1.04.86-1.69h-1.3c0-.55.45-1 1-1 1.38 0 2.5 1.12 2.5 2.5 0 .97-.43 1.63-1.06 2.25-.13.13-.25.26-.44.5zm6 0c-.83 0-1.5-.67-1.5-1.5 0-.41.17-.79.44-1.06.66-.66.86-1.04.86-1.69h-1.3c0-.55.45-1 1-1 1.38 0 2.5 1.12 2.5 2.5 0 .97-.43 1.63-1.06 2.25-.13.13-.25.26-.44.5z"/>
                 </svg>
             </button>
-            <div class="top-action-divider"></div>
-            <button id="full-screen-btn" class="top-action-pill-btn" title="Full Screen" aria-label="Full Screen">
-                <svg class="fs-enter-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M15 3h6v6"/>
-                    <path d="M9 21H3v-6"/>
-                    <path d="M21 3l-7 7"/>
-                    <path d="M3 21l7-7"/>
-                </svg>
-                <svg class="fs-exit-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
-                    <path d="M4 14h6v6"/>
-                    <path d="M20 10h-6V4"/>
-                    <path d="M14 10l7-7"/>
-                    <path d="M10 14l-7 7"/>
+            <button id="player-queue-btn" class="player-utility-btn" title="Toggle Queue" aria-label="Queue">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor">
+                    <path d="M4 6a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm0 7.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm0 7.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM8.5 4.5h12c.55 0 1 .45 1 1s-.45 1-1 1h-12c-.55 0-1-.45-1-1s.45-1 1-1zm0 7.5h12c.55 0 1 .45 1 1s-.45 1-1 1h-12c-.55 0-1-.45-1-1s.45-1 1-1zm0 7.5h12c.55 0 1 .45 1 1s-.45 1-1 1h-12c-.55 0-1-.45-1-1s.45-1 1-1z"/>
                 </svg>
             </button>
         </div>
@@ -3956,7 +3952,7 @@
     </nav>
 
     <script src="braccato_unison_bundle.js?v=12"></script>
-    <script src="app_v3.js?v=361"></script>
+    <script src="app_v3.js?v=362"></script>
     <script src="desktop_stacks.js?v=5" defer></script>
     <script src="mobile_stacks.js?v=11" defer></script>
     <script>

@@ -52,16 +52,16 @@ window.AxioShaderEngine = (function() {
                 kawarp = new window.Kawarp(canvas, {
                     warpIntensity: 0.85,
                     blurPasses: 11,
-                    animationSpeed: Math.max(0.1, Math.min(5.0, 0.26 * userSpeedScale)),
+                    animationSpeed: Math.max(0.1, Math.min(5.0, 0.36 * userSpeedScale)),
                     saturation: 1.16,
-                    tintColor: [0.03, 0.055, 0.045],
+                    tintColor: [0.04, 0.05, 0.07],
                     tintIntensity: 0.20,
                     dithering: 0.008,
                     transitionDuration: 420,
                     scale: 1.0
                 });
                 currentWarp = 0.85;
-                currentSpeed = Math.max(0.1, Math.min(5.0, 0.26 * userSpeedScale));
+                currentSpeed = Math.max(0.1, Math.min(5.0, 0.36 * userSpeedScale));
                 applyCanvasFilter();
 
                 if (!document.hidden) {
@@ -80,7 +80,7 @@ window.AxioShaderEngine = (function() {
                 if (toLoad) {
                     loadImage(toLoad);
                 } else {
-                    loadGradient(['#030907', '#0a2b20', '#164d3b', '#051510', '#205e49'], 135);
+                    loadImage('/default_bg.jpg');
                 }
             }
         } catch(e) {
@@ -97,7 +97,7 @@ window.AxioShaderEngine = (function() {
             }
             const isPlaying = typeof audioPlayer !== 'undefined' && !audioPlayer.paused;
             let targetWarp = 0.85;
-            let targetSpeed = Math.max(0.1, Math.min(5.0, 0.24 * userSpeedScale));
+            let targetSpeed = Math.max(0.1, Math.min(5.0, 0.36 * userSpeedScale));
             if (isPlaying) {
                 const t = performance.now() * 0.001;
                 const rPulse = (Math.sin(t * 3.8) * 0.5 + 0.5) * 0.25;
@@ -6668,9 +6668,10 @@ function onPlayerStateChange(event) {
                 const title = (trackTitleEl?.textContent || '').trim();
                 const artist = (trackArtistEl?.textContent || '').trim();
                 const rawSrc = coverArt.src || '';
-                const effectiveSrc = (rawSrc && !rawSrc.includes('default_cover.jpg') && rawSrc !== window.location.href) 
-                    ? rawSrc 
-                    : (currentSongMeta?.cover || rawSrc);
+                const hasRealCover = rawSrc && !rawSrc.includes('default_cover.jpg') && rawSrc !== window.location.href;
+                const effectiveSrc = hasRealCover
+                    ? rawSrc
+                    : (currentSongMeta?.cover || '/default_bg.jpg');
 
                 if (!effectiveSrc || effectiveSrc === window.location.href) return;
 
@@ -12083,10 +12084,6 @@ window.AxioLivePoster = (function () {
     {
       id: 'mini-player',
       opts: { mode: 'backdrop', fit: true, radius: 80, refraction: 60, bezel: 1, curvature: 5, chroma: 0.5, blur: 1, specular: 0.8 }
-    },
-    {
-      id: 'player-top-utility-pill',
-      opts: { mode: 'backdrop', fit: true, radius: 140, refraction: 60, bezel: 0.85, curvature: 4, chroma: 0.5, blur: 0, specular: 0.45 }
     },
     {
       id: 'prev-btn',

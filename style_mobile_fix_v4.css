@@ -19,7 +19,7 @@
 
         body, html {
             height: 100%; width: 100%; overflow: hidden;
-            background: #060d0a;
+            background: #070a10;
             font-family: var(--font-family);
             color: white; -webkit-font-smoothing: antialiased;
             transition: background 0.5s ease;
@@ -79,7 +79,7 @@
             pointer-events: none;
             overflow: hidden;
             opacity: 1;
-            background: radial-gradient(circle at 26% 24%, #103a2d 0%, #071913 52%, #040907 100%);
+            background: radial-gradient(circle at 28% 24%, #10243d 0%, #091220 52%, #05080d 100%);
             filter: blur(14px) brightness(var(--webgl-brightness, 0.76));
             transform: scale(1.05);
             transition: opacity 0.8s ease, filter 0.18s ease-out;
@@ -103,7 +103,7 @@
         .orb-1 {
             width: 70vw;
             height: 70vw;
-            background: var(--aurora-1, rgba(12, 54, 40, 0.9));
+            background: var(--aurora-1, rgba(18, 38, 68, 0.9));
             top: -15vw;
             left: -15vw;
             animation-duration: 6s;
@@ -112,7 +112,7 @@
         .orb-2 {
             width: 60vw;
             height: 60vw;
-            background: var(--aurora-2, rgba(16, 72, 54, 0.75));
+            background: var(--aurora-2, rgba(26, 52, 88, 0.75));
             bottom: -10vw;
             right: -10vw;
             animation-duration: 8s;
@@ -1139,6 +1139,53 @@
         body.disable-animations #cover-art-container .live-poster-video,
         body.live-posters-disabled #cover-art-container .live-poster-video {
             display: none !important;
+        }
+
+        /* Minimal hover-only PiP & Fullscreen symbols inside song poster */
+        .poster-hover-actions {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 6;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            opacity: 0;
+            transform: translateY(-2px);
+            pointer-events: none;
+            transition: opacity 0.18s ease, transform 0.18s ease;
+        }
+        #cover-art-container:hover .poster-hover-actions,
+        #cover-art-container:focus-within .poster-hover-actions {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+        .poster-symbol-btn {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border: none;
+            border-radius: 999px;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.86);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.68));
+            transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease;
+        }
+        .poster-symbol-btn:hover {
+            background: rgba(0, 0, 0, 0.34);
+            color: #ffffff;
+            transform: scale(1.08);
+        }
+        .poster-symbol-btn:active {
+            transform: scale(0.94);
+        }
+        .poster-symbol-btn svg {
+            display: block;
         }
 
         /* Player Controls Under Cover (Apple Music Layout) */
@@ -2615,69 +2662,63 @@
         }
         .cover-changing { animation: coverPop 1.2s cubic-bezier(0.2,0.8,0.2,1) forwards; }
         .title-changing { animation: titleSlideIn 0.8s cubic-bezier(0.2,0.8,0.2,1) forwards; }
-        /* ── MODERN LIQUID GLASS TOP-RIGHT ACTION CAPSULE ── */
+        /* ── TOP-RIGHT SEPARATE MINIMAL LYRICS & QUEUE ICON BUTTONS (NO LIQUID GLASS) ── */
         #top-right-controls,
-        .top-actions-dock {
+        .player-top-utility-group {
             position: fixed;
             top: 22px;
             right: 28px;
             display: inline-flex;
             align-items: center;
-            gap: 2px;
-            padding: 4px;
-            background: rgba(255, 255, 255, 0.08);
-            backdrop-filter: blur(25px);
-            -webkit-backdrop-filter: blur(25px);
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            border-radius: 14px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+            gap: 8px;
+            padding: 0;
+            background: transparent;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
             z-index: 1100;
             pointer-events: auto;
-            transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+            transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
         }
 
         body:not(.player-screen-active) #top-right-controls {
             display: none !important;
         }
 
-        .top-action-pill-btn {
-            width: 38px;
-            height: 36px;
+        .player-top-utility-group .player-utility-btn {
+            width: 34px;
+            height: 34px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            background: transparent;
+            background: rgba(255, 255, 255, 0.06);
             border: none;
-            border-radius: 10px;
-            color: rgba(255, 255, 255, 0.75);
+            border-radius: 999px;
+            color: rgba(255, 255, 255, 0.62);
             cursor: pointer;
             padding: 0;
-            transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+            transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease;
         }
 
-        .top-action-pill-btn:hover {
-            background: rgba(255, 255, 255, 0.18);
+        .player-top-utility-group .player-utility-btn:hover {
+            background: rgba(255, 255, 255, 0.14);
             color: #ffffff;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+            transform: scale(1.05);
         }
 
-        .top-action-pill-btn:active {
-            transform: scale(0.92);
-            background: rgba(255, 255, 255, 0.25);
+        .player-top-utility-group .player-utility-btn.active {
+            background: rgba(255, 255, 255, 0.20);
+            color: #ffffff;
         }
 
-        .top-action-pill-btn svg {
+        .player-top-utility-group .player-utility-btn:active {
+            transform: scale(0.93);
+        }
+
+        .player-top-utility-group .player-utility-btn svg {
             display: block;
-            stroke: currentColor;
-            transition: transform 0.2s ease;
-        }
-
-        .top-action-divider {
-            width: 1px;
-            height: 18px;
-            background: rgba(255, 255, 255, 0.15);
-            margin: 0 3px;
         }
 
         /* Backward compat */
@@ -2732,9 +2773,6 @@
             opacity: 1 !important;
             visibility: visible !important;
             pointer-events: auto !important;
-        }
-        body.full-screen-mode.show-ui #floating-pip-btn {
-            transform: translateY(-50%);
         }
         body.full-screen-mode.show-ui #floating-queue-btn {
             transform: translateY(-50%);
@@ -6202,10 +6240,6 @@ body.offline-mode .offline-hide {
     box-shadow: 0 10px 30px rgba(0,0,0,0.3);
 }
 
-#floating-pip-btn {
-    top: calc(50% - 210px); /* Equidistant from center as Queue btn */
-}
-
 #floating-queue-btn {
     top: calc(50% + 210px);
 }
@@ -7856,8 +7890,9 @@ body.player-screen-active #top-bar:focus-within {
         border-radius: 22px 22px 0 0 !important;
     }
     
-    /* Hide floating side buttons as they get in the way */
-    #floating-pip-btn, #floating-queue-btn {
+    /* Hide floating side buttons on mobile */
+    #floating-queue-btn,
+    .poster-hover-actions {
         display: none !important;
     }
     
@@ -7896,11 +7931,11 @@ body.player-screen-active #top-bar:focus-within {
     
 
     
-    /* 9. Top Right Controls (PiP, Fullscreen) */
+    /* 9. Top Right Controls (Lyrics & Queue) */
     #top-right-controls {
-        top: 16px !important;
-        right: 16px !important;
-        gap: 2px !important;
+        top: 14px !important;
+        right: 14px !important;
+        gap: 6px !important;
     }
     
     /* 10. Home Grids */
@@ -14304,51 +14339,7 @@ body.white-poster-scrim #player-screen::before {
     text-decoration-color: rgba(255, 255, 255, 0.55);
 }
 
-/* ===== APPLE MUSIC TAHOE LIQUID GLASS MINI PLAYER + TOP-RIGHT LYRICS|QUEUE PILL + RIGHT LYRICS DRAWER ===== */
-#player-top-utility-pill {
-    position: fixed;
-    top: 102px;
-    right: 28px;
-    z-index: 45;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 5px 8px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-}
-#player-top-utility-pill .player-utility-btn {
-    width: 38px;
-    height: 36px;
-    border-radius: 999px;
-    background: transparent;
-    border: none;
-    color: rgba(255, 255, 255, 0.62);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    padding: 0;
-    transition: background 0.16s ease, color 0.16s ease, opacity 0.16s ease;
-}
-#player-top-utility-pill .player-utility-btn:hover {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.12);
-    transform: none;
-}
-#player-top-utility-pill .player-utility-btn.active {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.22);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
-}
-.player-pill-divider {
-    width: 1px;
-    height: 18px;
-    background: rgba(255, 255, 255, 0.22);
-    flex-shrink: 0;
-}
+/* ===== APPLE MUSIC TAHOE LIQUID GLASS MINI PLAYER + RIGHT LYRICS DRAWER ===== */
 
 /* Player transport buttons + Back buttons: avoid scale() so LiquidGlass displacement maps stay pixel-aligned */
 #prev-btn, #play-pause-btn, #next-btn, #pch-back-btn, #global-back-btn {
@@ -14714,11 +14705,6 @@ body.white-poster-scrim #player-screen::before {
 }
 
 @media (max-width: 768px) {
-    #player-top-utility-pill {
-        top: 14px;
-        right: 14px;
-        z-index: 10005;
-    }
     #mini-player .mini-btn-sm,
     #mini-player #mini-prev-btn,
     #mini-player #mini-audio-btn,
