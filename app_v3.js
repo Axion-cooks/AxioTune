@@ -981,6 +981,8 @@ function onPlayerStateChange(event) {
             isShuffled = !isShuffled;
             const shuffleBtn = document.getElementById('shuffle-btn');
             shuffleBtn?.classList.toggle('active', isShuffled);
+            const playerShuffleBtn = document.getElementById('player-shuffle-btn');
+            playerShuffleBtn?.classList.toggle('active', isShuffled);
             const qShuffleBtn = document.getElementById('queue-shuffle-btn');
             qShuffleBtn?.classList.toggle('active', isShuffled);
             if (isShuffled) {
@@ -1007,6 +1009,7 @@ function onPlayerStateChange(event) {
 
         const shuffleBtn = document.getElementById('shuffle-btn');
         shuffleBtn?.addEventListener('click', toggleShuffle);
+        document.getElementById('player-shuffle-btn')?.addEventListener('click', toggleShuffle);
 
         // ── ── ── REPEAT ── ── ──
         const repeatBtn = document.getElementById('repeat-btn');
@@ -1023,12 +1026,19 @@ function onPlayerStateChange(event) {
                 else if (repeatMode === 1) { btn.classList.add('active'); btn.innerHTML = repeatSVG_all; }
                 else { btn.classList.add('active', 'repeat-one'); btn.innerHTML = repeatSVG_one; }
             }
+            const pRepBtn = document.getElementById('player-repeat-btn');
+            if (pRepBtn) {
+                pRepBtn.classList.remove('active', 'repeat-one');
+                if (repeatMode === 1) pRepBtn.classList.add('active');
+                else if (repeatMode === 2) pRepBtn.classList.add('active', 'repeat-one');
+            }
             if (repeatMode === 0) showToast('Repeat OFF');
             else if (repeatMode === 1) showToast('Repeat ALL');
             else showToast('Repeat ONE');
             if (typeof updateQueueControlsState === 'function') updateQueueControlsState();
         };
         repeatBtn?.addEventListener('click', window.cycleRepeatMode);
+        document.getElementById('player-repeat-btn')?.addEventListener('click', window.cycleRepeatMode);
 
         // ── TOAST NOTIFICATION ──
         function showToast(msg) {
@@ -2374,10 +2384,24 @@ function onPlayerStateChange(event) {
             });
         }
 
+        let _fsUiHideTimer = null;
+        function revealFsUiTemporarily() {
+            if (!document.body.classList.contains('full-screen-mode')) return;
+            document.body.classList.add('show-ui');
+            clearTimeout(_fsUiHideTimer);
+            _fsUiHideTimer = setTimeout(() => {
+                if (document.body.classList.contains('full-screen-mode')) {
+                    document.body.classList.remove('show-ui');
+                }
+            }, 1800);
+        }
+
         document.addEventListener('fullscreenchange', () => {
             const isFs = !!document.fullscreenElement;
+            clearTimeout(_fsUiHideTimer);
             if (isFs) {
                 document.body.classList.add('full-screen-mode');
+                document.body.classList.remove('show-ui');
             } else {
                 document.body.classList.remove('full-screen-mode');
                 document.body.classList.remove('show-ui');
@@ -2390,16 +2414,11 @@ function onPlayerStateChange(event) {
             }
         });
 
-        document.addEventListener('mousemove', (e) => {
-            if (document.fullscreenElement) {
-                // Show UI if mouse is on the left third of screen OR top right corner
-                if (e.clientX < window.innerWidth * 0.3 || (e.clientX > window.innerWidth - 300 && e.clientY < 100)) {
-                    document.body.classList.add('show-ui');
-                } else {
-                    document.body.classList.remove('show-ui');
-                }
+        document.addEventListener('mousemove', () => {
+            if (document.body.classList.contains('full-screen-mode')) {
+                revealFsUiTemporarily();
             }
-        });
+        }, { passive: true });
 
         // ============================================================
         // GLOBAL COVER URL HELPER — routes ALL images through backend
@@ -9226,27 +9245,23 @@ function onPlayerStateChange(event) {
             const pqAutoplay = document.getElementById('pq-capsule-autoplay');
             const miniShuffle = document.getElementById('mini-shuffle-btn');
             const miniRepeat = document.getElementById('mini-repeat-btn');
+            const playerShuffle = document.getElementById('player-shuffle-btn');
+            const playerRepeat = document.getElementById('player-repeat-btn');
 
             if (qShuffleBtn) qShuffleBtn.classList.toggle('active', isShuffled);
             if (pqShuffle) pqShuffle.classList.toggle('active', isShuffled);
             if (miniShuffle) miniShuffle.classList.toggle('active', isShuffled);
+            if (playerShuffle) playerShuffle.classList.toggle('active', isShuffled);
 
-            if (qRepeatBtn) {
-                qRepeatBtn.classList.remove('active', 'repeat-one');
+            [qRepeatBtn, miniRepeat, playerRepeat].forEach(el => {
+                if (!el) return;
+                el.classList.remove('active', 'repeat-one');
                 if (repeatMode === 1) {
-                    qRepeatBtn.classList.add('active');
+                    el.classList.add('active');
                 } else if (repeatMode === 2) {
-                    qRepeatBtn.classList.add('active', 'repeat-one');
+                    el.classList.add('active', 'repeat-one');
                 }
-            }
-            if (miniRepeat) {
-                miniRepeat.classList.remove('active', 'repeat-one');
-                if (repeatMode === 1) {
-                    miniRepeat.classList.add('active');
-                } else if (repeatMode === 2) {
-                    miniRepeat.classList.add('active', 'repeat-one');
-                }
-            }
+            });
             if (pqRepeat) {
                 pqRepeat.classList.toggle('active', repeatMode > 0);
             }
@@ -12084,18 +12099,6 @@ window.AxioLivePoster = (function () {
     {
       id: 'mini-player',
       opts: { mode: 'backdrop', fit: true, radius: 80, refraction: 60, bezel: 1, curvature: 5, chroma: 0.5, blur: 1, specular: 0.8 }
-    },
-    {
-      id: 'prev-btn',
-      opts: { mode: 'backdrop', fit: true, radius: 80, refraction: 60, bezel: 0.6, curvature: 4, chroma: 0.5, blur: 6, specular: 0 }
-    },
-    {
-      id: 'play-pause-btn',
-      opts: { mode: 'backdrop', fit: true, radius: 80, refraction: 60, bezel: 0.6, curvature: 4, chroma: 0.5, blur: 6, specular: 0 }
-    },
-    {
-      id: 'next-btn',
-      opts: { mode: 'backdrop', fit: true, radius: 80, refraction: 60, bezel: 0.6, curvature: 4, chroma: 0.5, blur: 6, specular: 0 }
     },
     {
       id: 'pch-back-btn',

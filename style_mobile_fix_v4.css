@@ -1219,9 +1219,9 @@
         }
 
         #track-title {
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro", "Inter", sans-serif;
-            font-size: 1.65rem;
-            font-weight: 700;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
+            font-size: 1.42rem;
+            font-weight: 600;
             color: #ffffff;
             margin: 0;
             line-height: 1.18;
@@ -1233,16 +1233,16 @@
         }
 
         #track-artist {
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "Inter", sans-serif;
-            font-size: 1.08rem;
-            color: rgba(255, 255, 255, 0.65);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", sans-serif;
+            font-size: 1.12rem;
+            color: rgba(255, 255, 255, 0.56);
             font-weight: 400;
             margin-top: 3px;
-            line-height: 1.2;
+            line-height: 1.22;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            letter-spacing: 0.01em;
+            letter-spacing: -0.005em;
             text-transform: none !important; /* CRITICAL: natural casing */
         }
 
@@ -1329,14 +1329,63 @@
             color: rgba(255, 255, 255, 0.85);
         }
 
-        /* Playback Buttons Row */
+        /* Playback Buttons Row (Apple Music 5-button row: Shuffle | Prev | Play/Pause | Next | Repeat) */
         .playback-buttons-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
             margin-top: 22px;
-            padding: 0 8px;
+            padding: 0 4px;
             width: 100%;
+        }
+
+        .player-mode-btn {
+            width: 36px;
+            height: 36px;
+            background: transparent;
+            border: none;
+            border-radius: 999px;
+            color: rgba(255, 255, 255, 0.52);
+            cursor: pointer;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: color 0.16s ease, background 0.16s ease, transform 0.14s ease;
+        }
+        .player-mode-btn:hover {
+            color: rgba(255, 255, 255, 0.9);
+            background: rgba(255, 255, 255, 0.08);
+            transform: scale(1.06);
+        }
+        .player-mode-btn.active {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.14);
+        }
+        .player-mode-btn:active {
+            transform: scale(0.92);
+        }
+        .player-mode-btn svg {
+            display: block;
+            fill: none;
+            stroke: currentColor;
+        }
+        .player-mode-btn .repeat-one-badge {
+            display: none;
+            position: absolute;
+            top: 4px;
+            right: 3px;
+            font-size: 9px;
+            font-weight: 800;
+            line-height: 1;
+            color: #ffffff;
+            background: rgba(0, 0, 0, 0.45);
+            border-radius: 999px;
+            padding: 1px 3px;
+        }
+        .player-mode-btn.repeat-one .repeat-one-badge {
+            display: block;
         }
 
         .btn-icon {
@@ -1363,30 +1412,30 @@
             opacity: 0.72 !important;
         }
         .btn-icon:disabled {
-            opacity: 0.3 !important;
+            opacity: 0.45 !important;
             cursor: not-allowed !important;
         }
 
         #prev-btn, #next-btn {
-            width: 52px !important;
-            height: 52px !important;
+            width: 44px !important;
+            height: 44px !important;
         }
         #prev-btn svg, #next-btn svg {
             width: 34px !important;
             height: 34px !important;
             fill: currentColor !important;
-            filter: drop-shadow(0 2px 6px rgba(0,0,0,0.25));
+            filter: none;
         }
 
         #play-pause-btn {
-            width: 68px !important;
-            height: 68px !important;
+            width: 52px !important;
+            height: 52px !important;
         }
         #play-pause-btn .play-icon, #play-pause-btn .pause-icon {
-            width: 46px !important;
-            height: 46px !important;
+            width: 38px !important;
+            height: 38px !important;
             fill: #ffffff !important;
-            filter: drop-shadow(0 2px 8px rgba(0,0,0,0.3));
+            filter: none;
         }
         #play-pause-btn.playing .play-icon { display: none !important; }
         #play-pause-btn.playing .pause-icon { display: block !important; }
@@ -2733,7 +2782,7 @@
         #right-panel.lyrics-hidden #lyrics-container { opacity: 0; pointer-events: none; }
         #right-panel.lyrics-hidden { background: transparent; }
 
-        /* Full Screen Hiding Logic (keep #player-queue-btn accessible in fullscreen) */
+        /* Full Screen Cinematic Layout (Image 1: Big Poster + Scrubber + Centered Title/Artist, Transport on Cursor Move) */
         body.full-screen-mode #side-nav,
         body.full-screen-mode #radial-nav-container,
         body.full-screen-mode .radial-nav-container,
@@ -2742,18 +2791,88 @@
         body.full-screen-mode .screen-back-btn,
         body.full-screen-mode .floating-side-btn,
         body.full-screen-mode #top-bar,
-        body.full-screen-mode #top-right-controls {
+        body.full-screen-mode #top-right-controls,
+        body.full-screen-mode #player-collapse-btn,
+        body.full-screen-mode #lyrics-floating-dock {
             transform: translateY(-20px);
             opacity: 0 !important;
             visibility: hidden !important;
             pointer-events: none !important;
-            transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s, visibility 0.4s;
+            transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease, visibility 0.3s ease;
         }
         body.full-screen-mode #side-nav {
             transform: translateX(-150%);
         }
         body.full-screen-mode #left-panel {
-            padding-left: 20px;
+            padding: 28px 36px !important;
+            justify-content: center;
+            align-items: center;
+        }
+        body.full-screen-mode #cover-wrapper {
+            width: clamp(340px, min(42vw, 66vh), 580px) !important;
+            margin-bottom: 18px !important;
+        }
+        body.full-screen-mode #player-controls {
+            width: clamp(340px, min(42vw, 66vh), 580px) !important;
+            margin-top: 0 !important;
+            display: flex !important;
+            flex-direction: column !important;
+        }
+        body.full-screen-mode #player-controls .time-display {
+            order: 1;
+            margin-top: 0 !important;
+            margin-bottom: 6px;
+            font-size: 0.78rem;
+            color: rgba(255, 255, 255, 0.56);
+        }
+        body.full-screen-mode #player-controls #progress-container {
+            order: 2;
+            margin-top: 0 !important;
+            height: 5px;
+        }
+        body.full-screen-mode #player-controls #track-info {
+            order: 3;
+            margin-top: 14px;
+            text-align: center;
+        }
+        body.full-screen-mode #player-controls #track-title-row {
+            justify-content: center;
+        }
+        body.full-screen-mode #player-controls .track-text-group {
+            align-items: center;
+            text-align: center;
+        }
+        body.full-screen-mode #player-controls #track-title {
+            font-size: 1.08rem !important;
+            font-weight: 600 !important;
+            text-align: center;
+        }
+        body.full-screen-mode #player-controls #track-artist {
+            font-size: 0.92rem !important;
+            font-weight: 400 !important;
+            color: rgba(255, 255, 255, 0.62) !important;
+            text-align: center;
+        }
+        body.full-screen-mode #player-controls .track-actions-right,
+        body.full-screen-mode #player-controls #player-more-btn,
+        body.full-screen-mode #player-controls #player-lyric-teaser,
+        body.full-screen-mode #player-controls .player-quality-pill,
+        body.full-screen-mode #player-controls .player-bottom-utility-row,
+        body.full-screen-mode #player-controls .player-device-label {
+            display: none !important;
+        }
+        body.full-screen-mode #player-controls .playback-buttons-row {
+            order: 4;
+            margin-top: 16px;
+            opacity: 0 !important;
+            transform: translateY(6px);
+            pointer-events: none !important;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        body.full-screen-mode.show-ui #player-controls .playback-buttons-row {
+            opacity: 1 !important;
+            transform: translateY(0);
+            pointer-events: auto !important;
         }
         body.full-screen-mode .floating-side-btn {
             transform: translateX(-150%) translateY(-50%);
@@ -2780,7 +2899,8 @@
         body.full-screen-mode.show-ui #top-bar,
         body.full-screen-mode.show-ui #top-right-controls,
         body.full-screen-mode.show-ui #top-bar-wrapper,
-        body.full-screen-mode.show-ui #global-back-btn {
+        body.full-screen-mode.show-ui #global-back-btn,
+        body.full-screen-mode.show-ui #lyrics-floating-dock {
             transform: translateY(0);
             opacity: 1 !important;
             visibility: visible !important;
@@ -4106,10 +4226,10 @@ body.offline-mode .offline-hide {
             #settings-screen { padding: 80px 20px 120px 20px; }
             .settings-slider { width: 100px; }
         }
-        /* ── Playback Controls Row: Shuffle | Prev | Play | Next | Repeat ── */
+        /* ── Playback Controls Row (duplicate block synced to 5-button Apple Music spec) ── */
         .playback-buttons-row {
-            display: flex; align-items: center; justify-content: center;
-            gap: 28px; margin-top: -2px;
+            display: flex; align-items: center; justify-content: space-between;
+            width: 100%; padding: 0 4px; margin-top: 22px;
         }
         /* Track title row with inline like button */
         #track-title-row {
@@ -6568,8 +6688,8 @@ h1, h2, h3, h4, h5, h6,
 #mini-title,
 .track-title {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", "Inter", sans-serif !important;
-    font-weight: 700 !important;
-    letter-spacing: -0.022em !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.015em !important;
 }
 
 .logo {
@@ -12773,23 +12893,30 @@ body.white-poster-scrim #player-screen::before {
 
 #player-screen #track-title {
     color: #ffffff !important;
-    font-weight: 800 !important;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.015em !important;
     text-shadow: none !important;
 }
 
 #player-screen #track-artist {
-    color: rgba(255, 255, 255, 0.75) !important;
-    font-weight: 600 !important;
+    color: rgba(255, 255, 255, 0.56) !important;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", sans-serif !important;
+    font-weight: 400 !important;
     text-shadow: none !important;
 }
 
-#player-screen #player-controls svg,
-#player-screen #player-controls svg path,
+#player-screen #prev-btn svg,
+#player-screen #play-pause-btn svg,
+#player-screen #next-btn svg,
 #player-screen .player-utility-btn svg,
 #player-screen .player-collapse-btn svg,
 #player-screen #player-more-btn svg {
-    fill: #ffffff !important;
-    color: #ffffff !important;
+    fill: currentColor !important;
+}
+#player-screen .player-mode-btn svg {
+    fill: none !important;
+    stroke: currentColor !important;
 }
 
 #player-screen .lyric-line {
@@ -14341,16 +14468,16 @@ body.white-poster-scrim #player-screen::before {
 
 /* ===== APPLE MUSIC TAHOE LIQUID GLASS MINI PLAYER + RIGHT LYRICS DRAWER ===== */
 
-/* Player transport buttons + Back buttons: avoid scale() so LiquidGlass displacement maps stay pixel-aligned */
-#prev-btn, #play-pause-btn, #next-btn, #pch-back-btn, #global-back-btn {
+/* Back buttons: avoid scale() so LiquidGlass displacement maps stay pixel-aligned */
+#pch-back-btn, #global-back-btn {
     background: rgba(255, 255, 255, 0.07);
     border: 1px solid rgba(255, 255, 255, 0.14);
 }
-#prev-btn:hover, #play-pause-btn:hover, #next-btn:hover, #pch-back-btn:hover, #global-back-btn:hover {
+#pch-back-btn:hover, #global-back-btn:hover {
     transform: none !important;
     background: rgba(255, 255, 255, 0.16);
 }
-#prev-btn:active, #play-pause-btn:active, #next-btn:active, #pch-back-btn:active, #global-back-btn:active {
+#pch-back-btn:active, #global-back-btn:active {
     transform: translateY(1px) !important;
     opacity: 0.85;
 }
