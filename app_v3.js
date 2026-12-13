@@ -12103,10 +12103,6 @@ window.AxioLivePoster = (function () {
     {
       id: 'pch-back-btn',
       opts: { mode: 'backdrop', fit: true, radius: 80, refraction: 60, bezel: 0.6, curvature: 4, chroma: 0.5, blur: 6, specular: 0 }
-    },
-    {
-      id: 'global-back-btn',
-      opts: { mode: 'backdrop', fit: true, radius: 80, refraction: 60, bezel: 0.6, curvature: 4, chroma: 0.5, blur: 6, specular: 0 }
     }
   ];
 

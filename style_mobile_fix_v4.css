@@ -765,30 +765,30 @@
         #search-btn:hover { background: #ff476d; transform: translateY(-1px); }
         #search-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 
-        /* ── Global Back Button ── */
+        /* ── Global Back Button (Clean Bare Chevron) ── */
         #global-back-btn {
     position: absolute;
     left: 130px; /* Aligns left of the search bar */
     display: flex; align-items: center; justify-content: center;
-    width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
-    border: 1px solid rgba(255,255,255,0.18);
-    background: rgba(255,255,255,0.08);
-    color: rgba(255,255,255,0.75);
+    width: 34px; height: 34px; border-radius: 0; flex-shrink: 0;
+    border: none;
+    background: transparent;
+    color: rgba(255,255,255,0.72);
     cursor: pointer; font-family: inherit;
-    transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: color 0.18s ease, transform 0.18s ease;
     pointer-events: auto;
     z-index: 65;
 }
-        #global-back-btn svg { width: 22px; height: 22px; fill: currentColor; }
+        #global-back-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; display: block; }
         #global-back-btn:hover {
-            background: rgba(255,255,255,0.18);
-            color: white;
-            transform: scale(1.12) translateY(-2px);
-            box-shadow: 0 0 16px 4px rgba(255,255,255,0.35), 0 4px 18px rgba(0,0,0,0.35);
-            border-color: rgba(255,255,255,0.45);
+            background: transparent;
+            color: #ffffff;
+            transform: translateX(-2px);
+            box-shadow: none;
+            border: none;
         }
         #global-back-btn:active {
-            transform: scale(0.95);
+            transform: scale(0.92);
         }
 
         /* ── Filter Button & Popup ── */
@@ -7803,8 +7803,8 @@ body.theme-static #background-layer {
    ========================================================================= */
 body.player-screen-active:not(.full-screen-mode) #top-bar-wrapper {
     position: fixed !important;
-    top: 20px !important;
-    left: 24px !important;
+    top: 22px !important;
+    left: 28px !important;
     width: auto !important;
     height: auto !important;
     padding: 0 !important;
@@ -7819,35 +7819,36 @@ body.player-screen-active:not(.full-screen-mode) #top-bar-wrapper {
     background: transparent !important;
 }
 
-/* Back Button is visible on player screen (hidden in full-screen mode, desktop only) */
+/* Back Button is visible on player screen (bare chevron matched to 34px top-right scale, no circle) */
 @media (min-width: 769px) {
     body.player-screen-active:not(.full-screen-mode) #global-back-btn {
         display: flex !important;
         position: relative !important;
         top: 0 !important;
         left: 0 !important;
-        width: 42px !important;
-        height: 42px !important;
-        border-radius: 50% !important;
+        width: 34px !important;
+        height: 34px !important;
+        border-radius: 0 !important;
         opacity: 1 !important;
         visibility: visible !important;
         pointer-events: auto !important;
         flex-shrink: 0 !important;
         z-index: 999999 !important;
-        background: rgba(255, 255, 255, 0.08) !important;
-        backdrop-filter: blur(16px) !important;
-        -webkit-backdrop-filter: blur(16px) !important;
-        border: 1px solid rgba(255, 255, 255, 0.16) !important;
-        color: #ffffff !important;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
-        transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        background: transparent !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        border: none !important;
+        color: rgba(255, 255, 255, 0.72) !important;
+        box-shadow: none !important;
+        transition: color 0.18s ease, transform 0.18s ease !important;
     }
 
     body.player-screen-active:not(.full-screen-mode) #global-back-btn:hover {
-        background: rgba(255, 255, 255, 0.18) !important;
-        border-color: rgba(255, 255, 255, 0.35) !important;
-        transform: scale(1.08) translateX(-2px) !important;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5) !important;
+        background: transparent !important;
+        border: none !important;
+        color: #ffffff !important;
+        transform: translateX(-2px) !important;
+        box-shadow: none !important;
     }
 }
 
@@ -12858,6 +12859,8 @@ body.white-poster-scrim #player-screen::before {
     .mobile-player-drag-handle,
     .mobile-compact-header,
     #mobile-audio-specs-tag,
+    #player-collapse-btn,
+    .player-collapse-btn,
     #player-star-btn,
     #player-lyric-teaser,
     .player-quality-pill,
@@ -14468,16 +14471,16 @@ body.white-poster-scrim #player-screen::before {
 
 /* ===== APPLE MUSIC TAHOE LIQUID GLASS MINI PLAYER + RIGHT LYRICS DRAWER ===== */
 
-/* Back buttons: avoid scale() so LiquidGlass displacement maps stay pixel-aligned */
-#pch-back-btn, #global-back-btn {
+/* Back button (pch-back-btn): avoid scale() so LiquidGlass displacement maps stay pixel-aligned */
+#pch-back-btn {
     background: rgba(255, 255, 255, 0.07);
     border: 1px solid rgba(255, 255, 255, 0.14);
 }
-#pch-back-btn:hover, #global-back-btn:hover {
+#pch-back-btn:hover {
     transform: none !important;
     background: rgba(255, 255, 255, 0.16);
 }
-#pch-back-btn:active, #global-back-btn:active {
+#pch-back-btn:active {
     transform: translateY(1px) !important;
     opacity: 0.85;
 }
