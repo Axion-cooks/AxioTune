@@ -1072,7 +1072,7 @@
 
         #cover-wrapper {
             position: relative; margin-bottom: 22px; display: flex; justify-content: center;
-            align-items: center; width: clamp(244px, min(63.5%, 48vh), 476px); aspect-ratio: 1;
+            align-items: center; width: clamp(264px, min(69%, 52vh), 516px); aspect-ratio: 1;
             box-shadow: none !important;
         }
 
