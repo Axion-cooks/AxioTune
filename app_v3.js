@@ -54,7 +54,7 @@ window.AxioShaderEngine = (function() {
                     blurPasses: 11,
                     animationSpeed: Math.max(0.1, Math.min(5.0, 0.26 * userSpeedScale)),
                     saturation: 1.16,
-                    tintColor: [0.06, 0.06, 0.10],
+                    tintColor: [0.03, 0.055, 0.045],
                     tintIntensity: 0.20,
                     dithering: 0.008,
                     transitionDuration: 420,
@@ -79,6 +79,8 @@ window.AxioShaderEngine = (function() {
                 pendingImage = null;
                 if (toLoad) {
                     loadImage(toLoad);
+                } else {
+                    loadGradient(['#030907', '#0a2b20', '#164d3b', '#051510', '#205e49'], 135);
                 }
             }
         } catch(e) {
@@ -1035,7 +1037,7 @@ function onPlayerStateChange(event) {
             if (!t) {
                 t = document.createElement('div');
                 t.id = 'toast-notif';
-                t.style.cssText = 'position:fixed;bottom:130px;left:50%;transform:translate(-50%,0);background:rgba(30,20,50,0.9);backdrop-filter:blur(20px);color:white;padding:10px 22px;border-radius:30px;font-size:0.9rem;font-weight:600;z-index:99999;pointer-events:none;opacity:0;transition:opacity 0.3s;border:1px solid rgba(255,255,255,0.15);box-shadow:0 10px 30px rgba(0,0,0,0.4);';
+                t.style.cssText = 'position:fixed;bottom:130px;left:50%;transform:translate(-50%,0);background:rgba(14,18,16,0.92);backdrop-filter:blur(20px);color:white;padding:10px 22px;border-radius:30px;font-size:0.9rem;font-weight:600;z-index:99999;pointer-events:none;opacity:0;transition:opacity 0.3s;border:1px solid rgba(255,255,255,0.15);box-shadow:0 10px 30px rgba(0,0,0,0.4);';
                 document.body.appendChild(t);
             }
             t.textContent = msg;
@@ -6883,17 +6885,65 @@ function onPlayerStateChange(event) {
             }
         };
 
+        function renderHomeFeedData(feed) {
+            const dynamicContainer = document.getElementById('dynamic-sections');
+            if (!dynamicContainer || !Array.isArray(feed) || feed.length === 0) return false;
+            dynamicContainer.innerHTML = '';
+            const quickSec = document.getElementById('home-quick-picks-section');
+            const quickCont = document.getElementById('home-quick-picks-container');
+            const quickTitle = document.getElementById('home-quick-picks-title');
+            let quickPicksHandled = false;
+
+            feed.forEach((section, idx) => {
+                if (!section.contents || section.contents.length === 0) return;
+                const isQuickPicks = section.title && section.title.toLowerCase().includes('quick pick');
+                if (isQuickPicks && !quickPicksHandled && quickSec && quickCont) {
+                    if (quickTitle) quickTitle.textContent = section.title.replace(/⚡\s*/g, '').trim() || 'Quick Picks';
+                    populateCoverFlow('home-quick-picks-container', section.contents);
+                    quickSec.style.display = 'block';
+                    quickPicksHandled = true;
+                    return;
+                }
+                const sectionId = 'home-sec-' + idx;
+                const isGrid = section.contents.some(item => item.type === 'song');
+                const layoutClass = isGrid ? 'dense-grid-container' : 'vinyl-scroll-container';
+                const html = `
+                    <div class="home-section">
+                        <h2 class="section-title">${section.title}</h2>
+                        <div class="${layoutClass}" id="${sectionId}"></div>
+                    </div>
+                `;
+                dynamicContainer.insertAdjacentHTML('beforeend', html);
+                if (isGrid) populateDenseGrid(sectionId, section.contents);
+                else populateVinylContainer(sectionId, section.contents);
+            });
+            return true;
+        }
+
         // --- AUTO-TRENDING & PERSONALIZATION ---
         async function loadTrendingFeeds(forceRefresh = false) {
             try {
-                // Populate Jump Back In, Your Taste Mix, Because rows
                 refreshHomePersonalization();
                 populateHomeTopArtists();
 
-                // Load Dynamic Sections Asynchronously
                 const dynamicContainer = document.getElementById('dynamic-sections');
                 if (!dynamicContainer) return;
-                dynamicContainer.innerHTML = '<div class="empty-state loading-state-wrapper" style="padding:40px;">' + TERMINAL_LOADER_HTML + '</div>';
+
+                let paintedFromCache = false;
+                if (!forceRefresh) {
+                    try {
+                        const cachedRaw = localStorage.getItem('axio_cached_home_v2');
+                        if (cachedRaw) {
+                            const cachedObj = JSON.parse(cachedRaw);
+                            if (cachedObj && Array.isArray(cachedObj.feed) && cachedObj.feed.length > 0 && (Date.now() - (cachedObj.ts || 0)) < 1000 * 60 * 30) {
+                                paintedFromCache = renderHomeFeedData(cachedObj.feed);
+                            }
+                        }
+                    } catch(ce) {}
+                }
+                if (!paintedFromCache) {
+                    dynamicContainer.innerHTML = '<div class="empty-state loading-state-wrapper" style="padding:40px;">' + TERMINAL_LOADER_HTML + '</div>';
+                }
                 
                 // Smart Hybrid Seeds: extract user's top played/liked songs + onboarding taste for personalized Quick Picks
                 const seeds = getTasteSeeds();
@@ -6911,44 +6961,10 @@ function onPlayerStateChange(event) {
                 const data = await res.json();
                 
                 if (data.status === 'success' && data.feed && data.feed.length > 0) {
-                    dynamicContainer.innerHTML = '';
-                    const quickSec = document.getElementById('home-quick-picks-section');
-                    const quickCont = document.getElementById('home-quick-picks-container');
-                    const quickTitle = document.getElementById('home-quick-picks-title');
-                    let quickPicksHandled = false;
-
-                    data.feed.forEach((section, idx) => {
-                        if (!section.contents || section.contents.length === 0) return;
-
-                        // Check if this is Quick Picks (must be placed first at top of Home screen with Cover Flow)
-                        const isQuickPicks = section.title && section.title.toLowerCase().includes('quick pick');
-                        if (isQuickPicks && !quickPicksHandled && quickSec && quickCont) {
-                            if (quickTitle) quickTitle.textContent = section.title.replace(/⚡\s*/g, '').trim() || 'Quick Picks';
-                            populateCoverFlow('home-quick-picks-container', section.contents);
-                            quickSec.style.display = 'block';
-                            quickPicksHandled = true;
-                            return; // Do not duplicate in lower dynamic sections
-                        }
-                        
-                        const sectionId = 'home-sec-' + idx;
-                        // Use grid for song lists, vinyl scroll rows for playlists/albums
-                        const isGrid = section.contents.some(item => item.type === 'song');
-                        const layoutClass = isGrid ? 'dense-grid-container' : 'vinyl-scroll-container';
-                        
-                        const html = `
-                            <div class="home-section">
-                                <h2 class="section-title">${section.title}</h2>
-                                <div class="${layoutClass}" id="${sectionId}"></div>
-                            </div>
-                        `;
-                        dynamicContainer.insertAdjacentHTML('beforeend', html);
-                        
-                        if (isGrid) {
-                            populateDenseGrid(sectionId, section.contents);
-                        } else {
-                            populateVinylContainer(sectionId, section.contents);
-                        }
-                    });
+                    renderHomeFeedData(data.feed);
+                    try {
+                        localStorage.setItem('axio_cached_home_v2', JSON.stringify({ ts: Date.now(), feed: data.feed }));
+                    } catch(ce) {}
                 } else {
                     // If no feed data, try loading generic trending songs instead
                     dynamicContainer.innerHTML = '';

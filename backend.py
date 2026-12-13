@@ -1581,7 +1581,7 @@ async def _build_smart_quick_picks(seed_vids: list, ytm_quick_picks: dict = None
 
     async def get_radio_safe(v):
         try:
-            tracks, _ = await asyncio.wait_for(_fetch_radio(v), timeout=8.0)
+            tracks, _ = await asyncio.wait_for(_fetch_radio(v), timeout=5.0)
             return tracks or []
         except Exception:
             return []
@@ -1777,10 +1777,13 @@ async def get_home(seeds: str = "", history: str = "", taste_artists: str = "", 
         if now - cached_ts < 180:
             return cached_val
     try:
-        def fetch_home():
-            return ytmusic.get_home(limit=25)
+        async def _safe_home_full():
+            try:
+                return await asyncio.wait_for(asyncio.to_thread(lambda: ytmusic.get_home(limit=25)), timeout=6.0)
+            except Exception:
+                return []
         home_data, (taste_seeds, taste_tracks) = await asyncio.gather(
-            asyncio.to_thread(fetch_home),
+            _safe_home_full(),
             _resolve_taste_picks(taste_artists, taste_genres),
         )
         
