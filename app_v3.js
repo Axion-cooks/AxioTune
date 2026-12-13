@@ -1720,12 +1720,12 @@ function onPlayerStateChange(event) {
             if (navRight) navRight.style.display = '';
             if (renameBtn) renameBtn.style.display = '';
             if (shuffleBtn) shuffleBtn.onclick = () => window.shuffleCurrentPlaylist();
-            if (badgeEl) badgeEl.textContent = 'PLAYLIST • AXIO SYNC';
+            if (badgeEl) { badgeEl.textContent = ''; badgeEl.style.display = 'none'; }
 
             if (nameEl) nameEl.textContent = pl.name || 'Untitled Playlist';
             if (countEl) {
                 const songCount = (pl.songs || []).length;
-                countEl.textContent = `${songCount} song${songCount !== 1 ? 's' : ''} • Axio Cloud Sync`;
+                countEl.textContent = `${songCount} song${songCount !== 1 ? 's' : ''}`;
             }
 
             // Build distinctive cover artwork & atmospheric background
@@ -8978,7 +8978,7 @@ function onPlayerStateChange(event) {
 
             if (navRight) navRight.style.display = 'none';
             if (renameBtn) renameBtn.style.display = 'none';
-            if (badgeEl) badgeEl.textContent = 'COMMUNITY PLAYLIST';
+            if (badgeEl) { badgeEl.textContent = ''; badgeEl.style.display = 'none'; }
 
             nameEl.textContent = 'Loading...';
             countEl.textContent = '';
@@ -8999,7 +8999,7 @@ function onPlayerStateChange(event) {
                     const pl = data.playlist;
                     const tracks = Array.isArray(pl.tracks) ? pl.tracks : [];
                     nameEl.textContent = pl.title || 'Community Playlist';
-                    countEl.textContent = `${pl.trackCount || tracks.length || 0} songs • Community Playlist`;
+                    countEl.textContent = `${pl.trackCount || tracks.length || 0} songs`;
 
                     const thumb = pl.thumbnails && pl.thumbnails.length > 0
                         ? getCoverUrl(pl.title, pl.thumbnails[pl.thumbnails.length - 1].url, playlistId)
