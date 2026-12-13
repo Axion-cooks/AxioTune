@@ -8684,9 +8684,6 @@ function onPlayerStateChange(event) {
                             <section class="am-artist-hero">
                                 <div class="am-artist-hero-bg" style="background-image: url('${escapeHtml(thumb)}')"></div>
                                 <div class="am-artist-hero-scrim"></div>
-                                <button class="am-artist-back-btn" title="Back" aria-label="Back" onclick="window.goBack()">
-                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-                                </button>
                                 <div class="am-artist-hero-inner">
                                     <img src="${escapeHtml(thumb)}" alt="${escapeHtml(artistName)}" class="am-artist-portrait" onerror="this.onerror=null;this.src='default_cover.jpg'">
                                     <div class="am-artist-hero-meta">
@@ -8779,14 +8776,15 @@ function onPlayerStateChange(event) {
                     }
 
                     // ── New & Featured Playlists by/featuring Artist ──
-                    if (playlists.length > 0 || artist.radioId) {
+                    const essentialsId = artist.songs?.browseId || artist.radioId || '';
+                    if (playlists.length > 0 || essentialsId) {
                         const playlistCards = [];
-                        if (artist.radioId && !playlists.some(p => p.browseId === artist.radioId)) {
+                        if (essentialsId && !playlists.some(p => p.browseId === essentialsId)) {
                             playlistCards.push(buildArtistMediaCardHtml({
                                 imageUrl: thumb,
                                 title: `${artistName} Essentials`,
-                                subtitle: 'Artist Mix & Radio',
-                                onclickAttr: `window.playFirstTrack()`
+                                subtitle: 'Artist Playlist',
+                                onclickAttr: `showRemotePlaylistPage('${escapeHtml(essentialsId)}')`
                             }));
                         }
                         playlists.forEach(p => {

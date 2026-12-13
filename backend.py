@@ -1942,14 +1942,15 @@ async def get_album(id: str):
 
 @app.get("/api/playlist")
 async def get_playlist(id: str):
-    cache_key = f"remote_pl_{id}"
+    clean_id = id[2:] if id.startswith("VL") else id
+    cache_key = f"remote_pl_{clean_id}"
     now = time.time()
     cached = API_CACHE.get(cache_key)
     if cached and (now - cached["time"]) < API_CACHE_TTL:
         return cached["data"]
     try:
         def fetch_pl():
-            return ytmusic.get_playlist(id, limit=200)
+            return ytmusic.get_playlist(clean_id, limit=200)
         playlist = await asyncio.to_thread(fetch_pl)
         payload = {"status": "success", "playlist": playlist}
         API_CACHE[cache_key] = {"time": time.time(), "data": payload}
