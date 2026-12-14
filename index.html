@@ -209,7 +209,7 @@
     <link rel="stylesheet" href="mobile_polish.css?v=10" media="(max-width: 768px)">
 </head>
 <body class="">
-    <!-- Kinetic Motion-Graphics Boot Intro (~2.5s, GPU-composited, skippable) -->
+    <!-- Kinetic Motion-Graphics Boot Intro (~2.6s, layered editorial typography & 3D-feel depth, skippable) -->
     <style>
     #axio-boot-curtain {
         position: fixed;
@@ -221,34 +221,36 @@
         justify-content: center;
         overflow: hidden;
         background:
-            radial-gradient(circle at 22% 24%, rgba(103, 240, 196, 0.13) 0%, transparent 46%),
-            radial-gradient(circle at 78% 72%, rgba(255, 107, 74, 0.14) 0%, transparent 48%),
-            radial-gradient(circle at 52% 48%, rgba(217, 255, 77, 0.06) 0%, transparent 55%),
-            #0b0c10;
+            radial-gradient(circle at 18% 22%, rgba(103, 240, 196, 0.16) 0%, transparent 44%),
+            radial-gradient(circle at 82% 76%, rgba(255, 107, 74, 0.18) 0%, transparent 46%),
+            radial-gradient(circle at 52% 48%, rgba(217, 255, 77, 0.08) 0%, transparent 52%),
+            #08090d;
         opacity: 1;
         transform: scale(1);
         clip-path: inset(0% 0% 0% 0%);
         pointer-events: all;
         cursor: pointer;
         user-select: none;
-        transition: opacity 420ms cubic-bezier(0.32, 0.72, 0, 1),
-                    transform 480ms cubic-bezier(0.32, 0.72, 0, 1),
-                    clip-path 480ms cubic-bezier(0.32, 0.72, 0, 1);
+        transition: opacity 400ms cubic-bezier(0.32, 0.72, 0, 1),
+                    transform 460ms cubic-bezier(0.32, 0.72, 0, 1),
+                    clip-path 460ms cubic-bezier(0.32, 0.72, 0, 1);
         will-change: opacity, transform, clip-path;
     }
-    /* Editorial fine halftone grain (inspired by cobrakinetic) */
+    /* Editorial halftone + sunburst rays (inspired by cobrakinetic) */
     #axio-boot-curtain::before {
         content: "";
         position: absolute;
-        inset: 0;
-        background-image: radial-gradient(rgba(244, 241, 234, 0.08) 1px, transparent 1.2px);
-        background-size: 14px 14px;
-        opacity: 0.5;
+        inset: -30%;
+        background-image:
+            repeating-conic-gradient(from 0deg at 50% 50%, rgba(244, 241, 234, 0.025) 0deg 12deg, transparent 12deg 24deg),
+            radial-gradient(rgba(244, 241, 234, 0.085) 1px, transparent 1.25px);
+        background-size: 100% 100%, 16px 16px;
+        animation: axKSpinSlow 16s linear infinite;
         pointer-events: none;
     }
     #axio-boot-curtain.is-leaving {
         opacity: 0;
-        transform: scale(1.03);
+        transform: scale(1.035);
         clip-path: inset(0% 0% 100% 0%);
         pointer-events: none;
     }
@@ -256,200 +258,398 @@
         display: none !important;
     }
 
+    /* Architectural HUD corner metadata */
+    .ax-k-hud {
+        position: absolute;
+        inset: clamp(18px, 3vw, 34px);
+        pointer-events: none;
+        z-index: 3;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.5);
+    }
+    .ax-k-hud-tl {
+        position: absolute; top: 0; left: 0;
+        display: inline-flex; align-items: center; gap: 8px;
+        opacity: 0; animation: axKFadeIn 260ms cubic-bezier(0.23, 1, 0.32, 1) 0.05s forwards;
+    }
+    .ax-k-hud-dot {
+        width: 6px; height: 6px; border-radius: 50%;
+        background: #d9ff4d;
+        box-shadow: 0 0 10px rgba(217, 255, 77, 0.8);
+    }
+    .ax-k-hud-tr {
+        position: absolute; top: 0; right: 0;
+        color: #67f0c4;
+        opacity: 0; animation: axKFadeIn 260ms cubic-bezier(0.23, 1, 0.32, 1) 0.1s forwards;
+    }
+    .ax-k-hud-bl {
+        position: absolute; bottom: 0; left: 0;
+        color: rgba(255, 184, 108, 0.72);
+        opacity: 0; animation: axKFadeIn 260ms cubic-bezier(0.23, 1, 0.32, 1) 0.14s forwards;
+    }
+    .ax-k-hud-br {
+        position: absolute; bottom: 0; right: 0;
+        color: rgba(244, 241, 234, 0.38);
+        opacity: 0; animation: axKFadeIn 260ms cubic-bezier(0.23, 1, 0.32, 1) 0.2s forwards;
+    }
+
+    /* Ambient orbital rings + translucent floating spheres/cards (Kram.Visuals + cobrakinetic fusion) */
     .ax-k-stage {
         position: relative;
-        width: min(92vw, 880px);
-        min-height: 240px;
+        width: min(94vw, 1120px);
+        height: min(76vh, 620px);
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
         z-index: 2;
     }
+    .ax-k-orbit-ring {
+        position: absolute;
+        width: clamp(320px, 46vw, 540px);
+        height: clamp(320px, 46vw, 540px);
+        border-radius: 50%;
+        border: 1.5px dashed rgba(217, 255, 77, 0.22);
+        opacity: 0;
+        transform: scale(0.86) rotate(-20deg);
+        animation: axKOrbitIn 900ms cubic-bezier(0.23, 1, 0.32, 1) 0.08s forwards,
+                   axKPhaseOut 240ms cubic-bezier(0.23, 1, 0.32, 1) 1.66s forwards;
+        pointer-events: none;
+    }
+    .ax-k-orb {
+        position: absolute;
+        border-radius: 50%;
+        pointer-events: none;
+        will-change: transform, opacity;
+    }
+    .ax-k-orb-1 {
+        width: 72px; height: 72px;
+        top: 12%; left: 10%;
+        background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.65), rgba(103, 240, 196, 0.32) 48%, rgba(103, 240, 196, 0.06) 100%);
+        box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.5), 0 16px 36px rgba(0, 0, 0, 0.35);
+        opacity: 0;
+        animation: axKFloatCardA 900ms cubic-bezier(0.23, 1, 0.32, 1) 0.12s forwards,
+                   axKPhaseOut 220ms cubic-bezier(0.23, 1, 0.32, 1) 1.64s forwards;
+    }
+    .ax-k-orb-2 {
+        width: 52px; height: 52px;
+        bottom: 16%; right: 11%;
+        background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.7), rgba(255, 107, 74, 0.4) 50%, rgba(255, 107, 74, 0.06) 100%);
+        box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.55), 0 14px 32px rgba(0, 0, 0, 0.35);
+        opacity: 0;
+        animation: axKFloatCardB 950ms cubic-bezier(0.23, 1, 0.32, 1) 0.22s forwards,
+                   axKPhaseOut 220ms cubic-bezier(0.23, 1, 0.32, 1) 1.64s forwards;
+    }
 
-    /* Scene A: Kinetic Lyric-Style Word Reveal (0.0s -> 1.7s) */
-    .ax-k-phrase-wrap {
-        position: relative;
+    /* Floating frosted mini-cards across depth */
+    .ax-k-float-card {
+        position: absolute;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.075);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+        backdrop-filter: blur(16px) saturate(170%);
+        -webkit-backdrop-filter: blur(16px) saturate(170%);
+        font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+        color: #f4f1ea;
+        pointer-events: none;
+        opacity: 0;
+        will-change: transform, opacity;
+    }
+    .ax-k-fc-1 {
+        top: 10%; right: 8%;
+        transform: translate3d(24px, 14px, 0) rotate(5deg) scale(0.92);
+        animation: axKCardIn1 440ms cubic-bezier(0.23, 1, 0.32, 1) 0.24s forwards,
+                   axKPhaseOut 220ms cubic-bezier(0.23, 1, 0.32, 1) 1.62s forwards;
+    }
+    .ax-k-fc-2 {
+        bottom: 12%; left: 7%;
+        transform: translate3d(-24px, 12px, 0) rotate(-4deg) scale(0.92);
+        animation: axKCardIn2 460ms cubic-bezier(0.23, 1, 0.32, 1) 0.72s forwards,
+                   axKPhaseOut 220ms cubic-bezier(0.23, 1, 0.32, 1) 1.64s forwards;
+    }
+    .ax-k-fc-badge {
+        width: 28px; height: 28px; border-radius: 9px;
+        display: grid; place-items: center;
+        font-size: 13px; font-weight: 800; color: #08090d;
+    }
+    .ax-k-fc-1 .ax-k-fc-badge { background: linear-gradient(135deg, #d9ff4d, #67f0c4); }
+    .ax-k-fc-2 .ax-k-fc-badge { background: linear-gradient(135deg, #ff7e5f, #ffb86c); }
+    .ax-k-fc-txt { display: flex; flex-direction: column; gap: 1px; }
+    .ax-k-fc-txt strong { font-size: 12px; font-weight: 700; letter-spacing: -0.01em; }
+    .ax-k-fc-txt span { font-size: 10px; color: rgba(244, 241, 234, 0.62); }
+    .ax-k-eq {
+        display: inline-flex; align-items: flex-end; gap: 2.5px; height: 14px; margin-left: 4px;
+    }
+    .ax-k-eq i {
+        display: block; width: 2.5px; border-radius: 99px; background: #67f0c4;
+        animation: axKEqBar 600ms cubic-bezier(0.23, 1, 0.32, 1) infinite alternate;
+    }
+    .ax-k-eq i:nth-child(1) { height: 6px; animation-delay: 0s; }
+    .ax-k-eq i:nth-child(2) { height: 13px; animation-delay: 120ms; }
+    .ax-k-eq i:nth-child(3) { height: 9px; animation-delay: 240ms; }
+    .ax-k-eq i:nth-child(4) { height: 14px; animation-delay: 80ms; }
+
+    /* Beat 1 (0.00s -> 0.85s): Giant Kinetic Display Opener */
+    .ax-k-beat1 {
+        position: absolute;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 14px;
-        animation: axKPhaseOut 280ms cubic-bezier(0.23, 1, 0.32, 1) 1.62s forwards;
+        justify-content: center;
+        gap: 10px;
+        animation: axKBeat1Out 240ms cubic-bezier(0.23, 1, 0.32, 1) 0.78s forwards;
     }
-    .ax-k-eyebrow {
-        font-family: 'Space Grotesk', 'Inter', sans-serif;
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 0.26em;
-        text-transform: uppercase;
-        color: #67f0c4;
+    .ax-k-kicker {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 5px 12px; border-radius: 999px;
+        background: rgba(217, 255, 77, 0.12);
+        border: 1px solid rgba(217, 255, 77, 0.32);
+        color: #d9ff4d;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+        opacity: 0; transform: translate3d(0, 10px, 0);
+        animation: axKWordUp 280ms cubic-bezier(0.23, 1, 0.32, 1) 0.04s forwards;
+    }
+    .ax-k-hero-mask {
+        overflow: hidden;
+        padding: 4px 8px;
+    }
+    .ax-k-hero-word {
+        display: block;
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-weight: 800;
+        font-size: clamp(3.6rem, 11vw, 8.2rem);
+        line-height: 0.92;
+        letter-spacing: -0.055em;
+        color: #f4f1ea;
         opacity: 0;
-        transform: translate3d(0, 8px, 0);
-        animation: axKWordUp 320ms cubic-bezier(0.23, 1, 0.32, 1) 0.06s forwards;
+        transform: translate3d(0, 105%, 0);
+        animation: axKWordUp 360ms cubic-bezier(0.23, 1, 0.32, 1) 0.1s forwards;
     }
-    .ax-k-row {
+    .ax-k-hero-word em {
+        font-family: 'Instrument Serif', Georgia, serif;
+        font-style: italic;
+        font-weight: 400;
+        color: #67f0c4;
+        letter-spacing: -0.02em;
+        padding-right: 4px;
+    }
+
+    /* Beat 2 (0.82s -> 1.70s): Asymmetric Editorial Lockup + Kram Dashed Pill */
+    .ax-k-beat2 {
+        position: absolute;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(10px, 1.8vw, 18px);
+        opacity: 0;
+        animation: axKBeat2In 280ms cubic-bezier(0.23, 1, 0.32, 1) 0.84s forwards,
+                   axKPhaseOut 220ms cubic-bezier(0.23, 1, 0.32, 1) 1.66s forwards;
+    }
+    .ax-k-b2-top {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: center;
-        gap: clamp(10px, 1.8vw, 18px);
+        gap: clamp(12px, 2vw, 22px);
     }
-    .ax-k-mask {
-        overflow: hidden;
-        display: inline-flex;
-        align-items: center;
-        padding: 4px 2px;
-    }
-    .ax-k-word {
-        display: inline-block;
-        font-family: 'Syne', -apple-system, BlinkMacSystemFont, sans-serif;
+    .ax-k-b2-word {
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
         font-weight: 800;
-        font-size: clamp(2.3rem, 6.4vw, 4.6rem);
-        line-height: 0.98;
-        letter-spacing: -0.035em;
+        font-size: clamp(2.4rem, 6.2vw, 4.7rem);
+        line-height: 0.95;
+        letter-spacing: -0.048em;
         color: #f4f1ea;
-        opacity: 0;
-        transform: translate3d(0, 108%, 0);
-        will-change: transform, opacity;
-    }
-    .ax-k-w1 {
-        animation: axKWordUp 360ms cubic-bezier(0.23, 1, 0.32, 1) 0.14s forwards;
-    }
-    .ax-k-w2 {
-        font-family: 'Instrument Serif', Georgia, serif;
-        font-style: italic;
-        font-weight: 400;
-        font-size: clamp(2.6rem, 7vw, 5.1rem);
-        color: #d9ff4d;
-        padding-right: 4px;
-        animation: axKWordUp 380ms cubic-bezier(0.23, 1, 0.32, 1) 0.42s forwards;
     }
     .ax-k-star {
-        width: clamp(24px, 3.2vw, 38px);
-        height: clamp(24px, 3.2vw, 38px);
+        width: clamp(26px, 3.4vw, 42px);
+        height: clamp(26px, 3.4vw, 42px);
         color: #d9ff4d;
-        opacity: 0;
-        transform: scale(0.86) rotate(-70deg);
-        animation: axKStarPop 420ms cubic-bezier(0.23, 1, 0.32, 1) 0.56s forwards;
-        flex-shrink: 0;
+        transform: scale(0.85) rotate(-80deg);
+        animation: axKStarPop 420ms cubic-bezier(0.23, 1, 0.32, 1) 0.92s forwards;
     }
-    .ax-k-w3 {
-        color: #67f0c4;
-        animation: axKWordUp 360ms cubic-bezier(0.23, 1, 0.32, 1) 0.72s forwards;
-    }
-
-    /* Kram.Visuals inspired dashed pill chip: [ + in motion ] */
     .ax-k-pill {
         display: inline-flex;
         align-items: center;
         gap: 10px;
-        padding: clamp(8px, 1.2vw, 12px) clamp(16px, 2.4vw, 24px);
+        padding: clamp(8px, 1.2vw, 12px) clamp(16px, 2.2vw, 24px);
         border-radius: 999px;
         border: 2px dashed #ff6b4a;
-        background: rgba(255, 107, 74, 0.08);
+        background: rgba(255, 107, 74, 0.1);
         color: #f4f1ea;
-        font-family: 'Space Grotesk', 'Inter', sans-serif;
-        font-size: clamp(1rem, 2.2vw, 1.45rem);
-        font-weight: 600;
-        letter-spacing: -0.015em;
-        opacity: 0;
-        transform: translate3d(0, 14px, 0) scale(0.92);
-        animation: axKPillIn 380ms cubic-bezier(0.23, 1, 0.32, 1) 1.02s forwards;
+        font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+        font-size: clamp(1.15rem, 2.5vw, 1.75rem);
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        box-shadow: 0 12px 32px rgba(255, 107, 74, 0.16);
+        transform: scale(0.92);
+        animation: axKPillIn 360ms cubic-bezier(0.23, 1, 0.32, 1) 0.96s forwards;
     }
     .ax-k-pill-plus {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        background: #ff6b4a;
-        color: #0b0c10;
-        font-weight: 800;
-        font-size: 16px;
-        line-height: 1;
-        transform: rotate(-45deg);
-        animation: axKPlusSpin 420ms cubic-bezier(0.23, 1, 0.32, 1) 1.08s forwards;
+        width: 26px; height: 26px; border-radius: 50%;
+        background: #ff6b4a; color: #08090d;
+        font-weight: 800; font-size: 16px; line-height: 1;
+        transform: rotate(-60deg);
+        animation: axKPlusSpin 400ms cubic-bezier(0.23, 1, 0.32, 1) 1.02s forwards;
+    }
+    .ax-k-b2-sub-mask {
+        overflow: hidden;
+        padding: 4px 10px;
+    }
+    .ax-k-b2-sub {
+        display: block;
+        font-family: 'Instrument Serif', Georgia, serif;
+        font-style: italic;
+        font-weight: 400;
+        font-size: clamp(3rem, 7.6vw, 5.8rem);
+        line-height: 0.96;
+        letter-spacing: -0.025em;
+        color: #d9ff4d;
+        opacity: 0;
+        transform: translate3d(0, 105%, 0);
+        animation: axKWordUp 360ms cubic-bezier(0.23, 1, 0.32, 1) 1.06s forwards;
     }
 
-    /* Scene B: Final Brand Lockup (1.72s -> 2.45s) */
+    /* Beat 3 (1.72s -> 2.45s): Radiant Sunset-Sky Emblem + Clean Editorial Wordmark */
     .ax-k-brand-wrap {
         position: absolute;
-        inset: 0;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 14px;
+        gap: 16px;
         opacity: 0;
-        transform: translate3d(0, 14px, 0) scale(0.96);
-        animation: axKBrandIn 380ms cubic-bezier(0.23, 1, 0.32, 1) 1.72s forwards;
+        transform: translate3d(0, 14px, 0) scale(0.95);
+        animation: axKBrandIn 360ms cubic-bezier(0.23, 1, 0.32, 1) 1.72s forwards;
+    }
+    .ax-k-ripple {
+        position: absolute;
+        width: 112px; height: 112px;
+        border-radius: 32px;
+        border: 1.5px solid rgba(255, 184, 108, 0.5);
+        opacity: 0;
+        animation: axKRipple 680ms cubic-bezier(0.23, 1, 0.32, 1) 1.78s forwards;
+        pointer-events: none;
+    }
+    .ax-k-brand-halo {
+        position: absolute;
+        width: clamp(240px, 34vw, 380px);
+        height: clamp(240px, 34vw, 380px);
+        border-radius: 50%;
+        border: 1px dashed rgba(123, 227, 248, 0.22);
+        animation: axKSpinSlow 14s linear infinite;
+        pointer-events: none;
     }
     .ax-k-emblem {
-        width: 68px;
-        height: 68px;
-        border-radius: 20px;
+        position: relative;
+        width: 78px;
+        height: 78px;
+        border-radius: 23px;
         display: grid;
         place-items: center;
         background: linear-gradient(145deg, #ff7e5f 0%, #ffb86c 48%, #7be3f8 100%);
-        box-shadow: 0 20px 50px rgba(255, 126, 95, 0.28), inset 0 1.5px 1px rgba(255, 255, 255, 0.55);
+        box-shadow: 0 22px 54px rgba(255, 126, 95, 0.32), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.62);
     }
     .ax-k-emblem img {
-        width: 40px;
-        height: 40px;
+        width: 44px;
+        height: 44px;
         object-fit: contain;
         filter: brightness(0.08) contrast(1.2);
     }
     .ax-k-wordmark {
-        font-family: 'Syne', -apple-system, BlinkMacSystemFont, sans-serif;
-        font-size: clamp(1.55rem, 3.2vw, 2.2rem);
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: clamp(1.85rem, 3.6vw, 2.55rem);
         font-weight: 800;
-        letter-spacing: 0.16em;
-        text-indent: 0.16em;
+        letter-spacing: -0.035em;
         color: #f4f1ea;
     }
-    .ax-k-skip {
-        position: absolute;
-        bottom: 28px;
-        left: 0;
-        right: 0;
-        text-align: center;
-        font-family: 'Space Grotesk', 'Inter', sans-serif;
-        font-size: 11px;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: rgba(244, 241, 234, 0.38);
-        opacity: 0;
-        animation: axKFadeIn 300ms cubic-bezier(0.23, 1, 0.32, 1) 0.5s forwards;
+    .ax-k-wordmark span {
+        color: #ffb86c;
     }
 
-    @keyframes axKWordUp {
-        from { opacity: 0; transform: translate3d(0, 108%, 0); }
-        to { opacity: 1; transform: translate3d(0, 0, 0); }
+    @keyframes axKSpinSlow {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
     }
-    @keyframes axKStarPop {
-        from { opacity: 0; transform: scale(0.86) rotate(-70deg); }
-        to { opacity: 1; transform: scale(1) rotate(0deg); }
+    @keyframes axKOrbitIn {
+        from { opacity: 0; transform: scale(0.86) rotate(-20deg); }
+        to { opacity: 1; transform: scale(1) rotate(14deg); }
     }
-    @keyframes axKPillIn {
-        from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.92); }
+    @keyframes axKFloatCardA {
+        from { opacity: 0; transform: translate3d(-14px, 18px, 0) scale(0.86); }
         to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
+    @keyframes axKFloatCardB {
+        from { opacity: 0; transform: translate3d(14px, 18px, 0) scale(0.86); }
+        to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes axKCardIn1 {
+        from { opacity: 0; transform: translate3d(24px, 14px, 0) rotate(5deg) scale(0.92); }
+        to { opacity: 1; transform: translate3d(0, 0, 0) rotate(3deg) scale(1); }
+    }
+    @keyframes axKCardIn2 {
+        from { opacity: 0; transform: translate3d(-24px, 12px, 0) rotate(-4deg) scale(0.92); }
+        to { opacity: 1; transform: translate3d(0, 0, 0) rotate(-2.5deg) scale(1); }
+    }
+    @keyframes axKEqBar {
+        from { transform: scaleY(0.35); }
+        to { transform: scaleY(1); }
+    }
+    @keyframes axKWordUp {
+        from { opacity: 0; transform: translate3d(0, 105%, 0); }
+        to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes axKBeat1Out {
+        from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+        to { opacity: 0; transform: translate3d(0, -18px, 0) scale(0.96); }
+    }
+    @keyframes axKBeat2In {
+        from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.97); }
+        to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes axKStarPop {
+        from { transform: scale(0.85) rotate(-80deg); }
+        to { transform: scale(1) rotate(0deg); }
+    }
+    @keyframes axKPillIn {
+        from { transform: scale(0.92); }
+        to { transform: scale(1); }
+    }
     @keyframes axKPlusSpin {
-        from { transform: rotate(-45deg); }
+        from { transform: rotate(-60deg); }
         to { transform: rotate(0deg); }
     }
     @keyframes axKPhaseOut {
         from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-        to { opacity: 0; transform: translate3d(0, -14px, 0) scale(0.97); }
+        to { opacity: 0; transform: translate3d(0, -14px, 0) scale(0.96); }
     }
     @keyframes axKBrandIn {
-        from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.96); }
+        from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.95); }
         to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes axKRipple {
+        from { opacity: 0.7; transform: scale(0.82); }
+        to { opacity: 0; transform: scale(1.65); }
     }
     @keyframes axKFadeIn {
         from { opacity: 0; }
         to { opacity: 1; }
+    }
+
+    @media (max-width: 768px) {
+        .ax-k-float-card, .ax-k-orb { display: none; }
     }
 
     /* Staggered desktop Home reveal right as curtain clears */
@@ -486,28 +686,67 @@
     </style>
 
     <div id="axio-boot-curtain" aria-hidden="true">
+        <div class="ax-k-hud">
+            <div class="ax-k-hud-tl"><span class="ax-k-hud-dot"></span><span>AXIØ // AUDIO ENGINE</span></div>
+            <div class="ax-k-hud-tr">LOSSLESS • LIVE SYNC</div>
+            <div class="ax-k-hud-bl">KINETIC EDITION</div>
+            <div class="ax-k-hud-br">CLICK OR PRESS KEY TO SKIP</div>
+        </div>
         <div class="ax-k-stage">
-            <div class="ax-k-phrase-wrap">
-                <div class="ax-k-eyebrow">Live Synced Sound</div>
-                <div class="ax-k-row">
-                    <span class="ax-k-mask"><span class="ax-k-word ax-k-w1">Feel</span></span>
-                    <span class="ax-k-mask"><span class="ax-k-word ax-k-w2">every</span></span>
+            <div class="ax-k-orbit-ring"></div>
+            <div class="ax-k-orb ax-k-orb-1"></div>
+            <div class="ax-k-orb ax-k-orb-2"></div>
+
+            <div class="ax-k-float-card ax-k-fc-1">
+                <div class="ax-k-fc-badge">✦</div>
+                <div class="ax-k-fc-txt">
+                    <strong>Word-by-Word</strong>
+                    <span>Unison + LRCLib Sync</span>
+                </div>
+                <span class="ax-k-eq"><i></i><i></i><i></i><i></i></span>
+            </div>
+
+            <div class="ax-k-float-card ax-k-fc-2">
+                <div class="ax-k-fc-badge">♪</div>
+                <div class="ax-k-fc-txt">
+                    <strong>Spatial Glass</strong>
+                    <span>Shader Atmosphere</span>
+                </div>
+            </div>
+
+            <!-- Beat 1 -->
+            <div class="ax-k-beat1">
+                <div class="ax-k-kicker">Now Loading Experience</div>
+                <div class="ax-k-hero-mask">
+                    <span class="ax-k-hero-word">Sound, <em>alive</em></span>
+                </div>
+            </div>
+
+            <!-- Beat 2 -->
+            <div class="ax-k-beat2">
+                <div class="ax-k-b2-top">
+                    <span class="ax-k-b2-word">Every</span>
                     <svg class="ax-k-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                         <path d="M12 0L14.8 9.2L24 12L14.8 14.8L12 24L9.2 14.8L0 12L9.2 9.2Z"/>
                     </svg>
-                    <span class="ax-k-mask"><span class="ax-k-word ax-k-w3">word</span></span>
+                    <div class="ax-k-pill">
+                        <span class="ax-k-pill-plus">+</span>
+                        <span>syllable</span>
+                    </div>
                 </div>
-                <div class="ax-k-pill">
-                    <span class="ax-k-pill-plus">+</span>
-                    <span>in motion</span>
+                <div class="ax-k-b2-sub-mask">
+                    <span class="ax-k-b2-sub">in real time.</span>
                 </div>
             </div>
+
+            <!-- Beat 3 -->
             <div class="ax-k-brand-wrap">
+                <div class="ax-k-brand-halo"></div>
+                <div class="ax-k-ripple"></div>
                 <div class="ax-k-emblem"><img src="logo.png?v=6" alt=""></div>
-                <div class="ax-k-wordmark">AXIØTUNE</div>
+                <div class="ax-k-wordmark">Axio<span>Tune</span></div>
             </div>
         </div>
-        <div class="ax-k-skip">Click or press any key to skip</div>
     </div>
     <script>
     (function () {
