@@ -209,126 +209,276 @@
     <link rel="stylesheet" href="mobile_polish.css?v=10" media="(max-width: 768px)">
 </head>
 <body class="">
-    <!-- Desktop Liquid Glass Opening Reveal (> 768px only) -->
+    <!-- Kinetic Motion-Graphics Boot Intro (~2.5s, GPU-composited, skippable) -->
     <style>
     #axio-boot-curtain {
-        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 9999990;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background:
+            radial-gradient(circle at 22% 24%, rgba(103, 240, 196, 0.13) 0%, transparent 46%),
+            radial-gradient(circle at 78% 72%, rgba(255, 107, 74, 0.14) 0%, transparent 48%),
+            radial-gradient(circle at 52% 48%, rgba(217, 255, 77, 0.06) 0%, transparent 55%),
+            #0b0c10;
+        opacity: 1;
+        transform: scale(1);
+        clip-path: inset(0% 0% 0% 0%);
+        pointer-events: all;
+        cursor: pointer;
+        user-select: none;
+        transition: opacity 420ms cubic-bezier(0.32, 0.72, 0, 1),
+                    transform 480ms cubic-bezier(0.32, 0.72, 0, 1),
+                    clip-path 480ms cubic-bezier(0.32, 0.72, 0, 1);
+        will-change: opacity, transform, clip-path;
     }
-    @media (min-width: 769px) {
-        #axio-boot-curtain {
-            position: fixed;
-            inset: 0;
-            z-index: 9999990;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 18px;
-            background: radial-gradient(circle at 50% 42%, rgba(28, 28, 42, 0.88) 0%, rgba(8, 8, 13, 0.97) 75%);
-            -webkit-backdrop-filter: blur(36px) saturate(190%);
-            backdrop-filter: blur(36px) saturate(190%);
-            opacity: 1;
-            transform: scale(1);
-            pointer-events: all;
-            transition: opacity 0.62s cubic-bezier(0.16, 1, 0.3, 1),
-                        transform 0.68s cubic-bezier(0.16, 1, 0.3, 1),
-                        filter 0.62s cubic-bezier(0.16, 1, 0.3, 1);
-            will-change: opacity, transform, filter;
-        }
-        #axio-boot-curtain.is-leaving {
-            opacity: 0;
-            transform: scale(1.045);
-            filter: blur(18px);
-            pointer-events: none;
-        }
-        #axio-boot-curtain.is-done {
-            display: none !important;
-        }
-        .axio-boot-mark {
-            position: relative;
-            width: 76px;
-            height: 76px;
-            border-radius: 22px;
-            display: grid;
-            place-items: center;
-            background: linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 100%);
-            box-shadow:
-                inset 0 1px 1.5px 0 rgba(255, 255, 255, 0.42),
-                inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-                0 20px 48px rgba(0, 0, 0, 0.55);
-            animation: axioBootLogo 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
-        }
-        .axio-boot-mark img {
-            width: 46px;
-            height: 46px;
-            object-fit: contain;
-            filter: drop-shadow(0 0 16px rgba(255, 255, 255, 0.55));
-        }
-        .axio-boot-word {
-            font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
-            font-size: 1.45rem;
-            font-weight: 800;
-            letter-spacing: 0.24em;
-            text-indent: 0.24em;
-            color: #ffffff;
-            animation: axioBootWord 0.62s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
-        }
-        .axio-boot-bar {
-            width: 140px;
-            height: 2px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.1);
-            overflow: hidden;
-            animation: axioBootWord 0.5s ease 0.14s both;
-        }
-        .axio-boot-bar::after {
-            content: '';
-            display: block;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, rgba(255, 255, 255, 0.25), #ffffff, rgba(255, 255, 255, 0.25));
-            transform-origin: left center;
-            animation: axioBootSweep 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
-        }
-        @keyframes axioBootLogo {
-            from { opacity: 0; transform: scale(0.76) translateY(10px); filter: blur(8px); }
-            to { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
-        }
-        @keyframes axioBootWord {
-            from { opacity: 0; transform: translateY(10px); filter: blur(4px); }
-            to { opacity: 1; transform: translateY(0); filter: blur(0); }
-        }
-        @keyframes axioBootSweep {
-            from { transform: scaleX(0); }
-            to { transform: scaleX(1); }
-        }
+    /* Editorial fine halftone grain (inspired by cobrakinetic) */
+    #axio-boot-curtain::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(rgba(244, 241, 234, 0.08) 1px, transparent 1.2px);
+        background-size: 14px 14px;
+        opacity: 0.5;
+        pointer-events: none;
+    }
+    #axio-boot-curtain.is-leaving {
+        opacity: 0;
+        transform: scale(1.03);
+        clip-path: inset(0% 0% 100% 0%);
+        pointer-events: none;
+    }
+    #axio-boot-curtain.is-done {
+        display: none !important;
+    }
 
-        /* Staggered desktop Home reveal right as curtain clears */
+    .ax-k-stage {
+        position: relative;
+        width: min(92vw, 880px);
+        min-height: 240px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 2;
+    }
+
+    /* Scene A: Kinetic Lyric-Style Word Reveal (0.0s -> 1.7s) */
+    .ax-k-phrase-wrap {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        animation: axKPhaseOut 280ms cubic-bezier(0.23, 1, 0.32, 1) 1.62s forwards;
+    }
+    .ax-k-eyebrow {
+        font-family: 'Space Grotesk', 'Inter', sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #67f0c4;
+        opacity: 0;
+        transform: translate3d(0, 8px, 0);
+        animation: axKWordUp 320ms cubic-bezier(0.23, 1, 0.32, 1) 0.06s forwards;
+    }
+    .ax-k-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(10px, 1.8vw, 18px);
+    }
+    .ax-k-mask {
+        overflow: hidden;
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 2px;
+    }
+    .ax-k-word {
+        display: inline-block;
+        font-family: 'Syne', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-weight: 800;
+        font-size: clamp(2.3rem, 6.4vw, 4.6rem);
+        line-height: 0.98;
+        letter-spacing: -0.035em;
+        color: #f4f1ea;
+        opacity: 0;
+        transform: translate3d(0, 108%, 0);
+        will-change: transform, opacity;
+    }
+    .ax-k-w1 {
+        animation: axKWordUp 360ms cubic-bezier(0.23, 1, 0.32, 1) 0.14s forwards;
+    }
+    .ax-k-w2 {
+        font-family: 'Instrument Serif', Georgia, serif;
+        font-style: italic;
+        font-weight: 400;
+        font-size: clamp(2.6rem, 7vw, 5.1rem);
+        color: #d9ff4d;
+        padding-right: 4px;
+        animation: axKWordUp 380ms cubic-bezier(0.23, 1, 0.32, 1) 0.42s forwards;
+    }
+    .ax-k-star {
+        width: clamp(24px, 3.2vw, 38px);
+        height: clamp(24px, 3.2vw, 38px);
+        color: #d9ff4d;
+        opacity: 0;
+        transform: scale(0.86) rotate(-70deg);
+        animation: axKStarPop 420ms cubic-bezier(0.23, 1, 0.32, 1) 0.56s forwards;
+        flex-shrink: 0;
+    }
+    .ax-k-w3 {
+        color: #67f0c4;
+        animation: axKWordUp 360ms cubic-bezier(0.23, 1, 0.32, 1) 0.72s forwards;
+    }
+
+    /* Kram.Visuals inspired dashed pill chip: [ + in motion ] */
+    .ax-k-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: clamp(8px, 1.2vw, 12px) clamp(16px, 2.4vw, 24px);
+        border-radius: 999px;
+        border: 2px dashed #ff6b4a;
+        background: rgba(255, 107, 74, 0.08);
+        color: #f4f1ea;
+        font-family: 'Space Grotesk', 'Inter', sans-serif;
+        font-size: clamp(1rem, 2.2vw, 1.45rem);
+        font-weight: 600;
+        letter-spacing: -0.015em;
+        opacity: 0;
+        transform: translate3d(0, 14px, 0) scale(0.92);
+        animation: axKPillIn 380ms cubic-bezier(0.23, 1, 0.32, 1) 1.02s forwards;
+    }
+    .ax-k-pill-plus {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #ff6b4a;
+        color: #0b0c10;
+        font-weight: 800;
+        font-size: 16px;
+        line-height: 1;
+        transform: rotate(-45deg);
+        animation: axKPlusSpin 420ms cubic-bezier(0.23, 1, 0.32, 1) 1.08s forwards;
+    }
+
+    /* Scene B: Final Brand Lockup (1.72s -> 2.45s) */
+    .ax-k-brand-wrap {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        opacity: 0;
+        transform: translate3d(0, 14px, 0) scale(0.96);
+        animation: axKBrandIn 380ms cubic-bezier(0.23, 1, 0.32, 1) 1.72s forwards;
+    }
+    .ax-k-emblem {
+        width: 68px;
+        height: 68px;
+        border-radius: 20px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(145deg, #ff7e5f 0%, #ffb86c 48%, #7be3f8 100%);
+        box-shadow: 0 20px 50px rgba(255, 126, 95, 0.28), inset 0 1.5px 1px rgba(255, 255, 255, 0.55);
+    }
+    .ax-k-emblem img {
+        width: 40px;
+        height: 40px;
+        object-fit: contain;
+        filter: brightness(0.08) contrast(1.2);
+    }
+    .ax-k-wordmark {
+        font-family: 'Syne', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: clamp(1.55rem, 3.2vw, 2.2rem);
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        text-indent: 0.16em;
+        color: #f4f1ea;
+    }
+    .ax-k-skip {
+        position: absolute;
+        bottom: 28px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-family: 'Space Grotesk', 'Inter', sans-serif;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(244, 241, 234, 0.38);
+        opacity: 0;
+        animation: axKFadeIn 300ms cubic-bezier(0.23, 1, 0.32, 1) 0.5s forwards;
+    }
+
+    @keyframes axKWordUp {
+        from { opacity: 0; transform: translate3d(0, 108%, 0); }
+        to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes axKStarPop {
+        from { opacity: 0; transform: scale(0.86) rotate(-70deg); }
+        to { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+    @keyframes axKPillIn {
+        from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.92); }
+        to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes axKPlusSpin {
+        from { transform: rotate(-45deg); }
+        to { transform: rotate(0deg); }
+    }
+    @keyframes axKPhaseOut {
+        from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+        to { opacity: 0; transform: translate3d(0, -14px, 0) scale(0.97); }
+    }
+    @keyframes axKBrandIn {
+        from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.96); }
+        to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes axKFadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+
+    /* Staggered desktop Home reveal right as curtain clears */
+    @media (min-width: 769px) {
         body.axio-boot-prep #pc-sticky-header {
             opacity: 0 !important;
-            transform: translateY(-14px);
+            transform: translate3d(0, -10px, 0);
         }
         body.axio-boot-prep #home-screen .home-section,
         body.axio-boot-prep #ax-desktop-stacks {
             opacity: 0;
-            transform: translateY(22px);
+            transform: translate3d(0, 16px, 0);
         }
         body.axio-boot-reveal #pc-sticky-header {
             opacity: 1 !important;
-            transform: translateY(0);
-            transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            transform: translate3d(0, 0, 0);
+            transition: opacity 280ms cubic-bezier(0.23, 1, 0.32, 1), transform 320ms cubic-bezier(0.23, 1, 0.32, 1);
         }
         body.axio-boot-reveal #home-screen .home-section,
         body.axio-boot-reveal #ax-desktop-stacks {
             opacity: 1;
-            transform: translateY(0);
-            transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+            transform: translate3d(0, 0, 0);
+            transition: opacity 320ms cubic-bezier(0.23, 1, 0.32, 1), transform 360ms cubic-bezier(0.23, 1, 0.32, 1);
         }
-        body.axio-boot-reveal #home-quick-picks-section { transition-delay: 0.04s; }
-        body.axio-boot-reveal #jump-back-in-section { transition-delay: 0.09s; }
-        body.axio-boot-reveal #home-taste-mix-section { transition-delay: 0.14s; }
-        body.axio-boot-reveal #ax-desktop-stacks { transition-delay: 0.18s; }
-        body.axio-boot-reveal #home-top-artists-section { transition-delay: 0.22s; }
+        body.axio-boot-reveal #home-quick-picks-section { transition-delay: 40ms; }
+        body.axio-boot-reveal #jump-back-in-section { transition-delay: 85ms; }
+        body.axio-boot-reveal #home-taste-mix-section { transition-delay: 130ms; }
+        body.axio-boot-reveal #ax-desktop-stacks { transition-delay: 175ms; }
+        body.axio-boot-reveal #home-top-artists-section { transition-delay: 220ms; }
     }
     @media (prefers-reduced-motion: reduce) {
         #axio-boot-curtain { display: none !important; }
@@ -336,45 +486,82 @@
     </style>
 
     <div id="axio-boot-curtain" aria-hidden="true">
-        <div class="axio-boot-mark"><img src="logo.png?v=6" alt=""></div>
-        <div class="axio-boot-word">AXIØTUNE</div>
-        <div class="axio-boot-bar"></div>
+        <div class="ax-k-stage">
+            <div class="ax-k-phrase-wrap">
+                <div class="ax-k-eyebrow">Live Synced Sound</div>
+                <div class="ax-k-row">
+                    <span class="ax-k-mask"><span class="ax-k-word ax-k-w1">Feel</span></span>
+                    <span class="ax-k-mask"><span class="ax-k-word ax-k-w2">every</span></span>
+                    <svg class="ax-k-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M12 0L14.8 9.2L24 12L14.8 14.8L12 24L9.2 14.8L0 12L9.2 9.2Z"/>
+                    </svg>
+                    <span class="ax-k-mask"><span class="ax-k-word ax-k-w3">word</span></span>
+                </div>
+                <div class="ax-k-pill">
+                    <span class="ax-k-pill-plus">+</span>
+                    <span>in motion</span>
+                </div>
+            </div>
+            <div class="ax-k-brand-wrap">
+                <div class="ax-k-emblem"><img src="logo.png?v=6" alt=""></div>
+                <div class="ax-k-wordmark">AXIØTUNE</div>
+            </div>
+        </div>
+        <div class="ax-k-skip">Click or press any key to skip</div>
     </div>
     <script>
     (function () {
         var curtain = document.getElementById('axio-boot-curtain');
-        if (!curtain || window.innerWidth <= 768 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (!curtain || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             if (curtain) curtain.classList.add('is-done');
+            return;
+        }
+        var loginEl = document.getElementById('axio-login-screen');
+        if (loginEl && !loginEl.classList.contains('login-dismissed')) {
+            curtain.classList.add('is-done');
             return;
         }
         document.body.classList.add('axio-boot-prep');
         var t0 = performance.now();
         var done = false;
-        function finishCurtain() {
+        var exitTimer = null;
+
+        function clearCurtain(immediate) {
             if (done) return;
             done = true;
-            var elapsed = performance.now() - t0;
-            var wait = Math.max(0, 160 - elapsed);
+            if (exitTimer) clearTimeout(exitTimer);
+            window.removeEventListener('keydown', onSkip);
+            curtain.removeEventListener('click', onSkip);
+            var lg = document.getElementById('axio-login-screen');
+            if (lg && !lg.classList.contains('login-dismissed')) {
+                curtain.classList.add('is-done');
+                document.body.classList.remove('axio-boot-prep', 'axio-boot-reveal');
+                return;
+            }
+            curtain.classList.add('is-leaving');
+            document.body.classList.add('axio-boot-reveal');
             setTimeout(function () {
-                var loginEl = document.getElementById('axio-login-screen');
-                if (loginEl && !loginEl.classList.contains('login-dismissed')) {
-                    curtain.classList.add('is-done');
-                    document.body.classList.remove('axio-boot-prep', 'axio-boot-reveal');
-                    return;
-                }
-                curtain.classList.add('is-leaving');
-                document.body.classList.add('axio-boot-reveal');
-                setTimeout(function () {
-                    curtain.classList.add('is-done');
-                    document.body.classList.remove('axio-boot-prep', 'axio-boot-reveal');
-                }, 460);
-            }, wait);
+                curtain.classList.add('is-done');
+                document.body.classList.remove('axio-boot-prep', 'axio-boot-reveal');
+            }, immediate ? 260 : 480);
+        }
+
+        function onSkip() {
+            clearCurtain(true);
+        }
+        curtain.addEventListener('click', onSkip);
+        window.addEventListener('keydown', onSkip, { once: true });
+
+        function scheduleExit() {
+            var elapsed = performance.now() - t0;
+            var remaining = Math.max(0, 2320 - elapsed);
+            exitTimer = setTimeout(function () { clearCurtain(false); }, remaining);
         }
         if (document.readyState !== 'loading') {
-            requestAnimationFrame(finishCurtain);
+            scheduleExit();
         } else {
-            document.addEventListener('DOMContentLoaded', finishCurtain, { once: true });
-            setTimeout(finishCurtain, 750);
+            document.addEventListener('DOMContentLoaded', scheduleExit, { once: true });
+            setTimeout(scheduleExit, 2400);
         }
     })();
     </script>
