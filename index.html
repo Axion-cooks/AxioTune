@@ -3783,6 +3783,18 @@
         <input type="range" id="mini-volume-slider" min="0" max="1" step="0.02" value="1" aria-label="Volume">
         <span id="mini-volume-pct" class="mini-pop-pct">100%</span>
     </div>
+    <div id="mini-queue-popover" class="mini-popover mini-queue-popover hidden" role="dialog" aria-label="Up Next Queue">
+        <div class="mqp-header">
+            <div class="mqp-title-wrap">
+                <span class="mqp-title">Up Next</span>
+                <span id="mqp-count" class="mqp-count">0 songs</span>
+            </div>
+            <div class="mqp-actions">
+                <button type="button" id="mqp-close-btn" class="mqp-icon-btn" title="Close Queue" aria-label="Close Queue">✕</button>
+            </div>
+        </div>
+        <div id="mini-queue-popover-body" class="mqp-body"></div>
+    </div>
 
     <!-- Floating Right-Side Lyrics Drawer (Opened from Mini Player Lyrics Button) -->
     <aside id="mini-lyrics-drawer" class="mini-lyrics-drawer hidden-drawer" aria-label="Floating Lyrics">
@@ -3978,7 +3990,7 @@
     </nav>
 
     <script src="braccato_unison_bundle.js?v=12"></script>
-    <script src="app_v3.js?v=369"></script>
+    <script src="app_v3.js?v=370"></script>
     <script src="desktop_stacks.js?v=5" defer></script>
     <script src="mobile_stacks.js?v=11" defer></script>
     <script>
