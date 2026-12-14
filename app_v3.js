@@ -12262,57 +12262,11 @@ window.AxioLivePoster = (function () {
   }
 })();
 
-// ===== Floating Right-Side Liquid Glass Lyrics Card (Word-by-Word) & Mini Queue Popover =====
+// ===== Floating Right-Side Liquid Glass Lyrics Card (Line-by-Line) & Mini Queue Popover =====
 (function initMiniLyricsAndQueueCards() {
-  let rafId = null;
+  let syncTimer = null;
   let lastActiveIdx = -1;
   let lineRows = [];
-  let lyricsGlassHandle = null;
-  let queueGlassHandle = null;
-
-  const DRAWER_GLASS_OPTS = { mode: 'backdrop', fit: true, radius: 26, refraction: 45, bezel: 0.9, curvature: 5, chroma: 0, blur: 2, specular: 0.72, mapScale: 1 };
-  const QUEUE_GLASS_OPTS = { mode: 'backdrop', fit: true, radius: 22, refraction: 40, bezel: 0.85, curvature: 5, chroma: 0, blur: 2, specular: 0.68, mapScale: 1 };
-
-  async function mountGlass(el, opts, currentHandle) {
-    if (!el || currentHandle) return currentHandle;
-    if (document.body?.classList.contains('performance-mode') || document.body?.classList.contains('disable-animations')) return null;
-    try {
-      const mod = await import('/vendor/liquid-glass.js');
-      if (mod && typeof mod.createGlass === 'function') return mod.createGlass(el, opts);
-    } catch (e) {}
-    return null;
-  }
-
-  function unmountGlass(handle) {
-    if (handle) {
-      try { handle.destroy?.(); } catch (e) {}
-    }
-    return null;
-  }
-
-  function buildWordEntries(line, nextStart) {
-    if (Array.isArray(line.words) && line.words.length > 0) {
-      return line.words.map(w => ({
-        text: w.text || '',
-        start: Number(w.start ?? line.start ?? 0),
-        end: Number(w.end ?? line.end ?? (Number(line.start || 0) + 0.5)),
-        isBackground: Boolean(w.isBackground),
-        spaceAfter: w.spaceAfter !== false
-      }));
-    }
-    const rawTokens = String(line.text || '').trim().split(/\s+/).filter(Boolean);
-    if (!rawTokens.length) return [];
-    const lStart = Number(line.start || 0);
-    const lEnd = Math.max(lStart + 0.45, Number(line.end || nextStart || (lStart + Math.max(1.2, rawTokens.length * 0.34))));
-    const span = lEnd - lStart;
-    return rawTokens.map((tok, wIdx) => ({
-      text: tok,
-      start: lStart + (wIdx / rawTokens.length) * span,
-      end: lStart + ((wIdx + 1) / rawTokens.length) * span,
-      isBackground: false,
-      spaceAfter: true
-    }));
-  }
 
   function renderDrawerBody() {
     const drawer = document.getElementById('mini-lyrics-drawer');
@@ -12336,27 +12290,13 @@ window.AxioLivePoster = (function () {
     lastActiveIdx = -1;
 
     if (Array.isArray(lines) && lines.length > 0 && window._currentLyricsType !== 'plain_text') {
+      const frag = document.createDocumentFragment();
       lines.forEach((line, idx) => {
         if (line.isInstrumental) return;
         const row = document.createElement('div');
         row.className = 'mld-line';
         row.dataset.idx = String(idx);
-
-        const nextLineStart = lines[idx + 1] ? Number(lines[idx + 1].start || 0) : 0;
-        const words = buildWordEntries(line, nextLineStart);
-        const wordObjs = [];
-        words.forEach((w, wIdx) => {
-          const span = document.createElement('span');
-          span.className = w.isBackground ? 'mld-word is-bg-word' : 'mld-word';
-          span.textContent = w.text;
-          span.style.setProperty('--wp', '0%');
-          row.appendChild(span);
-          if (w.spaceAfter && wIdx < words.length - 1) {
-            row.appendChild(document.createTextNode(' '));
-          }
-          wordObjs.push({ el: span, start: w.start, end: w.end, lastPct: -1 });
-        });
-
+        row.textContent = line.text || '';
         row.addEventListener('click', () => {
           const audio = document.getElementById('audio-player');
           if (audio && Number.isFinite(line.start)) {
@@ -12365,22 +12305,22 @@ window.AxioLivePoster = (function () {
             syncActiveDrawerLine(true);
           }
         });
-        body.appendChild(row);
-        lineRows.push({ el: row, idx, start: Number(line.start || 0), words: wordObjs });
+        frag.appendChild(row);
+        lineRows.push({ el: row, idx, start: Number(line.start || 0) });
       });
+      body.appendChild(frag);
     } else if (plain) {
+      const frag = document.createDocumentFragment();
       plain.split('\n').forEach(txt => {
         const t = txt.trim();
         if (!t) return;
         const row = document.createElement('div');
         row.className = 'mld-line is-active';
         row.style.cursor = 'default';
-        const span = document.createElement('span');
-        span.className = 'mld-word is-sung';
-        span.textContent = t;
-        row.appendChild(span);
-        body.appendChild(row);
+        row.textContent = t;
+        frag.appendChild(row);
       });
+      body.appendChild(frag);
     } else {
       body.innerHTML = '<div class="mld-empty">No lyrics loaded for this track yet.</div>';
       return;
@@ -12389,23 +12329,6 @@ window.AxioLivePoster = (function () {
     const creditsEl = window.buildLyricsCreditsElement ? window.buildLyricsCreditsElement() : null;
     if (creditsEl) body.appendChild(creditsEl);
     syncActiveDrawerLine(true);
-  }
-
-  function applyWordState(w, pct) {
-    if (pct === w.lastPct) return;
-    w.lastPct = pct;
-    if (pct >= 100) {
-      w.el.classList.add('is-sung');
-      w.el.classList.remove('is-singing');
-      w.el.style.setProperty('--wp', '100%');
-    } else if (pct > 0) {
-      w.el.classList.add('is-singing');
-      w.el.classList.remove('is-sung');
-      w.el.style.setProperty('--wp', pct + '%');
-    } else {
-      w.el.classList.remove('is-sung', 'is-singing');
-      w.el.style.setProperty('--wp', '0%');
-    }
   }
 
   function syncActiveDrawerLine(forceScroll = false) {
@@ -12425,35 +12348,12 @@ window.AxioLivePoster = (function () {
       lineRows.forEach((entry, i) => {
         const isAct = i === activePos;
         entry.el.classList.toggle('is-active', isAct);
-        if (i < activePos) {
-          entry.words.forEach(w => applyWordState(w, 100));
-        } else if (i > activePos) {
-          entry.words.forEach(w => applyWordState(w, 0));
-        }
+        entry.el.classList.toggle('is-past', i < activePos);
         if (isAct) {
           entry.el.scrollIntoView({ block: 'center', behavior: forceScroll ? 'auto' : 'smooth' });
         }
       });
     }
-
-    if (activePos >= 0 && lineRows[activePos]) {
-      lineRows[activePos].words.forEach(w => {
-        const dur = Math.max(0.08, w.end - w.start);
-        const rawPct = ((now - w.start) / dur) * 100;
-        const pct = Math.max(0, Math.min(100, Math.round(rawPct)));
-        applyWordState(w, pct);
-      });
-    }
-  }
-
-  function tickDrawerLoop() {
-    const drawer = document.getElementById('mini-lyrics-drawer');
-    if (!drawer || drawer.classList.contains('hidden-drawer')) {
-      rafId = null;
-      return;
-    }
-    syncActiveDrawerLine(false);
-    rafId = requestAnimationFrame(tickDrawerLoop);
   }
 
   window.refreshMiniLyricsDrawer = function() {
@@ -12461,23 +12361,18 @@ window.AxioLivePoster = (function () {
     if (drawer && !drawer.classList.contains('hidden-drawer')) renderDrawerBody();
   };
 
-  window.toggleMiniLyricsDrawer = async function(forceState) {
+  window.toggleMiniLyricsDrawer = function(forceState) {
     const drawer = document.getElementById('mini-lyrics-drawer');
     const btn = document.getElementById('mini-lyrics-btn');
     if (!drawer) return;
     const willOpen = typeof forceState === 'boolean' ? forceState : drawer.classList.contains('hidden-drawer');
     drawer.classList.toggle('hidden-drawer', !willOpen);
     if (btn) btn.classList.toggle('active', willOpen);
-    if (rafId !== null) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    }
+    clearInterval(syncTimer);
+    syncTimer = null;
     if (willOpen) {
       renderDrawerBody();
-      rafId = requestAnimationFrame(tickDrawerLoop);
-      lyricsGlassHandle = await mountGlass(drawer, DRAWER_GLASS_OPTS, lyricsGlassHandle);
-    } else {
-      lyricsGlassHandle = unmountGlass(lyricsGlassHandle);
+      syncTimer = setInterval(() => syncActiveDrawerLine(false), 220);
     }
   };
 
@@ -12573,7 +12468,7 @@ window.AxioLivePoster = (function () {
     if (pop && !pop.classList.contains('hidden')) renderMiniQueuePopover();
   };
 
-  window.toggleMiniQueuePopover = async function(forceState) {
+  window.toggleMiniQueuePopover = function(forceState) {
     const pop = document.getElementById('mini-queue-popover');
     const btn = document.getElementById('mini-queue-btn');
     if (!pop) return;
@@ -12587,9 +12482,6 @@ window.AxioLivePoster = (function () {
     if (btn) btn.classList.toggle('active', willOpen);
     if (willOpen) {
       renderMiniQueuePopover();
-      queueGlassHandle = await mountGlass(pop, QUEUE_GLASS_OPTS, queueGlassHandle);
-    } else {
-      queueGlassHandle = unmountGlass(queueGlassHandle);
     }
   };
 
@@ -12610,7 +12502,7 @@ window.AxioLivePoster = (function () {
 
 // ===== Liquid Glass Optics Engine (liquidglass.dev — calibrated per component) =====
 (function initAxioLiquidGlass() {
-  const MINI_PLAYER_GLASS_OPTS = { mode: 'backdrop', fit: true, radius: 80, refraction: 60, bezel: 1, curvature: 5, chroma: 0.5, blur: 1, specular: 0.8, mapScale: 1 };
+  const MINI_PLAYER_GLASS_OPTS = { mode: 'backdrop', fit: true, radius: 80, refraction: 60, bezel: 1, curvature: 5, chroma: 0, blur: 1, specular: 0.8, mapScale: 0.75 };
   const TARGETS = [
     {
       id: 'mini-player',
@@ -12634,7 +12526,7 @@ window.AxioLivePoster = (function () {
     },
     {
       id: 'pch-back-btn',
-      opts: { mode: 'backdrop', fit: true, radius: 80, refraction: 60, bezel: 0.6, curvature: 4, chroma: 0.5, blur: 6, specular: 0, mapScale: 1 }
+      opts: { mode: 'backdrop', fit: true, radius: 80, refraction: 60, bezel: 0.6, curvature: 4, chroma: 0, blur: 6, specular: 0, mapScale: 0.75 }
     }
   ];
 

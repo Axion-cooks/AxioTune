@@ -14902,18 +14902,34 @@ body.white-poster-scrim #player-screen::before {
     width: min(396px, calc(100vw - 28px));
     z-index: 10010;
     border-radius: 26px;
-    background: rgba(16, 20, 28, 0.36);
-    backdrop-filter: blur(22px) saturate(175%);
-    -webkit-backdrop-filter: blur(22px) saturate(175%);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.11) 0%, rgba(18, 22, 32, 0.42) 48%, rgba(12, 16, 24, 0.5) 100%);
+    backdrop-filter: blur(22px) saturate(185%);
+    -webkit-backdrop-filter: blur(22px) saturate(185%);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    contain: layout paint style;
     transform: translate3d(0, 0, 0);
     opacity: 1;
     will-change: transform, opacity;
     transition: transform 280ms var(--ease-drawer), opacity 220ms var(--ease-out);
+}
+.mini-lyrics-drawer::before,
+.mini-queue-popover::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 34%, transparent 58%);
+    pointer-events: none;
+    z-index: 0;
+}
+.mini-lyrics-drawer > *,
+.mini-queue-popover > * {
+    position: relative;
+    z-index: 1;
 }
 .mini-lyrics-drawer.hidden-drawer {
     transform: translate3d(calc(100% + 36px), 0, 0);
@@ -14993,51 +15009,25 @@ body.white-poster-scrim #player-screen::before {
     font-family: var(--lyrics-font-family, -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif);
     font-size: 1.12rem;
     font-weight: 700;
-    line-height: 1.42;
+    line-height: 1.44;
     letter-spacing: -0.015em;
-    color: rgba(255, 255, 255, 0.38);
+    color: #ffffff;
     cursor: pointer;
     transform-origin: left center;
     transform: scale(0.96);
-    opacity: 0.56;
-    filter: blur(0.6px);
-    transition: opacity 260ms var(--ease-out), transform 280ms var(--ease-out), filter 260ms var(--ease-out);
+    opacity: 0.36;
+    transition: opacity 240ms var(--ease-out), transform 260ms var(--ease-out);
+}
+.mld-line.is-past {
+    opacity: 0.52;
 }
 .mld-line:hover {
     opacity: 0.85;
-    filter: blur(0px);
 }
 .mld-line.is-active {
     opacity: 1;
     transform: scale(1);
-    filter: blur(0px);
-}
-.mld-word {
-    display: inline-block;
-    color: rgba(255, 255, 255, 0.38);
-    background-image: linear-gradient(
-        90deg,
-        #ffffff 0%,
-        #ffffff var(--wp, 0%),
-        rgba(255, 255, 255, 0.38) calc(var(--wp, 0%) + 12%),
-        rgba(255, 255, 255, 0.38) 100%
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    transition: transform 140ms var(--ease-out), filter 160ms var(--ease-out);
-}
-.mld-word.is-bg-word {
-    font-size: 0.92em;
-    opacity: 0.85;
-}
-.mld-word.is-singing {
-    transform: translateY(-1px);
-    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.42));
-}
-.mld-word.is-sung {
-    --wp: 100%;
-    filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.22));
+    text-shadow: 0 0 18px rgba(255, 255, 255, 0.26);
 }
 .mld-empty {
     color: rgba(255, 255, 255, 0.52);
