@@ -119,19 +119,16 @@ const DOMAIN_WARP_SHADER = `
     p = rot * p;
     vec2 uvRot = p + 0.5;
 
-    // 3 Octaves of Simplex Domain Warping
+    // 2 Octaves of Simplex Domain Warping (optimal for 11-pass Kawase-blurred fluid gradients)
     float n1 = snoise(uvRot * 0.7 + vec2(t * 0.8, t * 0.5));
     float n2 = snoise(uvRot * 0.7 + vec2(-t * 0.6, t * 0.7) + vec2(43.0, 17.0));
 
     float n3 = snoise(uvRot * 1.6 + vec2(t * 1.2, -t * 0.9) + vec2(100.0, 20.0));
     float n4 = snoise(uvRot * 1.6 + vec2(-t * 1.0, t * 1.1) + vec2(20.0, 100.0));
 
-    float n5 = snoise(uvRot * 3.0 + vec2(t * 1.8, t * 1.5) + vec2(70.0, 90.0));
-    float n6 = snoise(uvRot * 3.0 + vec2(-t * 1.6, -t * 1.7) + vec2(12.0, 34.0));
-
     vec2 warp = vec2(
-      n1 * 0.50 + n3 * 0.35 + n5 * 0.15,
-      n2 * 0.50 + n4 * 0.35 + n6 * 0.15
+      n1 * 0.60 + n3 * 0.40,
+      n2 * 0.60 + n4 * 0.40
     );
 
     vec2 warpedUV = uv + warp * (u_intensity * 0.45);
@@ -242,7 +239,14 @@ class Kawarp {
     uniforms;
     constructor(canvas, options = {}) {
         this.canvas = canvas;
-        const gl = canvas.getContext("webgl", { preserveDrawingBuffer: true });
+        const gl = canvas.getContext("webgl", {
+            alpha: false,
+            antialias: false,
+            depth: false,
+            stencil: false,
+            preserveDrawingBuffer: false,
+            powerPreference: "high-performance"
+        });
         if (!gl)
             throw new Error("WebGL not supported");
         this.gl = gl;
@@ -563,7 +567,7 @@ class Kawarp {
         // Only warpFBO needs to be canvas size
         if (this.warpFBO)
             this.deleteFramebuffer(this.warpFBO);
-        this.warpFBO = this.createFramebuffer(width, height, true);
+        this.warpFBO = this.createFramebuffer(width, height, false);
     }
     start() {
         if (this.isPlaying)

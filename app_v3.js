@@ -26,7 +26,7 @@ window.AxioShaderEngine = (function() {
 
     function syncCanvasResolution() {
         if (!canvas) return;
-        const scale = document.body?.classList.contains('performance-mode') ? 0.25 : 0.36;
+        const scale = document.body?.classList.contains('performance-mode') ? 0.16 : 0.22;
         canvas.width = Math.max(1, Math.round(window.innerWidth * scale));
         canvas.height = Math.max(1, Math.round(window.innerHeight * scale));
         if (kawarp) kawarp.resize();
@@ -150,7 +150,7 @@ window.AxioShaderEngine = (function() {
         if (!canvas) return;
         const mult = userBrightnessScale;
         if (!lastClampAmount || lastClampAmount <= 0.001) {
-            canvas.style.filter = `blur(14px) brightness(${(0.76 * mult).toFixed(3)})`;
+            canvas.style.filter = `brightness(${(0.76 * mult).toFixed(3)})`;
             if (kawarp) kawarp.tintIntensity = 0.20;
             return;
         }
@@ -158,7 +158,7 @@ window.AxioShaderEngine = (function() {
         const bright = window.AxioArtworkBrightness
             ? window.AxioArtworkBrightness.brightnessForHighlight(lum, Math.min(1, lastClampAmount * 0.75))
             : Math.max(0.38, 1 - lastClampAmount * 0.48);
-        canvas.style.filter = `blur(14px) brightness(${(bright * 0.78 * mult).toFixed(3)}) saturate(1.08)`;
+        canvas.style.filter = `brightness(${(bright * 0.78 * mult).toFixed(3)}) saturate(1.08)`;
         if (kawarp) kawarp.tintIntensity = 0.30;
     }
 
@@ -12317,7 +12317,7 @@ window.AxioLivePoster = (function () {
 
 // ===== Liquid Glass Optics Engine (liquidglass.dev — calibrated per component) =====
 (function initAxioLiquidGlass() {
-  const MINI_PLAYER_GLASS_OPTS = { mode: 'backdrop', fit: true, radius: 80, refraction: 60, bezel: 1, curvature: 5, chroma: 0.5, blur: 1, specular: 0.8 };
+  const MINI_PLAYER_GLASS_OPTS = { mode: 'backdrop', fit: true, radius: 80, refraction: 60, bezel: 1, curvature: 5, chroma: 0.5, blur: 1, specular: 0.8, mapScale: 1 };
   const TARGETS = [
     {
       id: 'mini-player',
@@ -12341,7 +12341,7 @@ window.AxioLivePoster = (function () {
     },
     {
       id: 'pch-back-btn',
-      opts: { mode: 'backdrop', fit: true, radius: 80, refraction: 60, bezel: 0.6, curvature: 4, chroma: 0.5, blur: 6, specular: 0 }
+      opts: { mode: 'backdrop', fit: true, radius: 80, refraction: 60, bezel: 0.6, curvature: 4, chroma: 0.5, blur: 6, specular: 0, mapScale: 1 }
     }
   ];
 
