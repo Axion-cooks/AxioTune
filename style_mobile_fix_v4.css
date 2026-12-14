@@ -1186,6 +1186,66 @@
             display: block;
         }
 
+        /* Minimal hover-only Live Poster toggle at bottom-center of poster */
+        .poster-live-toggle-btn {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%) translateY(3px);
+            z-index: 6;
+            display: none;
+            align-items: center;
+            gap: 5px;
+            height: 22px;
+            padding: 0 9px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(12, 14, 18, 0.46);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            color: rgba(255, 255, 255, 0.9);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif;
+            font-size: 10.5px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            line-height: 1;
+            cursor: pointer;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.18s ease, transform 0.18s ease, background 0.16s ease, color 0.16s ease;
+        }
+        #cover-art-container.has-live-poster .poster-live-toggle-btn {
+            display: inline-flex;
+        }
+        #cover-art-container.poster-actions-visible.has-live-poster .poster-live-toggle-btn {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+            pointer-events: auto;
+        }
+        .poster-live-toggle-btn:hover {
+            background: rgba(18, 20, 26, 0.68);
+            color: #ffffff;
+        }
+        .poster-live-toggle-btn:active {
+            transform: translateX(-50%) scale(0.95);
+        }
+        .poster-live-toggle-btn .live-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: #30d158;
+            box-shadow: 0 0 6px rgba(48, 209, 88, 0.8);
+            flex-shrink: 0;
+            transition: background 0.16s ease, box-shadow 0.16s ease;
+        }
+        .poster-live-toggle-btn.is-off {
+            color: rgba(255, 255, 255, 0.62);
+        }
+        .poster-live-toggle-btn.is-off .live-dot {
+            background: rgba(255, 255, 255, 0.35);
+            box-shadow: none;
+        }
+
         /* Player Controls Under Cover (Apple Music Layout) */
         #player-controls {
             width: clamp(264px, min(69%, 52vh), 516px);
@@ -3919,40 +3979,44 @@
             line-height: 1.4;
         }
 
-        /* Category Segmented Tabs */
+        /* Category Segmented Tabs (Apple-style frosted pill bar) */
         .settings-nav-tabs {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 26px;
+            display: inline-flex;
+            max-width: 100%;
+            gap: 4px;
+            margin-bottom: 28px;
             overflow-x: auto;
-            padding-bottom: 6px;
+            padding: 4px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.055);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
             -webkit-overflow-scrolling: touch;
             scrollbar-width: none;
         }
         .settings-nav-tabs::-webkit-scrollbar { display: none; }
         .settings-tab-btn {
             padding: 7px 15px;
-            border-radius: 20px;
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            color: rgba(255, 255, 255, 0.6);
+            border-radius: 999px;
+            background: transparent;
+            border: none;
+            color: rgba(255, 255, 255, 0.68);
             font-size: 0.82rem;
             font-weight: 500;
             cursor: pointer;
             white-space: nowrap;
-            transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-            font-family: inherit;
+            transition: background 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.2s ease, transform 0.14s ease;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif;
         }
         .settings-tab-btn:hover {
-            background: rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.08);
             color: #ffffff;
         }
         .settings-tab-btn.active {
-            background: #ffffff;
+            background: rgba(255, 255, 255, 0.94);
             color: #0a0a0c;
-            border-color: #ffffff;
             font-weight: 600;
-            box-shadow: 0 2px 10px rgba(255, 255, 255, 0.2);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
         }
 
         .settings-section { margin-bottom: 28px; }
@@ -3960,32 +4024,32 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            font-size: 0.74rem; font-weight: 700; letter-spacing: 0.08em;
-            text-transform: uppercase; color: rgba(255,255,255,0.45);
-            margin-bottom: 10px; padding-left: 2px;
+            font-size: 0.76rem; font-weight: 600; letter-spacing: 0.04em;
+            text-transform: uppercase; color: rgba(255,255,255,0.54);
+            margin-bottom: 10px; padding-left: 14px;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif;
         }
         .settings-section-icon {
             width: 14px;
             height: 14px;
-            opacity: 0.7;
+            opacity: 0.75;
             flex-shrink: 0;
         }
         .settings-card {
-            background: rgba(255,255,255,0.025);
-            border: 1px solid rgba(255,255,255,0.07);
-            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.045);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            border-radius: 20px;
             overflow: hidden;
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.12);
             transform: translateZ(0);
         }
         .settings-row {
             display: flex; align-items: center; justify-content: space-between;
-            padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,0.05);
+            padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.06);
             gap: 16px; transition: background 0.18s ease;
         }
         .settings-row:last-child { border-bottom: none; }
-        .settings-row:hover { background: rgba(255,255,255,0.02); }
+        .settings-row:hover { background: rgba(255,255,255,0.035); }
         .settings-row-left { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
         .settings-row-label { font-size: 0.92rem; font-weight: 500; color: #f5f5f7; letter-spacing: -0.01em; }
         .settings-row-desc { font-size: 0.78rem; color: rgba(255,255,255,0.42); line-height: 1.35; }
@@ -4048,18 +4112,50 @@ body.offline-mode .offline-hide {
             background: var(--accent-fg, #ffffff);
         }
 
-        /* Slider */
+        /* Apple-style Slider */
         .settings-slider {
-            -webkit-appearance: none; appearance: none;
-            width: 140px; height: 4px; border-radius: 2px;
-            background: rgba(255,255,255,0.15); outline: none; cursor: pointer;
+            -webkit-appearance: none;
+            appearance: none;
+            width: 156px;
+            height: 6px;
+            border-radius: 999px;
+            background: linear-gradient(
+                to right,
+                rgba(255, 255, 255, 0.92) 0%,
+                rgba(255, 255, 255, 0.92) var(--slider-pct, 50%),
+                rgba(255, 255, 255, 0.16) var(--slider-pct, 50%),
+                rgba(255, 255, 255, 0.16) 100%
+            );
+            outline: none;
+            cursor: pointer;
             flex-shrink: 0;
+            transition: background 0.12s ease;
         }
         .settings-slider::-webkit-slider-thumb {
-            -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
-            background: var(--accent); cursor: pointer;
-            box-shadow: 0 2px 8px rgba(var(--accent-rgb),0.5);
-            border: 1.5px solid var(--accent-fg, #0a0a0c);
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.42), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+            transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s ease;
+        }
+        .settings-slider:hover::-webkit-slider-thumb,
+        .settings-slider:active::-webkit-slider-thumb {
+            transform: scale(1.1);
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.52), 0 0 0 0.5px rgba(0, 0, 0, 0.15);
+        }
+        .settings-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.42);
         }
 
         /* Color Swatches - Minimalist Studio Spec */

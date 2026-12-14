@@ -11675,7 +11675,23 @@ window.AxioLivePoster = (function () {
   let reqSeq = 0;
   let activeKey = '';
   let activeMp4Url = '';
+  let hasLivePosterForSong = false;
   let loadTimer = null;
+
+  function syncPosterLiveButton() {
+    const container = document.getElementById('cover-art-container');
+    const btn = document.getElementById('poster-live-toggle-btn');
+    if (container) {
+      container.classList.toggle('has-live-poster', hasLivePosterForSong);
+    }
+    if (!btn) return;
+    const prefOn = localStorage.getItem('axio_live_posters') !== 'false';
+    btn.classList.toggle('is-off', !prefOn);
+    btn.setAttribute('aria-pressed', prefOn ? 'true' : 'false');
+    btn.title = prefOn ? 'Turn off Live Poster' : 'Turn on Live Poster';
+    const lbl = btn.querySelector('.live-label');
+    if (lbl) lbl.textContent = prefOn ? 'Live' : 'Live Off';
+  }
 
   function isEnabled() {
     if (localStorage.getItem('axio_live_posters') === 'false') return false;
@@ -11758,12 +11774,13 @@ window.AxioLivePoster = (function () {
 
     activeKey = key;
     const token = ++reqSeq;
+    hasLivePosterForSong = false;
+    syncPosterLiveButton();
     clearVideo();
-
-    if (!isEnabled()) return;
 
     let data = clientCache.get(key);
     if (!data) {
+      if (!isEnabled()) return;
       try {
         const params = new URLSearchParams({ title: cleanTitle, artist: cleanArtist });
         const resp = await fetch(`/api/live-poster?${params.toString()}`);
@@ -11775,9 +11792,13 @@ window.AxioLivePoster = (function () {
       }
     }
 
-    if (token !== reqSeq || !isEnabled()) return;
+    if (token !== reqSeq) return;
     if (data && data.found && data.mp4_url) {
-      attachVideo(data.mp4_url, token);
+      hasLivePosterForSong = true;
+      syncPosterLiveButton();
+      if (isEnabled()) {
+        attachVideo(data.mp4_url, token);
+      }
     }
   }
 
@@ -11793,6 +11814,7 @@ window.AxioLivePoster = (function () {
   function syncPlaybackState() {
     const enabled = isEnabled();
     document.body.classList.toggle('live-posters-disabled', localStorage.getItem('axio_live_posters') === 'false');
+    syncPosterLiveButton();
     const video = getVideoEl();
     if (!enabled) {
       if (video) {
@@ -11829,6 +11851,7 @@ window.AxioLivePoster = (function () {
       toggle.addEventListener('change', (e) => {
         localStorage.setItem('axio_live_posters', String(e.target.checked));
         document.body.classList.toggle('live-posters-disabled', !e.target.checked);
+        syncPosterLiveButton();
         if (e.target.checked) {
           activeKey = '';
           scheduleFromDom();
@@ -11837,7 +11860,27 @@ window.AxioLivePoster = (function () {
         }
       });
     }
+    const posterLiveBtn = document.getElementById('poster-live-toggle-btn');
+    if (posterLiveBtn) {
+      posterLiveBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const currentlyOn = localStorage.getItem('axio_live_posters') !== 'false';
+        const nextOn = !currentlyOn;
+        localStorage.setItem('axio_live_posters', String(nextOn));
+        document.body.classList.toggle('live-posters-disabled', !nextOn);
+        if (toggle) toggle.checked = nextOn;
+        syncPosterLiveButton();
+        posterLiveBtn.blur();
+        if (nextOn) {
+          activeKey = '';
+          scheduleFromDom();
+        } else {
+          syncPlaybackState();
+        }
+      });
+    }
     document.body.classList.toggle('live-posters-disabled', !on);
+    syncPosterLiveButton();
 
     const titleEl = document.getElementById('track-title');
     if (titleEl) {
@@ -12346,6 +12389,58 @@ window.AxioLivePoster = (function () {
   ];
 
   const activeInstances = new Map();
+  const settingsInstances = new Map();
+  const SETTINGS_CARD_GLASS_OPTS = { mode: 'backdrop', fit: true, radius: 20, refraction: 40, bezel: 0.75, curvature: 4, chroma: 0.35, blur: 2, specular: 0.55, mapScale: 1 };
+  const SETTINGS_TABS_GLASS_OPTS = { mode: 'backdrop', fit: true, radius: 999, refraction: 35, bezel: 0.8, curvature: 4, chroma: 0.35, blur: 2, specular: 0.55, mapScale: 1 };
+  let glassModPromise = null;
+
+  function loadGlassMod() {
+    if (!glassModPromise) glassModPromise = import('/vendor/liquid-glass.js').catch(() => null);
+    return glassModPromise;
+  }
+
+  function syncSettingsSliderFill(slider) {
+    if (!slider) return;
+    const min = parseFloat(slider.min || '0');
+    const max = parseFloat(slider.max || '100');
+    const val = parseFloat(slider.value || '0');
+    const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
+    slider.style.setProperty('--slider-pct', pct.toFixed(1) + '%');
+  }
+
+  function initAppleSettingsSliders() {
+    const sliders = document.querySelectorAll('#settings-screen .settings-slider');
+    sliders.forEach(slider => {
+      syncSettingsSliderFill(slider);
+      if (!slider.dataset.axioSliderWired) {
+        slider.dataset.axioSliderWired = '1';
+        slider.addEventListener('input', () => syncSettingsSliderFill(slider));
+        slider.addEventListener('change', () => syncSettingsSliderFill(slider));
+      }
+    });
+  }
+
+  async function syncSettingsGlass() {
+    const screen = document.getElementById('settings-screen');
+    const isVisible = !!(screen && !screen.classList.contains('hidden-screen'));
+    if (!isVisible || document.body?.classList.contains('performance-mode') || document.body?.classList.contains('disable-animations')) {
+      settingsInstances.forEach(handle => { try { handle?.destroy?.(); } catch(e) {} });
+      settingsInstances.clear();
+      return;
+    }
+    initAppleSettingsSliders();
+    const mod = await loadGlassMod();
+    if (!mod || typeof mod.createGlass !== 'function') return;
+    const tabs = document.getElementById('settings-category-tabs');
+    if (tabs && !settingsInstances.has(tabs)) {
+      try { settingsInstances.set(tabs, mod.createGlass(tabs, SETTINGS_TABS_GLASS_OPTS)); } catch(e) {}
+    }
+    document.querySelectorAll('#settings-screen .settings-card').forEach(card => {
+      if (settingsInstances.has(card)) return;
+      if (card.offsetParent === null) return; // skip hidden category cards
+      try { settingsInstances.set(card, mod.createGlass(card, SETTINGS_CARD_GLASS_OPTS)); } catch(e) {}
+    });
+  }
 
   async function applyGlass() {
     if (document.body?.classList.contains('performance-mode') || document.body?.classList.contains('disable-animations')) {
@@ -12353,7 +12448,7 @@ window.AxioLivePoster = (function () {
       return;
     }
     try {
-      const mod = await import('/vendor/liquid-glass.js');
+      const mod = await loadGlassMod();
       if (!mod || typeof mod.createGlass !== 'function') return;
       TARGETS.forEach(cfg => {
         const el = document.getElementById(cfg.id);
@@ -12363,6 +12458,7 @@ window.AxioLivePoster = (function () {
           activeInstances.set(cfg.id, { handle, opts: cfg.opts });
         } catch(err) {}
       });
+      syncSettingsGlass();
     } catch(e) {}
   }
 
@@ -12371,10 +12467,28 @@ window.AxioLivePoster = (function () {
       try { handle?.destroy?.(); } catch(e) {}
     });
     activeInstances.clear();
+    settingsInstances.forEach(handle => {
+      try { handle?.destroy?.(); } catch(e) {}
+    });
+    settingsInstances.clear();
   }
 
-  window.AxioLiquidGlass = { apply: applyGlass, destroy: destroyGlass, instances: activeInstances, targets: TARGETS };
+  window.AxioLiquidGlass = { apply: applyGlass, destroy: destroyGlass, syncSettings: syncSettingsGlass, instances: activeInstances, settingsInstances, targets: TARGETS };
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(applyGlass, 80));
-  else setTimeout(applyGlass, 80);
+  function wireSettingsObserver() {
+    initAppleSettingsSliders();
+    const screen = document.getElementById('settings-screen');
+    if (screen) {
+      new MutationObserver(() => {
+        syncSettingsGlass();
+      }).observe(screen, { attributes: true, attributeFilter: ['class'] });
+    }
+    const tabs = document.getElementById('settings-category-tabs');
+    if (tabs) {
+      tabs.addEventListener('click', () => setTimeout(syncSettingsGlass, 40));
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { wireSettingsObserver(); setTimeout(applyGlass, 80); });
+  else { wireSettingsObserver(); setTimeout(applyGlass, 80); }
 })();
