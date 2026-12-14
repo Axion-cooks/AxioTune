@@ -12263,13 +12263,61 @@ window.AxioLivePoster = (function () {
   }
 })();
 
-// ===== Floating Right-Side Liquid Glass Lyrics Card (Line-by-Line) & Mini Queue Popover =====
+// ===== Floating Right-Side Liquid Glass Lyrics Card (GPU Word-by-Word) & Mini Queue Popover =====
 (function initMiniLyricsAndQueueCards() {
   let syncTimer = null;
   let lastActiveIdx = -1;
   let lineRows = [];
 
-  function renderDrawerBody() {
+  function buildWordTokens(line, idx, allLines) {
+    const lineStart = Number(line.start ?? line.time ?? 0);
+    let nextLineStart = lineStart + 2.6;
+    for (let j = idx + 1; j < allLines.length; j++) {
+      if (!allLines[j]?.isInstrumental) {
+        const s = Number(allLines[j].start ?? allLines[j].time);
+        if (Number.isFinite(s) && s > lineStart) {
+          nextLineStart = s;
+          break;
+        }
+      }
+    }
+    const rawEnd = Number(line.end);
+    const lineEnd = Number.isFinite(rawEnd) && rawEnd > lineStart ? rawEnd : nextLineStart;
+
+    if (Array.isArray(line.words) && line.words.length > 0) {
+      const n = line.words.length;
+      const span = Math.max(0.25, lineEnd - lineStart);
+      return line.words.map((w, wi) => {
+        const txt = String(w.text ?? w.word ?? '').trim();
+        const fallbackStart = lineStart + (wi / n) * span;
+        const fallbackEnd = lineStart + ((wi + 1) / n) * span;
+        const ws = Number(w.start ?? w.time);
+        const start = Number.isFinite(ws) ? ws : fallbackStart;
+        const we = Number(w.end);
+        const dur = Number(w.duration);
+        const nextW = wi + 1 < n ? Number(line.words[wi + 1]?.start ?? line.words[wi + 1]?.time) : NaN;
+        let end = Number.isFinite(we) && we > start
+          ? we
+          : (Number.isFinite(dur) && dur > 0 ? start + dur : (Number.isFinite(nextW) && nextW > start ? nextW : fallbackEnd));
+        if (end <= start) end = start + 0.18;
+        return { text: txt, start, end };
+      }).filter(t => t.text.length > 0);
+    }
+
+    const parts = String(line.text || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return [];
+    const totalWeight = parts.reduce((acc, p) => acc + Math.max(1, p.length), 0);
+    const span = Math.max(0.35, lineEnd - lineStart);
+    let cursor = lineStart;
+    return parts.map(part => {
+      const slice = (Math.max(1, part.length) / totalWeight) * span;
+      const token = { text: part, start: cursor, end: cursor + slice };
+      cursor += slice;
+      return token;
+    });
+  }
+
+  function renderDrawerBody(staggerEntrance = false) {
     const drawer = document.getElementById('mini-lyrics-drawer');
     const body = document.getElementById('mini-lyrics-drawer-body');
     if (!drawer || !body) return;
@@ -12292,22 +12340,44 @@ window.AxioLivePoster = (function () {
 
     if (Array.isArray(lines) && lines.length > 0 && window._currentLyricsType !== 'plain_text') {
       const frag = document.createDocumentFragment();
+      let animIdx = 0;
       lines.forEach((line, idx) => {
         if (line.isInstrumental) return;
         const row = document.createElement('div');
         row.className = 'mld-line';
         row.dataset.idx = String(idx);
-        row.textContent = line.text || '';
+        if (staggerEntrance && animIdx < 10) {
+          row.classList.add('is-entering');
+          row.style.setProperty('--mld-i', String(animIdx));
+          animIdx++;
+        }
+
+        const tokens = buildWordTokens(line, idx, lines);
+        const wordNodes = [];
+        if (tokens.length > 0) {
+          tokens.forEach((tok, ti) => {
+            if (ti > 0) row.appendChild(document.createTextNode(' '));
+            const span = document.createElement('span');
+            span.className = 'mld-word';
+            span.textContent = tok.text;
+            row.appendChild(span);
+            wordNodes.push({ el: span, start: tok.start, end: tok.end });
+          });
+        } else {
+          row.textContent = line.text || '';
+        }
+
         row.addEventListener('click', () => {
           const ap = typeof audioPlayer !== 'undefined' ? audioPlayer : window.audioPlayer;
-          if (ap && Number.isFinite(line.start)) {
-            ap.currentTime = Math.max(0, line.start - Number(window._lyricsTimeOffset || 0));
+          const lineStart = Number(line.start ?? line.time);
+          if (ap && Number.isFinite(lineStart)) {
+            ap.currentTime = Math.max(0, lineStart - Number(window._lyricsTimeOffset || 0));
             if (ap.paused) ap.play().catch(() => {});
             syncActiveDrawerLine(true);
           }
         });
         frag.appendChild(row);
-        lineRows.push({ el: row, idx, start: Number(line.start ?? line.time ?? 0) });
+        lineRows.push({ el: row, idx, start: Number(line.start ?? line.time ?? 0), wordNodes, settled: '' });
       });
       body.appendChild(frag);
     } else if (plain) {
@@ -12345,23 +12415,50 @@ window.AxioLivePoster = (function () {
       else break;
     }
 
-    if (activePos !== lastActiveIdx || forceScroll) {
+    const lineChanged = activePos !== lastActiveIdx;
+    if (lineChanged || forceScroll) {
       lastActiveIdx = activePos;
       lineRows.forEach((entry, i) => {
         const isAct = i === activePos;
+        const isPast = i < activePos;
         entry.el.classList.toggle('is-active', isAct);
-        entry.el.classList.toggle('is-past', i < activePos);
+        entry.el.classList.toggle('is-past', isPast);
+        if (isPast && entry.settled !== 'past') {
+          entry.settled = 'past';
+          entry.wordNodes.forEach(w => {
+            w.el.classList.add('is-sung');
+            w.el.classList.remove('is-singing');
+          });
+        } else if (!isAct && !isPast && entry.settled !== 'future') {
+          entry.settled = 'future';
+          entry.wordNodes.forEach(w => {
+            w.el.classList.remove('is-sung', 'is-singing');
+          });
+        }
         if (isAct && body) {
           const targetTop = Math.max(0, entry.el.offsetTop - (body.clientHeight / 2) + (entry.el.offsetHeight / 2));
           body.scrollTo({ top: targetTop, behavior: forceScroll ? 'auto' : 'smooth' });
         }
       });
     }
+
+    if (activePos >= 0 && lineRows[activePos]) {
+      const actEntry = lineRows[activePos];
+      actEntry.settled = 'active';
+      const nodes = actEntry.wordNodes;
+      for (let wi = 0; wi < nodes.length; wi++) {
+        const w = nodes[wi];
+        const sung = now >= w.end;
+        const singing = !sung && now >= w.start;
+        w.el.classList.toggle('is-sung', sung);
+        w.el.classList.toggle('is-singing', singing);
+      }
+    }
   }
 
   window.refreshMiniLyricsDrawer = function() {
     const drawer = document.getElementById('mini-lyrics-drawer');
-    if (drawer && !drawer.classList.contains('hidden-drawer')) renderDrawerBody();
+    if (drawer && !drawer.classList.contains('hidden-drawer')) renderDrawerBody(false);
   };
 
   window.toggleMiniLyricsDrawer = function(forceState) {
@@ -12373,9 +12470,10 @@ window.AxioLivePoster = (function () {
     if (btn) btn.classList.toggle('active', willOpen);
     clearInterval(syncTimer);
     syncTimer = null;
+    window.AxioLiquidGlass?.syncMiniLyrics?.(willOpen);
     if (willOpen) {
-      renderDrawerBody();
-      syncTimer = setInterval(() => syncActiveDrawerLine(false), 220);
+      renderDrawerBody(true);
+      syncTimer = setInterval(() => syncActiveDrawerLine(false), 90);
     }
   };
 
@@ -12536,6 +12634,9 @@ window.AxioLivePoster = (function () {
   const activeInstances = new Map();
   const settingsInstances = new Map();
   const SETTINGS_TABS_GLASS_OPTS = { mode: 'backdrop', fit: true, radius: 999, refraction: 35, bezel: 0.8, curvature: 4, chroma: 0, blur: 2, specular: 0.55, mapScale: 1 };
+  const MINI_LYRICS_GLASS_OPTS = { mode: 'backdrop', fit: true, radius: 26, refraction: 44, bezel: 0.7, curvature: 5, chroma: 0, blur: 1.2, specular: 0, mapScale: 0.25 };
+  let miniLyricsHandle = null;
+  let miniLyricsCloseTimer = null;
   let glassModPromise = null;
 
   function loadGlassMod() {
@@ -12601,7 +12702,38 @@ window.AxioLivePoster = (function () {
     } catch(e) {}
   }
 
+  async function syncMiniLyricsGlass(willOpen) {
+    if (miniLyricsCloseTimer) {
+      clearTimeout(miniLyricsCloseTimer);
+      miniLyricsCloseTimer = null;
+    }
+    const drawer = document.getElementById('mini-lyrics-drawer');
+    const isOpen = typeof willOpen === 'boolean' ? willOpen : !!(drawer && !drawer.classList.contains('hidden-drawer'));
+    if (!drawer || !isOpen || document.body?.classList.contains('performance-mode') || document.body?.classList.contains('disable-animations')) {
+      if (miniLyricsHandle) {
+        miniLyricsCloseTimer = setTimeout(() => {
+          try { miniLyricsHandle?.destroy?.(); } catch(e) {}
+          miniLyricsHandle = null;
+        }, isOpen ? 0 : 360);
+      }
+      return;
+    }
+    const mod = await loadGlassMod();
+    if (!mod || typeof mod.createGlass !== 'function') return;
+    if (!drawer.classList.contains('hidden-drawer') && !miniLyricsHandle) {
+      try { miniLyricsHandle = mod.createGlass(drawer, MINI_LYRICS_GLASS_OPTS); } catch(e) {}
+    }
+  }
+
   function destroyGlass() {
+    if (miniLyricsCloseTimer) {
+      clearTimeout(miniLyricsCloseTimer);
+      miniLyricsCloseTimer = null;
+    }
+    if (miniLyricsHandle) {
+      try { miniLyricsHandle?.destroy?.(); } catch(e) {}
+      miniLyricsHandle = null;
+    }
     activeInstances.forEach(({ handle }) => {
       try { handle?.destroy?.(); } catch(e) {}
     });
@@ -12612,7 +12744,7 @@ window.AxioLivePoster = (function () {
     settingsInstances.clear();
   }
 
-  window.AxioLiquidGlass = { apply: applyGlass, destroy: destroyGlass, syncSettings: syncSettingsGlass, instances: activeInstances, settingsInstances, targets: TARGETS };
+  window.AxioLiquidGlass = { apply: applyGlass, destroy: destroyGlass, syncSettings: syncSettingsGlass, syncMiniLyrics: syncMiniLyricsGlass, instances: activeInstances, settingsInstances, targets: TARGETS };
 
   function wireSettingsObserver() {
     initAppleSettingsSliders();

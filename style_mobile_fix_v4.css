@@ -14902,19 +14902,20 @@ body.white-poster-scrim #player-screen::before {
     width: min(396px, calc(100vw - 28px));
     z-index: 10010;
     border-radius: 26px;
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.11) 0%, rgba(18, 22, 32, 0.42) 48%, rgba(12, 16, 24, 0.5) 100%);
-    backdrop-filter: blur(22px) saturate(185%);
-    -webkit-backdrop-filter: blur(22px) saturate(185%);
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.09) 0%, rgba(14, 18, 28, 0.64) 45%, rgba(10, 13, 20, 0.72) 100%);
+    backdrop-filter: blur(18px) saturate(165%);
+    -webkit-backdrop-filter: blur(18px) saturate(165%);
     border: 1px solid rgba(255, 255, 255, 0.22);
     box-shadow: 0 26px 70px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
     display: flex;
     flex-direction: column;
     overflow: hidden;
     contain: layout paint style;
-    transform: translate3d(0, 0, 0);
+    transform-origin: right center;
+    transform: translate3d(0, 0, 0) scale(1);
     opacity: 1;
     will-change: transform, opacity;
-    transition: transform 280ms var(--ease-drawer), opacity 220ms var(--ease-out);
+    transition: transform 340ms var(--ease-drawer), opacity 240ms var(--ease-out);
 }
 .mini-lyrics-drawer::before,
 .mini-queue-popover::before {
@@ -14932,7 +14933,7 @@ body.white-poster-scrim #player-screen::before {
     z-index: 1;
 }
 .mini-lyrics-drawer.hidden-drawer {
-    transform: translate3d(calc(100% + 36px), 0, 0);
+    transform: translate3d(calc(100% + 28px), 8px, 0) scale(0.95);
     opacity: 0;
     pointer-events: none;
 }
@@ -15014,20 +15015,70 @@ body.white-poster-scrim #player-screen::before {
     color: #ffffff;
     cursor: pointer;
     transform-origin: left center;
-    transform: scale(0.96);
+    transform: translate3d(0, 0, 0) scale(0.965);
     opacity: 0.36;
     transition: opacity 240ms var(--ease-out), transform 260ms var(--ease-out);
 }
+.mld-line.is-entering {
+    animation: mldLineReveal 280ms var(--ease-out) backwards;
+    animation-delay: calc(var(--mld-i, 0) * 26ms);
+}
+@keyframes mldLineReveal {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0) scale(0.96);
+    }
+    to {
+        opacity: 0.36;
+        transform: translate3d(0, 0, 0) scale(0.965);
+    }
+}
 .mld-line.is-past {
-    opacity: 0.52;
+    opacity: 0.54;
 }
 .mld-line:hover {
     opacity: 0.85;
 }
 .mld-line.is-active {
     opacity: 1;
-    transform: scale(1);
-    text-shadow: 0 0 18px rgba(255, 255, 255, 0.26);
+    transform: translate3d(0, 0, 0) scale(1);
+}
+.mld-word {
+    display: inline-block;
+    opacity: 0.34;
+    transform: translate3d(0, 1.5px, 0);
+    transition: opacity 170ms var(--ease-out), transform 200ms var(--ease-out);
+    will-change: opacity, transform;
+}
+.mld-line.is-active .mld-word {
+    opacity: 0.42;
+}
+.mld-line.is-active .mld-word.is-sung {
+    opacity: 0.96;
+    transform: translate3d(0, 0, 0);
+}
+.mld-line.is-active .mld-word.is-singing {
+    opacity: 1;
+    transform: translate3d(0, -1.5px, 0);
+}
+.mld-line.is-past .mld-word {
+    opacity: 0.56;
+    transform: translate3d(0, 0, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+    .mini-lyrics-drawer {
+        transition: opacity 140ms linear;
+    }
+    .mini-lyrics-drawer.hidden-drawer {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    .mld-line.is-entering {
+        animation: none;
+    }
+    .mld-word {
+        transition: opacity 120ms linear;
+        transform: none !important;
+    }
 }
 .mld-empty {
     color: rgba(255, 255, 255, 0.52);

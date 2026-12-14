@@ -55,7 +55,7 @@
     <!-- Load YouTube IFrame API asynchronously without blocking HTML parsing -->
     <script src="https://www.youtube.com/iframe_api" async></script>
     
-    <link rel="stylesheet" href="style_mobile_fix_v4.css?v=384">
+    <link rel="stylesheet" href="style_mobile_fix_v4.css?v=385">
     <link rel="stylesheet" href="desktop_stacks.css?v=4" media="(min-width: 769px)">
     <link rel="stylesheet" href="braccato_unison.css?v=1">
     <link rel="manifest" href="manifest.json">
@@ -209,7 +209,7 @@
     <link rel="stylesheet" href="mobile_polish.css?v=10" media="(max-width: 768px)">
 </head>
 <body class="">
-    <!-- Kinetic Motion-Graphics Boot Intro (~2.6s, layered editorial typography & 3D-feel depth, skippable) -->
+    <!-- Kinetic Motion-Graphics Boot Intro (~2.8s, layered editorial typography & vector geometry) -->
     <style>
     #axio-boot-curtain {
         position: fixed;
@@ -229,7 +229,7 @@
         transform: scale(1);
         clip-path: inset(0% 0% 0% 0%);
         pointer-events: all;
-        cursor: pointer;
+        cursor: default;
         user-select: none;
         transition: opacity 400ms cubic-bezier(0.32, 0.72, 0, 1),
                     transform 460ms cubic-bezier(0.32, 0.72, 0, 1),
@@ -258,46 +258,7 @@
         display: none !important;
     }
 
-    /* Architectural HUD corner metadata */
-    .ax-k-hud {
-        position: absolute;
-        inset: clamp(18px, 3vw, 34px);
-        pointer-events: none;
-        z-index: 3;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 10.5px;
-        font-weight: 600;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        color: rgba(244, 241, 234, 0.5);
-    }
-    .ax-k-hud-tl {
-        position: absolute; top: 0; left: 0;
-        display: inline-flex; align-items: center; gap: 8px;
-        opacity: 0; animation: axKFadeIn 260ms cubic-bezier(0.23, 1, 0.32, 1) 0.05s forwards;
-    }
-    .ax-k-hud-dot {
-        width: 6px; height: 6px; border-radius: 50%;
-        background: #d9ff4d;
-        box-shadow: 0 0 10px rgba(217, 255, 77, 0.8);
-    }
-    .ax-k-hud-tr {
-        position: absolute; top: 0; right: 0;
-        color: #67f0c4;
-        opacity: 0; animation: axKFadeIn 260ms cubic-bezier(0.23, 1, 0.32, 1) 0.1s forwards;
-    }
-    .ax-k-hud-bl {
-        position: absolute; bottom: 0; left: 0;
-        color: rgba(255, 184, 108, 0.72);
-        opacity: 0; animation: axKFadeIn 260ms cubic-bezier(0.23, 1, 0.32, 1) 0.14s forwards;
-    }
-    .ax-k-hud-br {
-        position: absolute; bottom: 0; right: 0;
-        color: rgba(244, 241, 234, 0.38);
-        opacity: 0; animation: axKFadeIn 260ms cubic-bezier(0.23, 1, 0.32, 1) 0.2s forwards;
-    }
-
-    /* Ambient orbital rings + translucent floating spheres/cards (Kram.Visuals + cobrakinetic fusion) */
+    /* Ambient orbital rings + vector motion-graphics geometry (cobrakinetic fusion) */
     .ax-k-stage {
         position: relative;
         width: min(94vw, 1120px);
@@ -318,6 +279,20 @@
         animation: axKOrbitIn 900ms cubic-bezier(0.23, 1, 0.32, 1) 0.08s forwards,
                    axKPhaseOut 240ms cubic-bezier(0.23, 1, 0.32, 1) 1.66s forwards;
         pointer-events: none;
+    }
+    .ax-k-dial {
+        position: absolute;
+        width: clamp(380px, 56vw, 660px);
+        height: clamp(380px, 56vw, 660px);
+        pointer-events: none;
+        opacity: 0;
+        will-change: transform, opacity;
+        animation: axKDialIn 980ms cubic-bezier(0.23, 1, 0.32, 1) 0.04s forwards,
+                   axKPhaseOut 240ms cubic-bezier(0.23, 1, 0.32, 1) 1.64s forwards;
+    }
+    .ax-k-dial-spin {
+        transform-origin: center;
+        animation: axKSpinSlow 18s linear infinite;
     }
     .ax-k-orb {
         position: absolute;
@@ -344,58 +319,68 @@
                    axKPhaseOut 220ms cubic-bezier(0.23, 1, 0.32, 1) 1.64s forwards;
     }
 
-    /* Floating frosted mini-cards across depth */
-    .ax-k-float-card {
-        position: absolute;
+    /* Kinetic vector waveform strip & geometric accents (zero cards, zero copy) */
+    .ax-k-wave-gfx {
         display: inline-flex;
         align-items: center;
-        gap: 10px;
-        padding: 10px 14px;
-        border-radius: 16px;
-        background: rgba(255, 255, 255, 0.075);
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-        backdrop-filter: blur(16px) saturate(170%);
-        -webkit-backdrop-filter: blur(16px) saturate(170%);
-        font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
-        color: #f4f1ea;
+        gap: 6px;
+        height: 22px;
+        margin-bottom: 6px;
+        opacity: 0;
+        transform: translate3d(0, 8px, 0);
+        animation: axKWordUp 300ms cubic-bezier(0.23, 1, 0.32, 1) 0.04s forwards;
+    }
+    .ax-k-wave-gfx i {
+        display: block;
+        width: 4px;
+        height: 20px;
+        border-radius: 999px;
+        transform-origin: center;
+        animation: axKWaveBar 640ms cubic-bezier(0.23, 1, 0.32, 1) infinite alternate;
+        will-change: transform;
+    }
+    .ax-k-wave-gfx i:nth-child(1) { background: #67f0c4; animation-delay: 0ms; }
+    .ax-k-wave-gfx i:nth-child(2) { background: #d9ff4d; animation-delay: 110ms; }
+    .ax-k-wave-gfx i:nth-child(3) { background: #ff7e5f; animation-delay: 220ms; }
+    .ax-k-wave-gfx i:nth-child(4) { background: #ffb86c; animation-delay: 70ms; }
+    .ax-k-wave-gfx i:nth-child(5) { background: #7be3f8; animation-delay: 180ms; }
+    .ax-k-wave-gfx i:nth-child(6) { background: #d9ff4d; animation-delay: 290ms; }
+    .ax-k-wave-gfx i:nth-child(7) { background: #67f0c4; animation-delay: 140ms; }
+
+    .ax-k-gfx-mark {
+        position: absolute;
         pointer-events: none;
         opacity: 0;
         will-change: transform, opacity;
     }
-    .ax-k-fc-1 {
-        top: 10%; right: 8%;
-        transform: translate3d(24px, 14px, 0) rotate(5deg) scale(0.92);
-        animation: axKCardIn1 440ms cubic-bezier(0.23, 1, 0.32, 1) 0.24s forwards,
+    .ax-k-mark-a {
+        top: 15%; right: 14%;
+        width: 24px; height: 24px;
+        color: #d9ff4d;
+        animation: axKMarkPopA 440ms cubic-bezier(0.23, 1, 0.32, 1) 0.22s forwards,
                    axKPhaseOut 220ms cubic-bezier(0.23, 1, 0.32, 1) 1.62s forwards;
     }
-    .ax-k-fc-2 {
-        bottom: 12%; left: 7%;
-        transform: translate3d(-24px, 12px, 0) rotate(-4deg) scale(0.92);
-        animation: axKCardIn2 460ms cubic-bezier(0.23, 1, 0.32, 1) 0.72s forwards,
+    .ax-k-mark-b {
+        bottom: 18%; left: 13%;
+        width: 20px; height: 20px;
+        color: #7be3f8;
+        animation: axKMarkPopB 460ms cubic-bezier(0.23, 1, 0.32, 1) 0.56s forwards,
                    axKPhaseOut 220ms cubic-bezier(0.23, 1, 0.32, 1) 1.64s forwards;
     }
-    .ax-k-fc-badge {
-        width: 28px; height: 28px; border-radius: 9px;
-        display: grid; place-items: center;
-        font-size: 13px; font-weight: 800; color: #08090d;
+    .ax-k-mark-c {
+        top: 22%; left: 22%;
+        width: 14px; height: 14px;
+        color: rgba(255, 184, 108, 0.85);
+        animation: axKMarkPopB 420ms cubic-bezier(0.23, 1, 0.32, 1) 0.92s forwards,
+                   axKPhaseOut 220ms cubic-bezier(0.23, 1, 0.32, 1) 1.66s forwards;
     }
-    .ax-k-fc-1 .ax-k-fc-badge { background: linear-gradient(135deg, #d9ff4d, #67f0c4); }
-    .ax-k-fc-2 .ax-k-fc-badge { background: linear-gradient(135deg, #ff7e5f, #ffb86c); }
-    .ax-k-fc-txt { display: flex; flex-direction: column; gap: 1px; }
-    .ax-k-fc-txt strong { font-size: 12px; font-weight: 700; letter-spacing: -0.01em; }
-    .ax-k-fc-txt span { font-size: 10px; color: rgba(244, 241, 234, 0.62); }
-    .ax-k-eq {
-        display: inline-flex; align-items: flex-end; gap: 2.5px; height: 14px; margin-left: 4px;
+    .ax-k-mark-d {
+        bottom: 24%; right: 20%;
+        width: 18px; height: 18px;
+        color: rgba(255, 107, 74, 0.85);
+        animation: axKMarkPopA 440ms cubic-bezier(0.23, 1, 0.32, 1) 0.86s forwards,
+                   axKPhaseOut 220ms cubic-bezier(0.23, 1, 0.32, 1) 1.65s forwards;
     }
-    .ax-k-eq i {
-        display: block; width: 2.5px; border-radius: 99px; background: #67f0c4;
-        animation: axKEqBar 600ms cubic-bezier(0.23, 1, 0.32, 1) infinite alternate;
-    }
-    .ax-k-eq i:nth-child(1) { height: 6px; animation-delay: 0s; }
-    .ax-k-eq i:nth-child(2) { height: 13px; animation-delay: 120ms; }
-    .ax-k-eq i:nth-child(3) { height: 9px; animation-delay: 240ms; }
-    .ax-k-eq i:nth-child(4) { height: 14px; animation-delay: 80ms; }
 
     /* Beat 1 (0.00s -> 0.85s): Giant Kinetic Display Opener */
     .ax-k-beat1 {
@@ -406,17 +391,6 @@
         justify-content: center;
         gap: 10px;
         animation: axKBeat1Out 240ms cubic-bezier(0.23, 1, 0.32, 1) 0.78s forwards;
-    }
-    .ax-k-kicker {
-        display: inline-flex; align-items: center; gap: 8px;
-        padding: 5px 12px; border-radius: 999px;
-        background: rgba(217, 255, 77, 0.12);
-        border: 1px solid rgba(217, 255, 77, 0.32);
-        color: #d9ff4d;
-        font-family: 'Space Grotesk', sans-serif;
-        font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
-        opacity: 0; transform: translate3d(0, 10px, 0);
-        animation: axKWordUp 280ms cubic-bezier(0.23, 1, 0.32, 1) 0.04s forwards;
     }
     .ax-k-hero-mask {
         overflow: hidden;
@@ -595,17 +569,21 @@
         from { opacity: 0; transform: translate3d(14px, 18px, 0) scale(0.86); }
         to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
-    @keyframes axKCardIn1 {
-        from { opacity: 0; transform: translate3d(24px, 14px, 0) rotate(5deg) scale(0.92); }
-        to { opacity: 1; transform: translate3d(0, 0, 0) rotate(3deg) scale(1); }
+    @keyframes axKDialIn {
+        from { opacity: 0; transform: scale(0.84) rotate(-18deg); }
+        to { opacity: 1; transform: scale(1) rotate(0deg); }
     }
-    @keyframes axKCardIn2 {
-        from { opacity: 0; transform: translate3d(-24px, 12px, 0) rotate(-4deg) scale(0.92); }
-        to { opacity: 1; transform: translate3d(0, 0, 0) rotate(-2.5deg) scale(1); }
-    }
-    @keyframes axKEqBar {
-        from { transform: scaleY(0.35); }
+    @keyframes axKWaveBar {
+        from { transform: scaleY(0.28); }
         to { transform: scaleY(1); }
+    }
+    @keyframes axKMarkPopA {
+        from { opacity: 0; transform: scale(0.75) rotate(-45deg); }
+        to { opacity: 0.92; transform: scale(1) rotate(0deg); }
+    }
+    @keyframes axKMarkPopB {
+        from { opacity: 0; transform: scale(0.75) rotate(35deg); }
+        to { opacity: 0.85; transform: scale(1) rotate(0deg); }
     }
     @keyframes axKWordUp {
         from { opacity: 0; transform: translate3d(0, 105%, 0); }
@@ -649,7 +627,7 @@
     }
 
     @media (max-width: 768px) {
-        .ax-k-float-card, .ax-k-orb { display: none; }
+        .ax-k-orb, .ax-k-gfx-mark { display: none; }
     }
 
     /* Staggered desktop Home reveal right as curtain clears */
@@ -686,37 +664,38 @@
     </style>
 
     <div id="axio-boot-curtain" aria-hidden="true">
-        <div class="ax-k-hud">
-            <div class="ax-k-hud-tl"><span class="ax-k-hud-dot"></span><span>AXIØ // AUDIO ENGINE</span></div>
-            <div class="ax-k-hud-tr">LOSSLESS • LIVE SYNC</div>
-            <div class="ax-k-hud-bl">KINETIC EDITION</div>
-            <div class="ax-k-hud-br">CLICK OR PRESS KEY TO SKIP</div>
-        </div>
         <div class="ax-k-stage">
             <div class="ax-k-orbit-ring"></div>
+            <svg class="ax-k-dial" viewBox="0 0 400 400" fill="none" aria-hidden="true">
+                <g class="ax-k-dial-spin">
+                    <circle cx="200" cy="200" r="184" stroke="rgba(244, 241, 234, 0.14)" stroke-width="1" stroke-dasharray="3 11"/>
+                    <path d="M 200 16 A 184 184 0 0 1 364 116" stroke="rgba(103, 240, 196, 0.5)" stroke-width="1.6" stroke-linecap="round"/>
+                    <path d="M 200 384 A 184 184 0 0 1 36 284" stroke="rgba(255, 126, 95, 0.5)" stroke-width="1.6" stroke-linecap="round"/>
+                    <circle cx="200" cy="16" r="3" fill="#d9ff4d"/>
+                    <circle cx="200" cy="384" r="3" fill="#ff7e5f"/>
+                    <circle cx="16" cy="200" r="2.5" fill="#67f0c4"/>
+                    <circle cx="384" cy="200" r="2.5" fill="#7be3f8"/>
+                </g>
+            </svg>
             <div class="ax-k-orb ax-k-orb-1"></div>
             <div class="ax-k-orb ax-k-orb-2"></div>
 
-            <div class="ax-k-float-card ax-k-fc-1">
-                <div class="ax-k-fc-badge">✦</div>
-                <div class="ax-k-fc-txt">
-                    <strong>Word-by-Word</strong>
-                    <span>Unison + LRCLib Sync</span>
-                </div>
-                <span class="ax-k-eq"><i></i><i></i><i></i><i></i></span>
-            </div>
-
-            <div class="ax-k-float-card ax-k-fc-2">
-                <div class="ax-k-fc-badge">♪</div>
-                <div class="ax-k-fc-txt">
-                    <strong>Spatial Glass</strong>
-                    <span>Shader Atmosphere</span>
-                </div>
-            </div>
+            <svg class="ax-k-gfx-mark ax-k-mark-a" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 0L14.8 9.2L24 12L14.8 14.8L12 24L9.2 14.8L0 12L9.2 9.2Z"/>
+            </svg>
+            <svg class="ax-k-gfx-mark ax-k-mark-b" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/>
+            </svg>
+            <svg class="ax-k-gfx-mark ax-k-mark-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="8" stroke-dasharray="4 4"/>
+            </svg>
+            <svg class="ax-k-gfx-mark ax-k-mark-d" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2L14 10L22 12L14 14L12 22L10 14L2 12L10 10Z"/>
+            </svg>
 
             <!-- Beat 1 -->
             <div class="ax-k-beat1">
-                <div class="ax-k-kicker">Now Loading Experience</div>
+                <span class="ax-k-wave-gfx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
                 <div class="ax-k-hero-mask">
                     <span class="ax-k-hero-word">Sound, <em>alive</em></span>
                 </div>
@@ -765,12 +744,10 @@
         var done = false;
         var exitTimer = null;
 
-        function clearCurtain(immediate) {
+        function clearCurtain() {
             if (done) return;
             done = true;
             if (exitTimer) clearTimeout(exitTimer);
-            window.removeEventListener('keydown', onSkip);
-            curtain.removeEventListener('click', onSkip);
             var lg = document.getElementById('axio-login-screen');
             if (lg && !lg.classList.contains('login-dismissed')) {
                 curtain.classList.add('is-done');
@@ -782,19 +759,13 @@
             setTimeout(function () {
                 curtain.classList.add('is-done');
                 document.body.classList.remove('axio-boot-prep', 'axio-boot-reveal');
-            }, immediate ? 260 : 480);
+            }, 480);
         }
-
-        function onSkip() {
-            clearCurtain(true);
-        }
-        curtain.addEventListener('click', onSkip);
-        window.addEventListener('keydown', onSkip, { once: true });
 
         function scheduleExit() {
             var elapsed = performance.now() - t0;
             var remaining = Math.max(0, 2320 - elapsed);
-            exitTimer = setTimeout(function () { clearCurtain(false); }, remaining);
+            exitTimer = setTimeout(clearCurtain, remaining);
         }
         if (document.readyState !== 'loading') {
             scheduleExit();
@@ -4416,7 +4387,7 @@
     </nav>
 
     <script src="braccato_unison_bundle.js?v=12"></script>
-    <script src="app_v3.js?v=372"></script>
+    <script src="app_v3.js?v=373"></script>
     <script src="desktop_stacks.js?v=5" defer></script>
     <script src="mobile_stacks.js?v=11" defer></script>
     <script>
