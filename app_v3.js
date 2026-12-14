@@ -3738,6 +3738,9 @@ function onPlayerStateChange(event) {
             if (isSongLoaded) miniPlayer.classList.remove('hidden-mini');
             showScreenExcept('settings-screen');
             syncSettingsUI(appSettings);
+            if (window.AxioLiquidGlass && typeof window.AxioLiquidGlass.syncSettings === 'function') {
+                window.AxioLiquidGlass.syncSettings();
+            }
         }
         window.showHome = showHome;
         window.showLibrary = showLibrary;
@@ -11689,8 +11692,6 @@ window.AxioLivePoster = (function () {
     btn.classList.toggle('is-off', !prefOn);
     btn.setAttribute('aria-pressed', prefOn ? 'true' : 'false');
     btn.title = prefOn ? 'Turn off Live Poster' : 'Turn on Live Poster';
-    const lbl = btn.querySelector('.live-label');
-    if (lbl) lbl.textContent = prefOn ? 'Live' : 'Live Off';
   }
 
   function isEnabled() {
@@ -12390,8 +12391,7 @@ window.AxioLivePoster = (function () {
 
   const activeInstances = new Map();
   const settingsInstances = new Map();
-  const SETTINGS_CARD_GLASS_OPTS = { mode: 'backdrop', fit: true, radius: 20, refraction: 40, bezel: 0.75, curvature: 4, chroma: 0.35, blur: 2, specular: 0.55, mapScale: 1 };
-  const SETTINGS_TABS_GLASS_OPTS = { mode: 'backdrop', fit: true, radius: 999, refraction: 35, bezel: 0.8, curvature: 4, chroma: 0.35, blur: 2, specular: 0.55, mapScale: 1 };
+  const SETTINGS_TABS_GLASS_OPTS = { mode: 'backdrop', fit: true, radius: 999, refraction: 35, bezel: 0.8, curvature: 4, chroma: 0, blur: 2, specular: 0.55, mapScale: 1 };
   let glassModPromise = null;
 
   function loadGlassMod() {
@@ -12435,11 +12435,6 @@ window.AxioLivePoster = (function () {
     if (tabs && !settingsInstances.has(tabs)) {
       try { settingsInstances.set(tabs, mod.createGlass(tabs, SETTINGS_TABS_GLASS_OPTS)); } catch(e) {}
     }
-    document.querySelectorAll('#settings-screen .settings-card').forEach(card => {
-      if (settingsInstances.has(card)) return;
-      if (card.offsetParent === null) return; // skip hidden category cards
-      try { settingsInstances.set(card, mod.createGlass(card, SETTINGS_CARD_GLASS_OPTS)); } catch(e) {}
-    });
   }
 
   async function applyGlass() {

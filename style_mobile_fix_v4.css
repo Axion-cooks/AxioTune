@@ -13,6 +13,9 @@
             --lyrics-font-size: clamp(1.85rem, 3.15vw, 2.85rem);
             --lyrics-font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
             --bg-brightness: 0.5;
+            --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+            --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+            --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1186,64 +1189,36 @@
             display: block;
         }
 
-        /* Minimal hover-only Live Poster toggle at bottom-center of poster */
+        /* Minimal hover-only Live Poster symbol at bottom-center (matches .poster-symbol-btn) */
         .poster-live-toggle-btn {
             position: absolute;
             bottom: 10px;
-            left: 50%;
-            transform: translateX(-50%) translateY(3px);
+            left: 0;
+            right: 0;
+            margin: 0 auto;
             z-index: 6;
-            display: none;
-            align-items: center;
-            gap: 5px;
-            height: 22px;
-            padding: 0 9px;
-            border-radius: 999px;
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            background: rgba(12, 14, 18, 0.46);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            color: rgba(255, 255, 255, 0.9);
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif;
-            font-size: 10.5px;
-            font-weight: 600;
-            letter-spacing: 0.02em;
-            line-height: 1;
-            cursor: pointer;
+            display: none !important;
             opacity: 0;
+            transform: translateY(2px);
             pointer-events: none;
-            transition: opacity 0.18s ease, transform 0.18s ease, background 0.16s ease, color 0.16s ease;
+            transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out), background 150ms var(--ease-out), color 150ms var(--ease-out);
         }
         #cover-art-container.has-live-poster .poster-live-toggle-btn {
-            display: inline-flex;
+            display: inline-flex !important;
         }
         #cover-art-container.poster-actions-visible.has-live-poster .poster-live-toggle-btn {
             opacity: 1;
-            transform: translateX(-50%) translateY(0);
+            transform: translateY(0);
             pointer-events: auto;
         }
-        .poster-live-toggle-btn:hover {
-            background: rgba(18, 20, 26, 0.68);
-            color: #ffffff;
-        }
-        .poster-live-toggle-btn:active {
-            transform: translateX(-50%) scale(0.95);
-        }
-        .poster-live-toggle-btn .live-dot {
-            width: 5px;
-            height: 5px;
-            border-radius: 50%;
-            background: #30d158;
-            box-shadow: 0 0 6px rgba(48, 209, 88, 0.8);
-            flex-shrink: 0;
-            transition: background 0.16s ease, box-shadow 0.16s ease;
-        }
         .poster-live-toggle-btn.is-off {
-            color: rgba(255, 255, 255, 0.62);
+            color: rgba(255, 255, 255, 0.58);
         }
-        .poster-live-toggle-btn.is-off .live-dot {
-            background: rgba(255, 255, 255, 0.35);
-            box-shadow: none;
+        .poster-live-toggle-btn.is-off .live-on-icon {
+            display: none !important;
+        }
+        .poster-live-toggle-btn.is-off .live-off-icon {
+            display: block !important;
         }
 
         /* Player Controls Under Cover (Apple Music Layout) */
@@ -3380,10 +3355,10 @@
             transform: translateY(0) scale(0.96);
         }
 
-        /* Home Screen & Screen Views — snappy Apple fade + gentle glide */
+        /* Home Screen & Screen Views — Emil Design Eng snappy ease-out transitions */
         .screen-view {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            transition: opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.32s;
+            transition: opacity 220ms var(--ease-out), transform 260ms var(--ease-out), visibility 260ms;
             z-index: 10;
             will-change: transform, opacity;
         }
@@ -3391,12 +3366,12 @@
             display: flex;
             position: relative;
             overflow: hidden;
-            transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.34s;
+            transition: opacity 260ms var(--ease-drawer), transform 320ms var(--ease-drawer), visibility 320ms;
             will-change: transform, opacity;
         }
         .hidden-screen {
             opacity: 0;
-            transform: translate3d(0, 14px, 0) scale(0.985);
+            transform: translate3d(0, 10px, 0) scale(0.988);
             pointer-events: none;
             visibility: hidden;
         }
@@ -3406,6 +3381,12 @@
             pointer-events: all;
             visibility: visible;
             z-index: 12;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .screen-view, #player-screen, .settings-section.settings-sec-enter {
+                transition: none !important;
+                animation: none !important;
+            }
         }
 
         #home-screen, #history-screen, #settings-screen, #artist-screen, #album-screen, #library-screen, .vinyl-scroll-container, .dense-grid-container, #lyrics-container {
@@ -4019,7 +4000,20 @@
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
         }
 
+        @keyframes axioSectionEnter {
+            from {
+                opacity: 0;
+                transform: translate3d(0, 6px, 0);
+            }
+            to {
+                opacity: 1;
+                transform: translate3d(0, 0, 0);
+            }
+        }
         .settings-section { margin-bottom: 28px; }
+        .settings-section.settings-sec-enter {
+            animation: axioSectionEnter 200ms var(--ease-out) both;
+        }
         .settings-section-title {
             display: flex;
             align-items: center;
@@ -4036,17 +4030,20 @@
             flex-shrink: 0;
         }
         .settings-card {
-            background: rgba(255, 255, 255, 0.045);
+            background: rgba(28, 32, 42, 0.42);
             border: 1px solid rgba(255, 255, 255, 0.11);
             border-radius: 20px;
             overflow: hidden;
-            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(18px) saturate(165%);
+            -webkit-backdrop-filter: blur(18px) saturate(165%);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            contain: layout style;
             transform: translateZ(0);
         }
         .settings-row {
             display: flex; align-items: center; justify-content: space-between;
             padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.06);
-            gap: 16px; transition: background 0.18s ease;
+            gap: 16px; transition: background 150ms var(--ease-out);
         }
         .settings-row:last-child { border-bottom: none; }
         .settings-row:hover { background: rgba(255,255,255,0.035); }
@@ -4102,14 +4099,14 @@ body.offline-mode .offline-hide {
 }
         .toggle-track::after {
             content: ''; position: absolute; top: 3px; left: 3px;
-            width: 20px; height: 20px; border-radius: 50%; background: white;
-            transition: transform 0.3s cubic-bezier(0.2,0.8,0.2,1);
-            box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+            width: 20px; height: 20px; border-radius: 50%; background: #ffffff;
+            transition: transform 180ms var(--ease-out);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.35);
         }
-        .toggle-switch input:checked + .toggle-track { background: var(--accent); border-color: var(--accent); }
+        .toggle-switch input:checked + .toggle-track { background: #34c759; border-color: #34c759; }
         .toggle-switch input:checked + .toggle-track::after {
             transform: translateX(22px);
-            background: var(--accent-fg, #ffffff);
+            background: #ffffff;
         }
 
         /* Apple-style Slider */

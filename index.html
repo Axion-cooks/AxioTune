@@ -2356,9 +2356,18 @@
                             </svg>
                         </button>
                     </div>
-                    <button id="poster-live-toggle-btn" class="poster-live-toggle-btn" type="button" title="Toggle Live Poster" aria-label="Toggle Live Poster" aria-pressed="true">
-                        <span class="live-dot" aria-hidden="true"></span>
-                        <span class="live-label">Live</span>
+                    <button id="poster-live-toggle-btn" class="poster-symbol-btn poster-live-toggle-btn" type="button" title="Turn off Live Poster" aria-label="Toggle Live Poster" aria-pressed="true">
+                        <svg class="live-on-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/>
+                            <circle cx="12" cy="12" r="5.6"/>
+                            <circle cx="12" cy="12" r="9.2" stroke-dasharray="3.1 2.4"/>
+                        </svg>
+                        <svg class="live-off-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                            <circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none" opacity="0.45"/>
+                            <circle cx="12" cy="12" r="5.6" opacity="0.45"/>
+                            <circle cx="12" cy="12" r="9.2" stroke-dasharray="3.1 2.4" opacity="0.45"/>
+                            <line x1="4" y1="20" x2="20" y2="4"/>
+                        </svg>
                     </button>
                 </div>
                 <!-- BitChord Hi-Fi Audio Specs Tag -->
@@ -3699,8 +3708,12 @@
             sections.forEach(sec => {
                 if (cat === 'all' || sec.getAttribute('data-category') === cat) {
                     sec.style.display = '';
+                    sec.classList.remove('settings-sec-enter');
+                    void sec.offsetWidth;
+                    sec.classList.add('settings-sec-enter');
                 } else {
                     sec.style.display = 'none';
+                    sec.classList.remove('settings-sec-enter');
                 }
             });
         };
@@ -3965,7 +3978,7 @@
     </nav>
 
     <script src="braccato_unison_bundle.js?v=12"></script>
-    <script src="app_v3.js?v=368"></script>
+    <script src="app_v3.js?v=369"></script>
     <script src="desktop_stacks.js?v=5" defer></script>
     <script src="mobile_stacks.js?v=11" defer></script>
     <script>
