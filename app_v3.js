@@ -395,6 +395,7 @@ const audioPlayer = {
         if (ytPlayer && ytPlayer.setPlaybackRate) ytPlayer.setPlaybackRate(val);
     }
 };
+window.audioPlayer = audioPlayer;
 
 async function handleIframePlaybackError(vid, errorCode) {
     console.warn(`[YouTube IFrame] Error ${errorCode} on video ${vid}. Attempting high-speed stream fallback.`);
@@ -12298,15 +12299,15 @@ window.AxioLivePoster = (function () {
         row.dataset.idx = String(idx);
         row.textContent = line.text || '';
         row.addEventListener('click', () => {
-          const audio = document.getElementById('audio-player');
-          if (audio && Number.isFinite(line.start)) {
-            audio.currentTime = Math.max(0, line.start - Number(window._lyricsTimeOffset || 0));
-            if (audio.paused) audio.play().catch(() => {});
+          const ap = typeof audioPlayer !== 'undefined' ? audioPlayer : window.audioPlayer;
+          if (ap && Number.isFinite(line.start)) {
+            ap.currentTime = Math.max(0, line.start - Number(window._lyricsTimeOffset || 0));
+            if (ap.paused) ap.play().catch(() => {});
             syncActiveDrawerLine(true);
           }
         });
         frag.appendChild(row);
-        lineRows.push({ el: row, idx, start: Number(line.start || 0) });
+        lineRows.push({ el: row, idx, start: Number(line.start ?? line.time ?? 0) });
       });
       body.appendChild(frag);
     } else if (plain) {
@@ -12333,10 +12334,11 @@ window.AxioLivePoster = (function () {
 
   function syncActiveDrawerLine(forceScroll = false) {
     const drawer = document.getElementById('mini-lyrics-drawer');
+    const body = document.getElementById('mini-lyrics-drawer-body');
     if (!drawer || drawer.classList.contains('hidden-drawer') || !lineRows.length) return;
 
-    const audio = document.getElementById('audio-player');
-    const now = (audio ? audio.currentTime : 0) + Number(window._lyricsTimeOffset || 0);
+    const ap = typeof audioPlayer !== 'undefined' ? audioPlayer : window.audioPlayer;
+    const now = (ap ? Number(ap.currentTime || 0) : 0) + Number(window._lyricsTimeOffset || 0);
     let activePos = -1;
     for (let i = 0; i < lineRows.length; i++) {
       if (now >= lineRows[i].start) activePos = i;
@@ -12349,8 +12351,9 @@ window.AxioLivePoster = (function () {
         const isAct = i === activePos;
         entry.el.classList.toggle('is-active', isAct);
         entry.el.classList.toggle('is-past', i < activePos);
-        if (isAct) {
-          entry.el.scrollIntoView({ block: 'center', behavior: forceScroll ? 'auto' : 'smooth' });
+        if (isAct && body) {
+          const targetTop = Math.max(0, entry.el.offsetTop - (body.clientHeight / 2) + (entry.el.offsetHeight / 2));
+          body.scrollTo({ top: targetTop, behavior: forceScroll ? 'auto' : 'smooth' });
         }
       });
     }
