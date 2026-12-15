@@ -7926,11 +7926,11 @@ body.song-playing #ambient-wrapper {
 }
 
 .artist-circle-card {
-    flex: 0 0 152px;
+    flex: 0 0 148px;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    text-align: left;
+    align-items: center;
+    text-align: center;
     cursor: pointer;
     contain: layout style;
     transition: transform 180ms var(--ease-out);
@@ -7940,13 +7940,13 @@ body.song-playing #ambient-wrapper {
 }
 .artist-circle-card .artist-avatar-wrap {
     position: relative;
-    width: 152px;
-    height: 196px;
-    border-radius: 24px;
+    width: 148px;
+    height: 148px;
+    border-radius: 50%;
     overflow: hidden;
     margin-bottom: 10px;
     box-shadow: 0 14px 32px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     background: rgba(255, 255, 255, 0.05);
     transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out), border-color 200ms var(--ease-out);
 }
