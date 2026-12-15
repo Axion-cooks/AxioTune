@@ -5483,7 +5483,21 @@ function onPlayerStateChange(event) {
         }
         window.setPlayerTitleAndArtists = setPlayerTitleAndArtists;
 
-        // ── Reliable queue navigation ──
+        // ── Reliable queue navigation & Mobile V2 bridge ──
+        window.__axioGetQueue = () => ({ list: Array.isArray(queueList) ? queueList : [], index: currentQueueIndex });
+        window.__axioPlayQueueIndex = (idx) => playQueueIndex(idx, true);
+        window.__axioClearQueue = () => {
+            queueList = [];
+            currentQueueIndex = -1;
+            renderQueue();
+            window.dispatchEvent(new CustomEvent('axio:queuechange'));
+        };
+        window.__axioSetQueueForTest = (items, idx = 0) => {
+            queueList = Array.isArray(items) ? items : [];
+            currentQueueIndex = idx;
+            renderQueue();
+            window.dispatchEvent(new CustomEvent('axio:queuechange'));
+        };
         function playQueueIndex(idx, keepView = false) {
             if (idx < 0 || idx >= queueList.length) return;
             const isNext = (idx === currentQueueIndex + 1);
@@ -5900,7 +5914,9 @@ function onPlayerStateChange(event) {
             playPauseBtn.classList.add('playing');
             coverArtContainer.classList.add('playing');
             document.getElementById('cover-wrapper').classList.add('playing');
-            
+            if ('mediaSession' in navigator) {
+                try { navigator.mediaSession.playbackState = 'playing'; } catch (_) {}
+            }
             window.hasPlayedFirstSong = true;
         });
 
@@ -5910,6 +5926,9 @@ function onPlayerStateChange(event) {
             playPauseBtn.classList.remove('playing');
             coverArtContainer.classList.remove('playing');
             document.getElementById('cover-wrapper').classList.remove('playing');
+            if ('mediaSession' in navigator) {
+                try { navigator.mediaSession.playbackState = 'paused'; } catch (_) {}
+            }
         });
         
         // Auto Next Song + Repeat Logic
@@ -10481,6 +10500,20 @@ if ('mediaSession' in navigator) {
     navigator.mediaSession.setActionHandler('nexttrack', () => {
         if (queueList.length > 0 && currentQueueIndex < queueList.length - 1) playQueueIndex(currentQueueIndex + 1);
     });
+    try {
+        navigator.mediaSession.setActionHandler('seekto', (details) => {
+            if (details && typeof details.seekTime === 'number' && Number.isFinite(details.seekTime)) {
+                audioPlayer.currentTime = details.seekTime;
+            }
+        });
+        navigator.mediaSession.setActionHandler('seekbackward', (details) => {
+            audioPlayer.currentTime = Math.max(0, (audioPlayer.currentTime || 0) - (details?.seekOffset || 10));
+        });
+        navigator.mediaSession.setActionHandler('seekforward', (details) => {
+            const dur = audioPlayer.duration || Infinity;
+            audioPlayer.currentTime = Math.min(dur, (audioPlayer.currentTime || 0) + (details?.seekOffset || 10));
+        });
+    } catch (_) {}
 }
 
 function updateMediaSession(title, artist, artworkUrl) {
@@ -10776,6 +10809,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             // Tab hidden — audio still plays but pause WebGL shader & lyrics rendering
             window._appTabHidden = true;
             window.AxioShaderEngine?.stop?.();
+            // On mobile, seamlessly hand off YouTube IFrame to HTML5 Audio stream so background play survives screen-off
+            if (window.innerWidth <= 768 && typeof audioPlayer !== 'undefined' && audioPlayer._mode === 'yt' && !audioPlayer.paused && !audioPlayer._bgSwitching) {
+                const bgVid = (typeof currentVideoId !== 'undefined' && currentVideoId) || audioPlayer._src;
+                if (bgVid && typeof handleIframePlaybackError === 'function') {
+                    audioPlayer._bgSwitching = true;
+                    Promise.resolve(handleIframePlaybackError(bgVid, 'bg')).finally(() => { audioPlayer._bgSwitching = false; });
+                }
+            }
         } else {
             window._appTabHidden = false;
             window.AxioShaderEngine?.start?.();

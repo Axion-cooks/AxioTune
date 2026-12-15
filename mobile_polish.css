@@ -669,8 +669,95 @@
     #m-ly-viewport #lyrics-container::-webkit-scrollbar { display: none; }
     #m-ly-viewport .lyric-line {
         font-size: 26px !important;
-        line-height: 1.32 !important;
+        line-height: 1.36 !important;
         text-align: left !important;
+        letter-spacing: -0.022em !important;
+        filter: blur(2px) !important;
+        opacity: 0.36 !important;
+        transform: scale(0.978) !important;
+        transform-origin: left center !important;
+        will-change: transform, opacity, filter;
+        transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.55s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+    #m-ly-viewport .lyric-line.active-line {
+        filter: blur(0px) drop-shadow(0 0 var(--lrc-glow-radius, 6px) rgba(255, 255, 255, calc(var(--lrc-glow-opacity, 0.35) * 0.55))) !important;
+        opacity: 1 !important;
+        transform: scale(1) !important;
+    }
+    .m-ly-sources-sheet {
+        position: absolute;
+        left: 24px;
+        right: 24px;
+        bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+        background: rgba(24, 24, 28, 0.92);
+        -webkit-backdrop-filter: blur(28px);
+        backdrop-filter: blur(28px);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 18px;
+        padding: 10px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+        z-index: 48;
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+        pointer-events: none;
+        transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        max-height: 44vh;
+        overflow-y: auto;
+    }
+    .m-ly-sources-sheet.on {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        pointer-events: auto;
+    }
+    .m-lsrc-hdr {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: rgba(255, 255, 255, 0.5);
+        padding: 4px 10px 8px;
+    }
+    .m-lsrc-empty {
+        padding: 12px 10px;
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.6);
+    }
+    .m-lsrc-row {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 11px 12px;
+        border-radius: 12px;
+        background: transparent;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+        text-align: left;
+    }
+    .m-lsrc-row.active {
+        background: rgba(255, 255, 255, 0.14);
+    }
+    .m-lsrc-tag {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.78);
+        flex-shrink: 0;
+    }
+    #m-ly-src {
+        background: rgba(255, 255, 255, 0.12);
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #fff;
+        max-width: 44%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
     .m-lp {
         margin: 10px 24px 8px;

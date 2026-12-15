@@ -177,7 +177,7 @@
     }
 
     function getAudioEl() {
-        return document.getElementById('audio-player') || document.querySelector('audio');
+        return window.audioPlayer || document.getElementById('audio-player') || document.querySelector('audio');
     }
 
     function getCurrentTrack() {
@@ -566,14 +566,15 @@
                     ${ib('down', 'Close lyrics', 24, 'data-a="ly"')}
                 </div>
                 <div id="m-ly-viewport"></div>
+                <div id="m-ly-sources-sheet" class="m-ly-sources-sheet"></div>
                 <div class="m-lp">
-                    <span id="m-ly-src">Synced</span>
+                    <button type="button" id="m-ly-src" data-a="lsrc">Lyrics</button>
                     <span style="display:flex;align-items:center;gap:6px;">
                         ${ib('minus', 'Earlier', 16, 'data-a="of-" style="width:28px;height:28px"')}
                         <span id="m-of">${(state.offset > 0 ? '+' : '') + state.offset.toFixed(1)}s</span>
                         ${ib('plus', 'Later', 16, 'data-a="of+" style="width:28px;height:28px"')}
                     </span>
-                    <button data-a="an" id="m-an">${state.animNames[state.animIdx]}</button>
+                    <button type="button" data-a="an" id="m-an">${state.animNames[state.animIdx]}</button>
                 </div>
                 <div class="m-ly-credits" id="m-ly-credits">AxioTune Sync</div>
             </div>
@@ -583,20 +584,49 @@
         syncProgressUI(forceScrollReset);
     }
 
+    function renderMobileLyricsSources() {
+        const sheet = $('m-ly-sources-sheet');
+        const btn = $('m-ly-src');
+        const sources = Array.isArray(window._availableLyricsSources) ? window._availableLyricsSources : [];
+        const idx = Number(window._currentLyricsSourceIndex || 0);
+        const curSrc = sources[idx];
+        const fallbackLabel = (document.getElementById('lyrics-source-name')?.textContent || 'BetterLyrics').trim();
+        const label = curSrc ? (curSrc.provider_badge || curSrc.provider || curSrc.name || fallbackLabel) : fallbackLabel;
+        if (btn) {
+            btn.textContent = sources.length > 1 ? `${label.slice(0, 14)} (${idx + 1}/${sources.length}) ▾` : `${label.slice(0, 18)} ▾`;
+        }
+        if (!sheet) return;
+        if (!sources.length) {
+            sheet.innerHTML = `<div class="m-lsrc-hdr">AVAILABLE LYRICS SOURCES</div><div class="m-lsrc-empty">No alternate lyrics sources for this track</div>`;
+            return;
+        }
+        sheet.innerHTML = `<div class="m-lsrc-hdr">AVAILABLE LYRICS SOURCES</div>` + sources.map((src, sIdx) => {
+            const name = src.name || src.provider || src.provider_badge || 'Lyrics';
+            const tag = src.type === 'word_synced' ? 'Word-by-Word' : (src.type === 'plain_text' ? 'Plain Text' : 'Line-Synced');
+            return `<button type="button" class="m-lsrc-row${sIdx === idx ? ' active' : ''}" data-lsrc="${sIdx}">
+                <span class="m-lsrc-name">${esc(name)}</span>
+                <span class="m-lsrc-tag">${esc(tag)}</span>
+            </button>`;
+        }).join('');
+    }
+
     function attachPcLyricsToMobile() {
         const vp = $('m-ly-viewport');
         const lc = document.getElementById('lyrics-container');
         if (vp && lc && lc.parentElement !== vp) {
             vp.appendChild(lc);
         }
+        if (!document.documentElement.dataset.lyricsTransition) {
+            document.documentElement.dataset.lyricsTransition = 'cinematic';
+        }
         if (typeof window.renderLyrics === 'function') {
             try { window.renderLyrics(); } catch (e) {}
         }
-        const srcEl = document.getElementById('lyrics-source-badge') || document.getElementById('active-lyrics-source-label');
-        const srcText = (srcEl && srcEl.textContent ? srcEl.textContent : 'BetterLyrics').trim();
-        if ($('m-ly-src')) $('m-ly-src').textContent = srcText.slice(0, 18);
-        const credEl = document.querySelector('.lyrics-credits-footer');
-        if (credEl && $('m-ly-credits')) $('m-ly-credits').textContent = (credEl.textContent || 'BetterLyrics • Word-Synced').trim();
+        renderMobileLyricsSources();
+        const credEl = document.querySelector('.axio-lyrics-credits') || document.querySelector('.lyrics-credits-footer');
+        if ($('m-ly-credits')) {
+            $('m-ly-credits').textContent = (credEl?.textContent || 'AxioTune • Synced Lyrics').trim();
+        }
     }
 
     function restorePcLyricsToDesktop() {
@@ -615,6 +645,17 @@
         if ($('m-bf')) $('m-bf').style.width = d > 0 ? `${Math.min(100, (c / d) * 100)}%` : '0%';
         if ($('m-t1')) $('m-t1').textContent = fmt(c);
         if ($('m-t2')) $('m-t2').textContent = d > 0 ? `-${fmt(d - c)}` : '-0:00';
+        const playing = !audio.paused;
+        const mpPp = document.querySelector('#m-mp [data-a="pp"]');
+        const plPp = document.querySelector('#m-pl [data-a="pp"]');
+        if (mpPp && (mpPp.getAttribute('aria-label') === 'Pause') !== playing) {
+            mpPp.innerHTML = ic(playing ? 'pause' : 'play', 20);
+            mpPp.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+        }
+        if (plPp && (plPp.getAttribute('aria-label') === 'Pause') !== playing) {
+            plPp.innerHTML = ic(playing ? 'pause' : 'play', 38);
+            plPp.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+        }
     }
 
     function renderQueueSheet() {
@@ -623,7 +664,12 @@
         const cur = getCurrentTrack();
         const audio = getAudioEl();
         const playing = audio ? !audio.paused : false;
-        const q = Array.isArray(window.songQueue) ? window.songQueue : [];
+        const qInfo = typeof window.__axioGetQueue === 'function' ? window.__axioGetQueue() : null;
+        const rawList = qInfo && Array.isArray(qInfo.list) ? qInfo.list : (Array.isArray(window.songQueue) ? window.songQueue : []);
+        const curIdx = qInfo && typeof qInfo.index === 'number' ? qInfo.index : -1;
+        const upNext = rawList
+            .map((item, idx) => ({ item, idx }))
+            .filter(({ idx }) => (curIdx >= 0 ? idx > curIdx : true));
         let html = `
             <div class="m-hr" style="height:44px;">
                 <b style="flex:1;font-size:22px;">Queue</b>
@@ -634,10 +680,10 @@
             <div class="m-row" style="cursor:default;">${artHtml(cur.cover, 48, 6)}<div class="m-tx"><b>${esc(cur.title)}</b><span>${esc(cur.artist)}</span></div><span class="m-eq${playing ? '' : ' paused'}"><i></i><i></i><i></i></span></div>
             <div class="m-m" style="font-size:13px;font-weight:600;margin:16px 0 4px;">UP NEXT</div>
         `;
-        if (!q.length) {
+        if (!upNext.length) {
             html += `<p class="m-m" style="padding:24px 0;text-align:center;">Nothing up next</p>`;
         } else {
-            html += q.map((item, idx) => `<div class="m-row" data-qi="${idx}">${artHtml(item.cover, 48, 6)}<div class="m-tx"><b>${esc(item.title)}</b><span>${esc(item.artist)}</span></div>${ic('drag', 22)}</div>`).join('');
+            html += upNext.map(({ item, idx }) => `<div class="m-row" data-qi="${idx}">${artHtml(item.cover || item.thumbnail || 'default_cover.jpg', 48, 6)}<div class="m-tx"><b>${esc(item.title)}</b><span>${esc(item.artist || item.uploader || 'Unknown Artist')}</span></div>${ic('drag', 22)}</div>`).join('');
         }
         qs.innerHTML = html;
     }
@@ -852,7 +898,8 @@
                     pushNavState('qs');
                 } else if (a === 'qx' || a === 'qc') {
                     if (a === 'qc') {
-                        if (Array.isArray(window.songQueue)) window.songQueue.length = 0;
+                        if (typeof window.__axioClearQueue === 'function') window.__axioClearQueue();
+                        else if (Array.isArray(window.songQueue)) window.songQueue.length = 0;
                         renderQueueSheet();
                     } else {
                         $('m-qs').classList.remove('on');
@@ -862,6 +909,9 @@
                     closeSeeAll();
                 } else if (a === 'sx') {
                     $('m-set').classList.remove('on');
+                } else if (a === 'lsrc') {
+                    renderMobileLyricsSources();
+                    $('m-ly-sources-sheet')?.classList.toggle('on');
                 } else if (a === 'of-' || a === 'of+') {
                     const delta = a === 'of-' ? -0.1 : 0.1;
                     state.offset = Number((state.offset + delta).toFixed(1));
@@ -869,14 +919,31 @@
                     if ($('m-of')) $('m-of').textContent = `${state.offset > 0 ? '+' : ''}${state.offset.toFixed(1)}s`;
                 } else if (a === 'an') {
                     state.animIdx = (state.animIdx + 1) % state.animNames.length;
+                    const modes = ['cinematic', 'spring', 'slide'];
+                    document.documentElement.dataset.lyricsTransition = modes[state.animIdx % modes.length];
                     if ($('m-an')) $('m-an').textContent = state.animNames[state.animIdx];
                 }
                 return;
             }
 
+            if ((x = T.closest('[data-lsrc]'))) {
+                const sIdx = Number(x.dataset.lsrc);
+                if (typeof window.switchLyricsSource === 'function') {
+                    Promise.resolve(window.switchLyricsSource(sIdx, e)).then(() => {
+                        renderMobileLyricsSources();
+                    });
+                }
+                $('m-ly-sources-sheet')?.classList.remove('on');
+                return;
+            }
+
             if ((x = T.closest('[data-qi]'))) {
                 const idx = Number(x.dataset.qi);
-                if (Array.isArray(window.songQueue) && window.songQueue[idx]) {
+                if (typeof window.__axioPlayQueueIndex === 'function') {
+                    window.__axioPlayQueueIndex(idx);
+                    $('m-qs').classList.remove('on');
+                    $('m-sc').classList.remove('on');
+                } else if (Array.isArray(window.songQueue) && window.songQueue[idx]) {
                     playTrackObj(window.songQueue[idx]);
                     $('m-qs').classList.remove('on');
                     $('m-sc').classList.remove('on');
@@ -976,6 +1043,7 @@
             pl.addEventListener('pointerdown', (e) => {
                 if (!pl.classList.contains('on') || state.lyricsOpen) return;
                 if (e.target.closest('button, input, #m-br, [role="slider"]')) return;
+                if (e.target.tagName === 'IMG') e.preventDefault();
                 y0 = e.clientY;
                 dy = 0;
                 startT = Date.now();
@@ -1070,15 +1138,23 @@
             sp.addEventListener('pointercancel', endSwipe);
         }
 
-        // Sync with real <audio> events
+        // Sync with real window.audioPlayer events + lightweight YT/local progress heartbeat
         const audio = getAudioEl();
-        if (audio && !audio.dataset.mBound) {
-            audio.dataset.mBound = '1';
+        if (audio && !window.__axioMobileAudioBound) {
+            window.__axioMobileAudioBound = true;
             audio.addEventListener('timeupdate', syncProgressUI);
-            audio.addEventListener('play', () => { renderMiniPlayer(); renderFullPlayer(false); });
-            audio.addEventListener('pause', () => { renderMiniPlayer(); renderFullPlayer(false); });
-            audio.addEventListener('loadedmetadata', () => { renderMiniPlayer(); renderFullPlayer(false); });
+            audio.addEventListener('play', () => { syncProgressUI(); renderMiniPlayer(); renderFullPlayer(false); });
+            audio.addEventListener('playing', () => { syncProgressUI(); });
+            audio.addEventListener('pause', () => { syncProgressUI(); renderMiniPlayer(); renderFullPlayer(false); });
+            audio.addEventListener('ended', () => { syncProgressUI(); });
+            audio.addEventListener('loadedmetadata', () => { syncProgressUI(); renderMiniPlayer(); renderFullPlayer(false); });
+            setInterval(() => {
+                if (state.active && audio && !audio.paused) syncProgressUI();
+            }, 350);
         }
+        window.addEventListener('axio:queuechange', () => {
+            if (state.active && $('m-qs')?.classList.contains('on')) renderQueueSheet();
+        });
     }
 
     async function activateMobileV2() {
@@ -1124,6 +1200,9 @@
 
     // Refresh mobile player/library whenever app_v3 updates song or playlists
     window.addEventListener('axio:songchange', () => {
+        if (window.__axioActiveTrack && window.__axioActiveTrack.title) {
+            state.currentTrack = window.__axioActiveTrack;
+        }
         if (state.active) {
             renderMiniPlayer();
             renderFullPlayer(true);
