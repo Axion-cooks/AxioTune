@@ -6507,7 +6507,7 @@ function onPlayerStateChange(event) {
             function navigateToAction(action) {
                 if (action === 'search') {
                     if (typeof showHome === 'function') showHome();
-                    const pcIn = document.getElementById('pc-search-input');
+                    const pcIn = document.getElementById('pch-search-input') || document.getElementById('song-search');
                     if (pcIn) {
                         pcIn.focus();
                         pcIn.select?.();
@@ -8198,272 +8198,218 @@ function onPlayerStateChange(event) {
             renderSearchResults();
         }
 
+        function cleanSearchTitle(raw) {
+            return String(raw || '')
+                .replace(/\s*[\(\[]\s*(?:official\s*(?:music\s*)?(?:video|audio|lyric(?:s)?(?:\s*video)?|visualizer)|lyrics?|audio|hd|4k|full\s*song)\s*[\)\]]/gi, '')
+                .replace(/\s*\|\s*(?:official|full\s*song|lyrics).*$/i, '')
+                .replace(/\s{2,}/g, ' ')
+                .trim() || String(raw || '');
+        }
+
+        function buildSearchSongRow(item) {
+            const row = document.createElement('div');
+            row.className = 'sr-song-row';
+            const coverSrc = getCoverUrl(`${item.title} ${item.artist}`, item.cover, item.videoId);
+            const cropCls = /ytimg\.com|youtube\.com/i.test(coverSrc) ? 'sr-yt-crop' : '';
+            row.innerHTML = `
+                <div class="sr-song-cover-wrap">
+                    <img class="${cropCls}" src="${coverSrc}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='default_cover.jpg'">
+                    <div class="sr-row-play-mask" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                    </div>
+                </div>
+                <div class="sr-song-info">
+                    <div class="sr-song-title"></div>
+                    <div class="sr-song-artist"></div>
+                </div>
+                <button type="button" class="song-options-btn" aria-label="More options">
+                    <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+                </button>
+            `;
+            row.querySelector('.sr-song-title').textContent = cleanSearchTitle(item.title);
+            row.querySelector('.sr-song-artist').textContent = item.artist || '';
+            row.querySelector('.song-options-btn')?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openSongContextMenu(e, item.query || `${item.title} ${item.artist}`, item);
+            });
+            row.addEventListener('click', () => {
+                if (item.videoId) {
+                    window.playSong(item.videoId, item, row);
+                } else {
+                    songSearchInput.value = item.query || `${item.title} ${item.artist}`;
+                    searchBtn.click();
+                }
+            });
+            return row;
+        }
+
+        function appendSearchSectionHeader(parent, title, tabCat) {
+            const hdr = document.createElement('div');
+            hdr.className = 'section-header';
+            const h = document.createElement('h2');
+            h.className = 'sr-section-title';
+            h.textContent = title;
+            hdr.appendChild(h);
+            if (tabCat) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'see-all-btn';
+                btn.textContent = 'See All';
+                btn.addEventListener('click', () => {
+                    document.querySelector(`.sr-tab[data-cat="${tabCat}"]`)?.click();
+                });
+                hdr.appendChild(btn);
+            }
+            parent.appendChild(hdr);
+        }
+
         function renderSearchResults() {
             const contentEl = document.getElementById('search-results-content');
             contentEl.innerHTML = '';
             const cat = srActiveCategory;
 
-            const songs   = (cat === 'all' || cat === 'song')   ? srAllResults.songs   : [];
-            const videos  = (cat === 'all' || cat === 'video')  ? srAllResults.videos  : [];
-            const albums  = (cat === 'all' || cat === 'album')  ? srAllResults.albums  : [];
-            const artists = (cat === 'all' || cat === 'artist') ? srAllResults.artists : [];
+            const songs   = (cat === 'all' || cat === 'song')   ? (srAllResults.songs || [])   : [];
+            const videos  = (cat === 'all' || cat === 'video')  ? (srAllResults.videos || [])  : [];
+            const albums  = (cat === 'all' || cat === 'album')  ? (srAllResults.albums || [])  : [];
+            const artists = (cat === 'all' || cat === 'artist') ? (srAllResults.artists || []) : [];
 
             const total = songs.length + videos.length + albums.length + artists.length;
             if (total === 0) {
-                contentEl.innerHTML = `<div class="sr-empty"><span>🔍 </span>No results found.<br>Try a different search term.</div>`;
+                contentEl.innerHTML = `<div class="sr-empty">No results found. Try a different search term.</div>`;
                 return;
             }
 
-            let delay = 0;
+            const rootFrag = document.createDocumentFragment();
 
-            // ── SONGS & TOP RESULT ──
+            // ── TOP RESULT & SONGS (Dense 2-Column Apple Music Layout) ──
             if (songs.length > 0) {
                 if (cat === 'all') {
-                    // Top Result + Stacked layout
-                    const headerHtml = `<div class="section-header">
-                        <div class="sr-section-title" style="margin:0;">🎵 Top Results & Songs</div>
-                        <button class="see-all-btn" onclick="document.querySelector('.sr-tab[data-cat=\\'song\\']').click()">See All</button>
-                    </div>`;
-                    contentEl.insertAdjacentHTML('beforeend', headerHtml);
-
+                    appendSearchSectionHeader(rootFrag, 'Top Results', 'song');
                     const topRow = document.createElement('div');
                     topRow.className = 'sr-top-row';
-                    
-                    // Top Result Card (first item, let's use the first song)
+
                     const topSong = songs[0];
+                    const topCover = getCoverUrl(`${topSong.title} ${topSong.artist}`, topSong.cover, topSong.videoId);
+                    const topCrop = /ytimg\.com|youtube\.com/i.test(topCover) ? 'sr-yt-crop' : '';
                     const topCard = document.createElement('div');
-                    topCard.className = 'sr-top-card anim-slide-up';
+                    topCard.className = 'sr-top-card';
                     topCard.innerHTML = `
-                        <img src="${getCoverUrl(topSong.title + " " + topSong.artist, topSong.cover, topSong.videoId)}" alt="${topSong.title.replace(/"/g, '&quot;')}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='default_cover.jpg'">
-                        <div class="sr-top-title">${topSong.title}</div>
-                        <div class="sr-top-type">Song • ${topSong.artist}</div>
-                        <button class="sr-top-play" onclick="event.stopPropagation(); playSong('${topSong.videoId}', '${JSON.stringify(topSong).replace(/"/g, '&quot;')}', this)">
+                        <div class="sr-top-art-wrap">
+                            <img class="${topCrop}" src="${topCover}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='default_cover.jpg'">
+                        </div>
+                        <div class="sr-top-title"></div>
+                        <div class="sr-top-type"><span class="sr-top-pill">Song</span><span class="sr-top-artist-txt"></span></div>
+                        <button type="button" class="sr-top-play" aria-label="Play top result">
                             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                         </button>
                     `;
+                    topCard.querySelector('.sr-top-title').textContent = cleanSearchTitle(topSong.title);
+                    topCard.querySelector('.sr-top-artist-txt').textContent = topSong.artist || '';
+                    topCard.querySelector('.sr-top-play')?.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        window.playSong(topSong.videoId, topSong, topCard);
+                    });
                     topCard.addEventListener('click', () => {
-                        if (topSong.videoId) {
-                            window.playSong(topSong.videoId, topSong, topCard);
-                        } else {
-                            songSearchInput.value = topSong.query; searchBtn.click();
-                        }
+                        if (topSong.videoId) window.playSong(topSong.videoId, topSong, topCard);
+                        else { songSearchInput.value = topSong.query; searchBtn.click(); }
                     });
-                    
-                    // Stacked list (next 4 songs)
-                    const stackedList = document.createElement('div');
-                    stackedList.className = 'sr-stacked-list';
-                    songs.slice(1, 5).forEach((s, i) => {
-                        const row = document.createElement('div');
-                        row.className = 'sr-stacked-row anim-slide-up';
-                        row.style.animationDelay = `${delay}s`; delay += 0.055;
-                        row.innerHTML = `
-                            <img src="${getCoverUrl(s.title + " " + s.artist, s.cover, s.videoId)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='default_cover.jpg'">
-                            <div class="sr-stacked-info">
-                                <div class="sr-song-title">${s.title}</div>
-                                <div class="sr-song-artist">${s.artist}</div>
-                            </div>
-                            <button class="song-options-btn" onclick="event.stopPropagation(); openSongContextMenu(event, '${s.query.replace(/'/g, "\\'").replace(/"/g, '&quot;')}')">
-                                <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
-                            </button>
-                        `;
-                        row.addEventListener('click', () => {
-                            if (s.videoId) {
-                                window.playSong(s.videoId, s, row);
-                            } else {
-                                songSearchInput.value = s.query; searchBtn.click();
-                            }
-                        });
-                        stackedList.appendChild(row);
-                    });
-                    
-                    topRow.appendChild(topCard);
-                    topRow.appendChild(stackedList);
-                    contentEl.appendChild(topRow);
 
+                    const stackedGrid = document.createElement('div');
+                    stackedGrid.className = 'sr-stacked-grid';
+                    songs.slice(1, 9).forEach((s) => stackedGrid.appendChild(buildSearchSongRow(s)));
+
+                    topRow.appendChild(topCard);
+                    topRow.appendChild(stackedGrid);
+                    rootFrag.appendChild(topRow);
                 } else {
-                    // Full songs list (for See All view)
                     const list = document.createElement('div');
                     list.className = 'sr-song-list full-list';
-                    songs.forEach((s, i) => {
-                        const row = document.createElement('div');
-                        row.className = 'sr-song-row anim-slide-up';
-                        row.style.animationDelay = `${delay}s`; delay += 0.055;
-                        row.innerHTML = `
-                            <img class="sr-song-cover" src="${getCoverUrl(s.title + " " + s.artist, s.cover, s.videoId)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='default_cover.jpg'">
-                            <div class="sr-song-info">
-                                <div class="sr-song-title">${s.title}</div>
-                                <div class="sr-song-artist">${s.artist}</div>
-                            </div>
-                            <div class="sr-song-type-badge">Song</div>
-                            <button class="sr-play-icon" title="Play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
-                            <button class="song-options-btn" onclick="event.stopPropagation(); openSongContextMenu(event, '${s.query.replace(/'/g, "\\'").replace(/"/g, '&quot;')}')">
-                                <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
-                            </button>`;
-                        row.addEventListener('click', () => {
-                            if (s.videoId) {
-                                window.playSong(s.videoId, s, row);
-                            } else {
-                                songSearchInput.value = s.query; searchBtn.click();
-                            }
-                        });
-                        list.appendChild(row);
-                    });
-                    contentEl.appendChild(list);
+                    songs.forEach((s) => list.appendChild(buildSearchSongRow(s)));
+                    rootFrag.appendChild(list);
                 }
             }
 
-            // ── VIDEOS & TOP RESULT ──
+            // ── VIDEOS ──
             if (videos.length > 0) {
                 if (cat === 'all') {
-                    // Top Result + Stacked layout
-                    const headerHtml = `<div class="section-header">
-                        <div class="sr-section-title" style="margin:0;">🎬 Top Video & More</div>
-                        <button class="see-all-btn" onclick="document.querySelector('.sr-tab[data-cat=\\'video\\']').click()">See All</button>
-                    </div>`;
-                    contentEl.insertAdjacentHTML('beforeend', headerHtml);
-
-                    const topRow = document.createElement('div');
-                    topRow.className = 'sr-top-row';
-                    
-                    // Top Result Card
-                    const topVideo = videos[0];
-                    const topCard = document.createElement('div');
-                    topCard.className = 'sr-top-card anim-slide-up';
-                    topCard.innerHTML = `
-                        <img src="${getCoverUrl(topVideo.title + " " + topVideo.artist, topVideo.cover, topVideo.videoId)}" alt="${topVideo.title.replace(/"/g, '&quot;')}" style="border-radius: 8px; width: 140px; height: 78px; object-fit: cover; box-shadow: 0 8px 24px rgba(0,0,0,0.4);">
-                        <div class="sr-top-title">${topVideo.title}</div>
-                        <div class="sr-top-type" style="color: rgba(255,255,255,0.5); font-weight: 600; display: flex; align-items: center; gap: 8px;">
-                            <span style="background: rgba(255,255,255,0.15); color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">Video</span>
-                            ${topVideo.artist}
-                        </div>
-                        <button class="sr-top-play" onclick="event.stopPropagation(); playSong('${topVideo.videoId}', '${JSON.stringify(topVideo).replace(/"/g, '&quot;')}', this)">
-                            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                        </button>
-                    `;
-                    topCard.addEventListener('click', () => {
-                        if (topVideo.videoId) {
-                            window.playSong(topVideo.videoId, topVideo, topCard);
-                        } else {
-                            songSearchInput.value = topVideo.query; searchBtn.click();
-                        }
-                    });
-                    
-                    // Stacked list (next 4 videos)
-                    const stackedList = document.createElement('div');
-                    stackedList.className = 'sr-stacked-list';
-                    videos.slice(1, 5).forEach((v, i) => {
-                        const row = document.createElement('div');
-                        row.className = 'sr-stacked-row anim-slide-up';
-                        row.style.animationDelay = `${delay}s`; delay += 0.055;
-                        row.innerHTML = `
-                            <img src="${getCoverUrl(v.title + " " + v.artist, v.cover, v.videoId)}" style="width: 80px; height: 45px; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
-                            <div class="sr-stacked-info">
-                                <div class="sr-song-title">${v.title}</div>
-                                <div class="sr-song-artist">${v.artist}</div>
+                    appendSearchSectionHeader(rootFrag, 'Music Videos', 'video');
+                    const vGrid = document.createElement('div');
+                    vGrid.className = 'sr-video-grid';
+                    videos.slice(0, 4).forEach((v) => {
+                        const card = document.createElement('div');
+                        card.className = 'sr-video-card';
+                        const vThumb = getCoverUrl(`${v.title} ${v.artist}`, v.cover, v.videoId);
+                        card.innerHTML = `
+                            <div class="sr-video-thumb">
+                                <img src="${vThumb}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='default_cover.jpg'">
                             </div>
-                            <button class="song-options-btn" onclick="event.stopPropagation(); openSongContextMenu(event, '${v.query.replace(/'/g, "\\'").replace(/"/g, '&quot;')}')">
-                                <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
-                            </button>
+                            <div class="sr-card-name"></div>
+                            <div class="sr-card-sub"></div>
                         `;
-                        row.addEventListener('click', () => {
-                            if (v.videoId) {
-                                window.playSong(v.videoId, v, row);
-                            } else {
-                                songSearchInput.value = v.query; searchBtn.click();
-                            }
+                        card.querySelector('.sr-card-name').textContent = cleanSearchTitle(v.title);
+                        card.querySelector('.sr-card-sub').textContent = v.artist || '';
+                        card.addEventListener('click', () => {
+                            if (v.videoId) window.playSong(v.videoId, v, card);
+                            else { songSearchInput.value = v.query; searchBtn.click(); }
                         });
-                        stackedList.appendChild(row);
+                        vGrid.appendChild(card);
                     });
-                    
-                    topRow.appendChild(topCard);
-                    topRow.appendChild(stackedList);
-                    contentEl.appendChild(topRow);
-
+                    rootFrag.appendChild(vGrid);
                 } else {
                     const list = document.createElement('div');
                     list.className = 'sr-song-list full-list';
-                    videos.forEach((v, i) => {
-                        const row = document.createElement('div');
-                        row.className = 'sr-song-row anim-slide-up';
-                        row.style.animationDelay = `${delay}s`; delay += 0.055;
-                        row.innerHTML = `
-                            <img class="sr-song-cover" src="${getCoverUrl(v.title + " " + v.artist, v.cover, v.videoId)}" style="border-radius:8px;">
-                            <div class="sr-song-info">
-                                <div class="sr-song-title">${v.title}</div>
-                                <div class="sr-song-artist">${v.artist}</div>
-                            </div>
-                            <div class="sr-song-type-badge">Video</div>
-                            <button class="sr-play-icon" title="Play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
-                            <button class="song-options-btn" onclick="event.stopPropagation(); openSongContextMenu(event, '${v.query.replace(/'/g, "\\'").replace(/"/g, '&quot;')}')">
-                                <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
-                            </button>`;
-                        row.addEventListener('click', () => {
-                            if (v.videoId) {
-                                window.playSong(v.videoId, v, row);
-                            } else {
-                                songSearchInput.value = v.query; searchBtn.click();
-                            }
-                        });
-                        list.appendChild(row);
-                    });
-                    contentEl.appendChild(list);
+                    videos.forEach((v) => list.appendChild(buildSearchSongRow(v)));
+                    rootFrag.appendChild(list);
                 }
             }
 
             // ── ALBUMS ──
             if (albums.length > 0) {
-                if (cat === 'all') {
-                    const headerHtml = `<div class="section-header">
-                        <div class="sr-section-title" style="margin:0;">💿 Albums</div>
-                        <button class="see-all-btn" onclick="document.querySelector('.sr-tab[data-cat=\\'album\\']').click()">See All</button>
-                    </div>`;
-                    contentEl.insertAdjacentHTML('beforeend', headerHtml);
-                }
+                if (cat === 'all') appendSearchSectionHeader(rootFrag, 'Albums', 'album');
                 const grid = document.createElement('div');
                 grid.className = 'sr-card-grid';
-                albums.forEach((a, i) => {
+                (cat === 'all' ? albums.slice(0, 6) : albums).forEach((a) => {
                     const card = document.createElement('div');
                     card.className = 'sr-card album';
-                    card.style.animationDelay = `${delay}s`; delay += 0.06;
                     card.innerHTML = `
-                        <img class="sr-card-cover" src="${getCoverUrl(a.title + " " + a.artist, a.cover)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='default_cover.jpg'">
-                        <div class="sr-card-name">${a.title}</div>
-                        <div class="sr-card-sub">${a.artist}</div>`;
+                        <img class="sr-card-cover" src="${getCoverUrl(`${a.title} ${a.artist}`, a.cover)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='default_cover.jpg'">
+                        <div class="sr-card-name"></div>
+                        <div class="sr-card-sub"></div>
+                    `;
+                    card.querySelector('.sr-card-name').textContent = cleanSearchTitle(a.title);
+                    card.querySelector('.sr-card-sub').textContent = a.artist || '';
                     card.addEventListener('click', () => {
                         if (a.browseId) showAlbumPage(a.browseId);
                         else { songSearchInput.value = `${a.title} ${a.artist}`; searchBtn.click(); }
                     });
                     grid.appendChild(card);
                 });
-                contentEl.appendChild(grid);
+                rootFrag.appendChild(grid);
             }
 
             // ── ARTISTS ──
             if (artists.length > 0) {
-                if (cat === 'all') {
-                    const headerHtml = `<div class="section-header">
-                        <div class="sr-section-title" style="margin:0;">👤 Artists</div>
-                        <button class="see-all-btn" onclick="document.querySelector('.sr-tab[data-cat=\\'artist\\']').click()">See All</button>
-                    </div>`;
-                    contentEl.insertAdjacentHTML('beforeend', headerHtml);
-                }
+                if (cat === 'all') appendSearchSectionHeader(rootFrag, 'Artists', 'artist');
                 const grid = document.createElement('div');
                 grid.className = 'sr-card-grid';
-                artists.forEach((ar, i) => {
+                (cat === 'all' ? artists.slice(0, 6) : artists).forEach((ar) => {
                     const card = document.createElement('div');
                     card.className = 'sr-card artist';
-                    card.style.animationDelay = `${delay}s`; delay += 0.06;
                     card.innerHTML = `
-                        <img class="sr-card-cover" src="${getCoverUrl(ar.title, ar.cover)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='default_cover.jpg'">
-                        <div class="sr-card-name">${ar.title}</div>`;
+                        <img class="sr-card-cover" src="${getCoverUrl(ar.title, ar.cover)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='default_cover.jpg'">
+                        <div class="sr-card-name"></div>
+                    `;
+                    card.querySelector('.sr-card-name').textContent = ar.title || '';
                     card.addEventListener('click', () => {
                         if (ar.browseId) showArtistPage(ar.browseId);
                         else { songSearchInput.value = ar.title; searchBtn.click(); }
                     });
                     grid.appendChild(card);
                 });
-                contentEl.appendChild(grid);
+                rootFrag.appendChild(grid);
             }
+
+            contentEl.appendChild(rootFrag);
         }
 
         // Category tab clicks
