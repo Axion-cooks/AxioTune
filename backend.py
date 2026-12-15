@@ -3087,15 +3087,47 @@ async def get_lyrics(
                         l["words"] = []
 
     # Pick active source strictly following user rules:
-    # 1. Strictly look for true word-by-word (type == "word_synced")
-    # 2. If no word-by-word, strictly fallback to line-synced (type == "line_synced")
+    # 1. Strictly look for valid word-by-word (type == "word_synced") — reject if mismatched against LRCLIB/reference or duration
+    # 2. If no valid word-by-word, prefer LRCLIB line-synced FIRST, then other line-synced sources
     # 3. If no line-synced, fallback to plain text (type == "plain_text")
+    def _lyrics_token_set(src):
+        lines_list = src.get("lines") or []
+        raw = " ".join(str(l.get("text", "")) for l in lines_list[:16] if isinstance(l, dict))
+        if not raw:
+            raw = str(src.get("lyrics") or "")[:600]
+        return {w for w in re.findall(r"[a-z0-9']+", raw.lower()) if len(w) >= 2}
+
+    def _is_word_source_valid(ws, ref_src, track_dur):
+        w_lines = ws.get("lines") or []
+        if not w_lines:
+            return False
+        if track_dur and track_dur > 60:
+            last_end = max(float(l.get("end") or l.get("start") or 0) for l in w_lines if isinstance(l, dict))
+            if last_end > track_dur + 30 or (last_end > 0 and last_end < track_dur * 0.30):
+                return False
+        if ref_src:
+            ref_tokens = _lyrics_token_set(ref_src)
+            ws_tokens = _lyrics_token_set(ws)
+            if len(ref_tokens) >= 6 and len(ws_tokens) >= 6:
+                overlap = len(ref_tokens & ws_tokens) / max(1, min(len(ref_tokens), len(ws_tokens)))
+                if overlap < 0.22:
+                    return False
+        return True
+
     if sources:
+        lrclib_line_src = next(
+            (s for s in sources if s.get("type") == "line_synced" and (s.get("id") == "lrclib" or str(s.get("provider", "")).upper() == "LRCLIB")),
+            None,
+        )
+        ref_line_src = lrclib_line_src or next((s for s in sources if s.get("type") == "line_synced"), None)
+
         if prioritize_syllable:
             for s in sources:
-                if s.get("type") == "word_synced":
+                if s.get("type") == "word_synced" and _is_word_source_valid(s, ref_line_src, duration):
                     active_source = s
                     break
+            if not active_source and lrclib_line_src:
+                active_source = lrclib_line_src
             if not active_source:
                 for s in sources:
                     if s.get("type") == "line_synced":
@@ -3109,7 +3141,7 @@ async def get_lyrics(
             if not active_source:
                 active_source = sources[0]
         else:
-            active_source = sources[0]
+            active_source = lrclib_line_src or sources[0]
 
     if active_source:
         active_credits = {
