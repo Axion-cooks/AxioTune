@@ -7753,15 +7753,22 @@ function onPlayerStateChange(event) {
                 }
             });
 
-            const artists = Object.values(artistMap).sort((a, b) => b.count - a.count);
+            const artists = Object.values(artistMap).sort((a, b) => b.count - a.count).slice(0, 18);
+            let avatarCache = {};
+            try { avatarCache = JSON.parse(localStorage.getItem('axio_artist_avatars_v1') || '{}'); } catch (e) {}
+
             section.style.display = 'block';
             container.innerHTML = '';
 
             const frag = document.createDocumentFragment();
-            artists.slice(0, 18).forEach((artist) => {
-                const coverUrl = artist.cover ? (artist.cover.startsWith('http') ? artist.cover : resolveYtThumb(artist.cover, 'card')) : 'default_cover.jpg';
+            const needAvatar = [];
+            artists.forEach((artist) => {
+                const cachedUrl = avatarCache[artist.name];
+                const rawCover = cachedUrl || artist.cover || '';
+                const coverUrl = rawCover ? (rawCover.startsWith('http') ? rawCover : resolveYtThumb(rawCover, 'card')) : 'default_cover.jpg';
                 const card = document.createElement('div');
                 card.className = 'artist-circle-card';
+                card.dataset.artistName = artist.name || '';
                 card.innerHTML = `
                     <div class="artist-avatar-wrap">
                         <img src="${escapeHtml(coverUrl)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='default_cover.jpg';">
@@ -7773,8 +7780,38 @@ function onPlayerStateChange(event) {
                 nameEl.title = artist.name || '';
                 card.onclick = () => showArtistPage(artist.browseId || artist.name);
                 frag.appendChild(card);
+
+                const isCuratedPortrait = curatedArtists.some(ca => ca.name === artist.name && ca.cover === rawCover);
+                if (!cachedUrl && !isCuratedPortrait && artist.name) {
+                    needAvatar.push(artist.name);
+                }
             });
             container.appendChild(frag);
+
+            if (needAvatar.length > 0) {
+                fetch('/api/artist/avatars', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ names: needAvatar })
+                }).then(r => r.ok ? r.json() : null).then(data => {
+                    const avatars = (data && data.avatars) || {};
+                    let updated = false;
+                    Object.entries(avatars).forEach(([name, url]) => {
+                        if (!url) return;
+                        avatarCache[name] = url;
+                        updated = true;
+                        container.querySelectorAll('.artist-circle-card').forEach(card => {
+                            if (card.dataset.artistName === name) {
+                                const img = card.querySelector('img');
+                                if (img) img.src = url;
+                            }
+                        });
+                    });
+                    if (updated) {
+                        try { localStorage.setItem('axio_artist_avatars_v1', JSON.stringify(avatarCache)); } catch (e) {}
+                    }
+                }).catch(() => {});
+            }
         }
 
         populateHomeTopArtists();

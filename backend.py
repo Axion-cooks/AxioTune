@@ -4127,6 +4127,57 @@ async def _resolve_imported_tracks_fast(raw_tracks: List[Dict[str, str]]) -> Lis
     return resolved
 
 
+class ArtistAvatarsRequest(BaseModel):
+    names: List[str]
+
+
+_ARTIST_AVATAR_CACHE: Dict[str, str] = {}
+
+
+@app.post("/api/artist/avatars")
+async def get_artist_avatars(req: ArtistAvatarsRequest):
+    if not ytmusic:
+        return {"status": "success", "avatars": {}}
+    unique_names = []
+    seen = set()
+    for raw in (req.names or [])[:24]:
+        clean = (raw or "").strip()
+        if clean and clean.lower() not in seen:
+            seen.add(clean.lower())
+            unique_names.append(clean)
+
+    avatars: Dict[str, str] = {}
+    to_fetch: List[str] = []
+    for name in unique_names:
+        cached = _ARTIST_AVATAR_CACHE.get(name.lower())
+        if cached:
+            avatars[name] = cached
+        else:
+            to_fetch.append(name)
+
+    if to_fetch:
+        sem = asyncio.Semaphore(8)
+
+        async def _fetch_one(artist_name: str):
+            async with sem:
+                try:
+                    hits = await asyncio.to_thread(ytmusic.search, artist_name, "artists", None, 1)
+                except Exception:
+                    hits = []
+            if hits:
+                thumbs = hits[0].get("thumbnails") or []
+                if thumbs:
+                    url = thumbs[-1].get("url", "")
+                    if url:
+                        url = re.sub(r"=w\d+-h\d+[^=]*$", "=w544-h544-p-l90-rj", url)
+                        _ARTIST_AVATAR_CACHE[artist_name.lower()] = url
+                        avatars[artist_name] = url
+
+        await asyncio.gather(*(_fetch_one(n) for n in to_fetch), return_exceptions=True)
+
+    return {"status": "success", "avatars": avatars}
+
+
 @app.post("/api/library/playlists/import")
 async def import_playlist_from_url(req: PlaylistImportRequest):
     url = (req.url or "").strip()
