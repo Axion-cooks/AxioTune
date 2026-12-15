@@ -677,7 +677,9 @@
     }
     #m-ly-viewport #lyrics-container::-webkit-scrollbar { display: none; }
     #m-ly-viewport .lyric-sub-trans,
-    #m-ly-viewport .lyric-translation {
+    #m-ly-viewport .lyric-translation,
+    #m-ly-viewport .lyric-sub-roman,
+    #m-ly-viewport .lyric-romanization {
         display: none !important;
     }
     #m-ly-viewport .lyric-line {

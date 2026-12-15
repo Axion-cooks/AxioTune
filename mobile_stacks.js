@@ -632,7 +632,6 @@
                         <span id="m-of">${(state.offset > 0 ? '+' : '') + state.offset.toFixed(1)}s</span>
                         ${ib('plus', 'Later', 16, 'data-a="of+" style="width:28px;height:28px"')}
                     </span>
-                    <button type="button" data-a="an" id="m-an">${state.animNames[state.animIdx]}</button>
                 </div>
                 <div class="m-ly-credits" id="m-ly-credits">AxioTune Sync</div>
             </div>
