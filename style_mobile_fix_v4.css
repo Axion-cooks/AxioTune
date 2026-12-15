@@ -4561,6 +4561,7 @@ body.offline-mode .offline-hide {
         .lib-hero-card {
             display: flex;
             align-items: center;
+            gap: 16px;
             padding: 16px 20px;
             border-radius: 18px;
             background: rgba(255, 255, 255, 0.035);
@@ -4571,6 +4572,10 @@ body.offline-mode .offline-hide {
             position: relative;
             overflow: hidden;
             transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .lib-hero-details {
+            flex: 1;
+            min-width: 0;
         }
         .lib-hero-card:hover {
             transform: translateY(-2px);
