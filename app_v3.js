@@ -9177,6 +9177,8 @@ function onPlayerStateChange(event) {
                 const sThumb = song.cover || song.thumbnail || (videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : '');
                 songSearchInput.value = `${sTitle} ${sArtist}`.trim();
                 window._forceQueueSong = { id: videoId, videoId, title: sTitle, artist: sArtist, thumbnail: sThumb };
+                window.__axioActiveTrack = { id: videoId, videoId, title: sTitle, artist: sArtist, cover: sThumb };
+                window.dispatchEvent(new CustomEvent('axio:songchange', { detail: window.__axioActiveTrack }));
                 searchBtn.click();
             } catch(e) { console.error('playSong error:', e); }
         };

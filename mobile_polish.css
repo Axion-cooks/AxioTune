@@ -463,6 +463,9 @@
     .m-sh.on {
         transform: none;
     }
+    #m-pl.drag {
+        transition: none !important;
+    }
     #m-set {
         transform: translateX(102%);
         background: #000000;
@@ -553,6 +556,64 @@
         align-items: center;
         justify-content: space-between;
     }
+    .m-controls button,
+    .m-pl-bottom button,
+    .m-pl-like {
+        transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), color 200ms ease, background 200ms ease, opacity 150ms ease !important;
+        position: relative;
+    }
+    .m-controls button:active,
+    .m-pl-bottom button:active,
+    .m-pl-like:active {
+        transform: scale(0.84) !important;
+    }
+    .m-controls button.is-active,
+    .m-pl-bottom button.is-active {
+        color: #fa243c !important;
+    }
+    .m-controls button.is-active::after {
+        content: "";
+        position: absolute;
+        bottom: 2px;
+        left: 50%;
+        width: 4px;
+        height: 4px;
+        margin-left: -2px;
+        border-radius: 50%;
+        background: #fa243c;
+    }
+    .m-pl-like.liked {
+        animation: mHeartPop 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .anim-pop {
+        animation: mBtnPop 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .anim-nudge-r {
+        animation: mNudgeR 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .anim-nudge-l {
+        animation: mNudgeL 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes mHeartPop {
+        0% { transform: scale(0.75); }
+        55% { transform: scale(1.24); }
+        100% { transform: scale(1); }
+    }
+    @keyframes mBtnPop {
+        0% { transform: scale(0.82); }
+        60% { transform: scale(1.14); }
+        100% { transform: scale(1); }
+    }
+    @keyframes mNudgeR {
+        0% { transform: translateX(0); }
+        45% { transform: translateX(5px) scale(0.92); }
+        100% { transform: translateX(0); }
+    }
+    @keyframes mNudgeL {
+        0% { transform: translateX(0); }
+        45% { transform: translateX(-5px) scale(0.92); }
+        100% { transform: translateX(0); }
+    }
     .m-pl-bottom {
         margin-top: auto;
         padding: 12px 20px 0;
@@ -593,6 +654,9 @@
         padding: 0 18px;
     }
     #m-ly-viewport #lyrics-container {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
         width: 100% !important;
         height: 100% !important;
         max-height: 100% !important;

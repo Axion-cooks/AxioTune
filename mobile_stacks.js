@@ -45,7 +45,9 @@
     }
 
     function ib(n, l, s, attrs) {
-        return `<button class="m-ib" aria-label="${esc(l)}" ${attrs || ''}>${ic(n, s)}</button>`;
+        const hasClass = attrs && attrs.includes('class=');
+        const cls = hasClass ? '' : 'class="m-ib" ';
+        return `<button ${cls}aria-label="${esc(l)}" ${attrs || ''}>${ic(n, s)}</button>`;
     }
 
     function esc(str) {
@@ -107,6 +109,9 @@
         menuTrack: null,
         searchTimer: null,
         lyricsOpen: false,
+        currentTrack: null,
+        shuffle: false,
+        repeatMode: 0,
         animNames: ['Cinema', 'Cascade', 'Spring', 'Slide'],
         animIdx: 0,
         offset: 0
@@ -176,8 +181,39 @@
     }
 
     function getCurrentTrack() {
-        if (window.currentSongMeta && window.currentSongMeta.title) return window.currentSongMeta;
+        if (state.currentTrack && state.currentTrack.title) return state.currentTrack;
+        if (window.__axioActiveTrack && window.__axioActiveTrack.title) return window.__axioActiveTrack;
+        const domTitle = document.getElementById('song-title')?.textContent?.trim();
+        const domArtist = document.getElementById('song-artist')?.textContent?.trim();
+        const domCover = document.getElementById('album-cover')?.getAttribute('src');
+        if (domTitle && domTitle !== 'Song Title' && domTitle !== 'Select a song') {
+            return { title: domTitle, artist: domArtist || 'Unknown Artist', cover: domCover || 'default_cover.jpg', videoId: window._forceQueueSong?.videoId || '' };
+        }
         return state.sections.quickPicks[0] || FALLBACK_TRACKS[0];
+    }
+
+    function pushNavState(layer) {
+        try {
+            history.pushState({ axioMobileLayer: layer, ts: Date.now() }, '');
+        } catch (e) {}
+    }
+
+    function closeTopLayerFromPop() {
+        if ($('m-mn')?.classList.contains('on')) { closeModals(); return true; }
+        if ($('m-qs')?.classList.contains('on')) { $('m-qs').classList.remove('on'); $('m-sc').classList.remove('on'); return true; }
+        if (state.lyricsOpen && $('m-ly')?.classList.contains('on')) {
+            state.lyricsOpen = false;
+            $('m-ly').classList.remove('on');
+            return true;
+        }
+        if ($('m-pl')?.classList.contains('on')) {
+            $('m-pl').classList.remove('on');
+            $('m-mp').classList.remove('hide');
+            return true;
+        }
+        if ($('m-set')?.classList.contains('on')) { $('m-set').classList.remove('on'); return true; }
+        if ($('m-sp')?.classList.contains('on')) { closeSeeAll(); return true; }
+        return false;
     }
 
     function isTrackLiked(track) {
@@ -197,6 +233,8 @@
             cover: track.cover,
             query: `${track.title} ${track.artist}`.trim()
         };
+        state.currentTrack = payload;
+        window.__axioActiveTrack = payload;
         if (typeof window.playSong === 'function') {
             window.playSong(vid || payload.query, payload);
         }
@@ -507,14 +545,14 @@
                 </div>
             </div>
             <div class="m-controls">
-                ${ib('shuf', 'Shuffle', 24, 'data-a="sh"')}
+                ${ib('shuf', 'Shuffle', 24, `data-a="sh" class="m-ib${state.shuffle ? ' is-active' : ''}"`)}
                 ${ib('prev', 'Previous', 38, 'data-a="pv"')}
                 <button class="m-ib" aria-label="${playing ? 'Pause' : 'Play'}" data-a="pp" style="width:72px;height:72px;">${ic(playing ? 'pause' : 'play', 42)}</button>
                 ${ib('next', 'Next', 38, 'data-a="nx"')}
-                ${ib('rep', 'Repeat', 24, 'data-a="rp"')}
+                ${ib('rep', 'Repeat', 24, `data-a="rp" class="m-ib${state.repeatMode > 0 ? ' is-active' : ''}"`)}
             </div>
             <div class="m-pl-bottom">
-                ${ib('quote', 'Lyrics', 26, 'data-a="ly"')}
+                ${ib('quote', 'Lyrics', 26, `data-a="ly" class="m-ib${state.lyricsOpen ? ' is-active' : ''}"`)}
                 <span style="width:44px;"></span>
                 ${ib('list', 'Queue', 26, 'data-a="qu"')}
             </div>
@@ -551,10 +589,14 @@
         if (vp && lc && lc.parentElement !== vp) {
             vp.appendChild(lc);
         }
+        if (typeof window.renderLyrics === 'function') {
+            try { window.renderLyrics(); } catch (e) {}
+        }
         const srcEl = document.getElementById('lyrics-source-badge') || document.getElementById('active-lyrics-source-label');
-        if (srcEl && $('m-ly-src')) $('m-ly-src').textContent = (srcEl.textContent || 'Synced').trim().slice(0, 18);
+        const srcText = (srcEl && srcEl.textContent ? srcEl.textContent : 'BetterLyrics').trim();
+        if ($('m-ly-src')) $('m-ly-src').textContent = srcText.slice(0, 18);
         const credEl = document.querySelector('.lyrics-credits-footer');
-        if (credEl && $('m-ly-credits')) $('m-ly-credits').textContent = (credEl.textContent || 'AxioTune Sync').trim();
+        if (credEl && $('m-ly-credits')) $('m-ly-credits').textContent = (credEl.textContent || 'BetterLyrics • Word-Synced').trim();
     }
 
     function restorePcLyricsToDesktop() {
@@ -706,6 +748,7 @@
         clearTimeout(openSeeAll._b);
         openSeeAll._a = setTimeout(() => sp.classList.add('go'), 80);
         openSeeAll._b = setTimeout(() => sp.classList.add('rdy'), 1400);
+        pushNavState('sp');
     }
 
     function closeSeeAll() {
@@ -763,20 +806,29 @@
                 e.stopPropagation();
                 const audio = getAudioEl();
                 if (a === 'pp') {
+                    x.classList.remove('anim-pop'); void x.offsetWidth; x.classList.add('anim-pop');
                     const btn = document.getElementById('play-pause-btn');
                     if (btn) btn.click();
                     else if (audio) audio.paused ? audio.play() : audio.pause();
                     setTimeout(() => { renderMiniPlayer(); renderFullPlayer(false); }, 60);
                 } else if (a === 'nx') {
+                    x.classList.remove('anim-nudge-r'); void x.offsetWidth; x.classList.add('anim-nudge-r');
                     document.getElementById('next-btn')?.click();
                 } else if (a === 'pv') {
+                    x.classList.remove('anim-nudge-l'); void x.offsetWidth; x.classList.add('anim-nudge-l');
                     document.getElementById('prev-btn')?.click();
                 } else if (a === 'sh') {
+                    state.shuffle = !state.shuffle;
+                    x.classList.toggle('is-active', state.shuffle);
+                    x.classList.remove('anim-pop'); void x.offsetWidth; x.classList.add('anim-pop');
                     if (typeof window.toggleShuffle === 'function') window.toggleShuffle();
-                    toast('Shuffle toggled');
+                    toast(state.shuffle ? 'Shuffle On' : 'Shuffle Off');
                 } else if (a === 'rp') {
+                    state.repeatMode = (state.repeatMode + 1) % 3;
+                    x.classList.toggle('is-active', state.repeatMode > 0);
+                    x.classList.remove('anim-pop'); void x.offsetWidth; x.classList.add('anim-pop');
                     document.getElementById('repeat-btn')?.click();
-                    toast('Repeat cycled');
+                    toast(state.repeatMode === 0 ? 'Repeat Off' : state.repeatMode === 1 ? 'Repeat All' : 'Repeat One');
                 } else if (a === 'lk') {
                     const cur = getCurrentTrack();
                     if (typeof window.toggleLike === 'function') window.toggleLike();
@@ -788,11 +840,16 @@
                 } else if (a === 'ly') {
                     state.lyricsOpen = !state.lyricsOpen;
                     $('m-ly').classList.toggle('on', state.lyricsOpen);
-                    if (state.lyricsOpen) attachPcLyricsToMobile();
+                    x.classList.toggle('is-active', state.lyricsOpen);
+                    if (state.lyricsOpen) {
+                        attachPcLyricsToMobile();
+                        pushNavState('ly');
+                    }
                 } else if (a === 'qu') {
                     renderQueueSheet();
                     $('m-qs').classList.add('on');
                     $('m-sc').classList.add('on');
+                    pushNavState('qs');
                 } else if (a === 'qx' || a === 'qc') {
                     if (a === 'qc') {
                         if (Array.isArray(window.songQueue)) window.songQueue.length = 0;
@@ -859,7 +916,9 @@
             }
             if (T.closest('#m-pf')) {
                 renderSettings();
-                return $('m-set').classList.add('on');
+                $('m-set').classList.add('on');
+                pushNavState('set');
+                return;
             }
             if ((x = T.closest('[data-sa]'))) return openSeeAll(x.dataset.sa);
             if ((x = T.closest('[data-ltab]'))) {
@@ -891,6 +950,7 @@
             if (T.closest('#m-mp')) {
                 $('m-pl').classList.add('on');
                 $('m-mp').classList.add('hide');
+                pushNavState('pl');
                 return;
             }
             if (T.closest('#m-br')) {
@@ -906,6 +966,71 @@
         // Sticky header fade + swipe-back on #m-sp
         const sa = $('m-sa');
         const sp = $('m-sp');
+        const pl = $('m-pl');
+
+        // Drag-down vertical minimize gesture on Full Player (#m-pl)
+        if (pl) {
+            let y0 = null;
+            let dy = 0;
+            let startT = 0;
+            pl.addEventListener('pointerdown', (e) => {
+                if (!pl.classList.contains('on') || state.lyricsOpen) return;
+                if (e.target.closest('button, input, #m-br, [role="slider"]')) return;
+                y0 = e.clientY;
+                dy = 0;
+                startT = Date.now();
+                pl.classList.add('drag');
+                try { pl.setPointerCapture(e.pointerId); } catch (err) {}
+            });
+            pl.addEventListener('pointermove', (e) => {
+                if (y0 == null) return;
+                dy = Math.max(0, e.clientY - y0);
+                pl.style.transform = `translateY(${dy}px)`;
+            });
+            const endPlDrag = () => {
+                if (y0 == null) return;
+                const elapsed = Math.max(1, Date.now() - startT);
+                const velocity = dy / elapsed;
+                y0 = null;
+                pl.classList.remove('drag');
+                pl.style.transform = '';
+                if (dy > 110 || (dy > 45 && velocity > 0.45)) {
+                    pl.classList.remove('on');
+                    $('m-mp').classList.remove('hide');
+                }
+            };
+            pl.addEventListener('pointerup', endPlDrag);
+            pl.addEventListener('pointercancel', endPlDrag);
+        }
+
+        // Hardware / Browser Back button support for Mobile V2 layers
+        window.addEventListener('popstate', () => {
+            if (!state.active) return;
+            closeTopLayerFromPop();
+        });
+
+        // Observe desktop DOM #song-title / #album-cover so mobile stays synced with actual playing track
+        const domTitleEl = document.getElementById('song-title');
+        if (domTitleEl && !domTitleEl.dataset.mObs) {
+            domTitleEl.dataset.mObs = '1';
+            const obs = new MutationObserver(() => {
+                if (!state.active) return;
+                const t = domTitleEl.textContent?.trim();
+                const a = document.getElementById('song-artist')?.textContent?.trim();
+                const c = document.getElementById('album-cover')?.getAttribute('src');
+                if (t && t !== 'Song Title' && t !== 'Select a song') {
+                    state.currentTrack = {
+                        videoId: window._forceQueueSong?.videoId || state.currentTrack?.videoId || '',
+                        title: t,
+                        artist: a || 'Unknown Artist',
+                        cover: c || state.currentTrack?.cover || 'default_cover.jpg'
+                    };
+                    renderMiniPlayer();
+                    renderFullPlayer(false);
+                }
+            });
+            obs.observe(domTitleEl, { childList: true, characterData: true, subtree: true });
+        }
         if (sa) {
             sa.addEventListener('scroll', () => {
                 const p = Math.min(1, sa.scrollTop / 44);
