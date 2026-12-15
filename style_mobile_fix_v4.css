@@ -6722,32 +6722,40 @@ body:not(.player-screen-active) #global-back-btn {
 }
 
 
-/* --- Premium Typography Overrides --- */
-h1, h2, h3, h4, h5, h6, 
-.home-greeting, 
-.section-title, 
-.track-title, 
-.artist-name, 
-#track-title, 
-.hero-title, 
-#album-title, 
-.logo,
-.nav-tooltip,
+/* --- Apple Music Heading Typography (SF Pro Display stack — headings only) --- */
+h1, h2, h3, h4, h5, h6,
+.home-greeting,
+.section-title,
+.page-section h2,
+.am-sec-head h2,
+.am-artist-name,
+#playlist-screen-name,
+.ax-rn-title,
+.settings-section-title,
 .queue-header {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif !important;
+    letter-spacing: -0.028em;
+}
+
+.track-title,
+.artist-name,
+#track-title,
+.logo,
+.nav-tooltip {
     font-family: 'Outfit', sans-serif;
     letter-spacing: -0.02em;
 }
 
 /* Specific heading weights */
 .home-greeting {
-    font-weight: 900;
+    font-weight: 700;
     letter-spacing: -0.03em;
 }
 
 /* --- Web Typography: Apple HIG SF Pro Display Headings --- */
 .section-title,
 .page-section h2 {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif !important;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif !important;
     font-size: 1.45rem !important;
     font-weight: 700 !important;
     letter-spacing: -0.028em !important;
@@ -6760,7 +6768,7 @@ h1, h2, h3, h4, h5, h6,
 
 #album-title,
 .hero-title {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif !important;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif !important;
     font-size: 2rem !important;
     font-weight: 700 !important;
     letter-spacing: -0.032em !important;
@@ -9719,7 +9727,7 @@ body.player-screen-active #top-bar-wrapper { justify-content: flex-start !import
 
 /* Nav Columns */
 .footer-col-title {
-    font-family: 'Clash Display', 'Satoshi', sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
     font-size: 0.8rem;
     font-weight: 800;
     letter-spacing: 1.2px;
