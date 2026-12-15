@@ -2887,6 +2887,7 @@ async def get_lyrics(
     videoId: str = "",
     title: str = "",
     artist: str = "",
+    duration: float = 0.0,
     order: str = "lrcred,musixmatch,lyricsplus,betterlyrics,unison,paxsenix,simpmusic,kugou,lrclib",
     prioritize_syllable: bool = True,
     paxsenix_key: str = "",
@@ -3092,10 +3093,17 @@ async def get_lyrics(
     # 3. If no line-synced, fallback to plain text (type == "plain_text")
     def _lyrics_token_set(src):
         lines_list = src.get("lines") or []
-        raw = " ".join(str(l.get("text", "")) for l in lines_list[:16] if isinstance(l, dict))
-        if not raw:
-            raw = str(src.get("lyrics") or "")[:600]
-        return {w for w in re.findall(r"[a-z0-9']+", raw.lower()) if len(w) >= 2}
+        parts = []
+        for l in lines_list:
+            if not isinstance(l, dict):
+                continue
+            txt = str(l.get("text") or "").strip()
+            if not txt and isinstance(l.get("words"), list):
+                txt = " ".join(str(w.get("text") or w.get("word") or "") for w in l["words"] if isinstance(w, dict))
+            if txt:
+                parts.append(txt)
+        raw = " ".join(parts) if parts else str(src.get("lyrics") or "")
+        return {w for w in re.findall(r"[a-z0-9']+", raw.lower()) if len(w) >= 3}
 
     def _is_word_source_valid(ws, ref_src, track_dur):
         w_lines = ws.get("lines") or []
@@ -3103,14 +3111,14 @@ async def get_lyrics(
             return False
         if track_dur and track_dur > 60:
             last_end = max(float(l.get("end") or l.get("start") or 0) for l in w_lines if isinstance(l, dict))
-            if last_end > track_dur + 30 or (last_end > 0 and last_end < track_dur * 0.30):
+            if last_end > track_dur + 45 or (last_end > 0 and last_end < track_dur * 0.25):
                 return False
         if ref_src:
             ref_tokens = _lyrics_token_set(ref_src)
             ws_tokens = _lyrics_token_set(ws)
-            if len(ref_tokens) >= 6 and len(ws_tokens) >= 6:
+            if len(ref_tokens) >= 12 and len(ws_tokens) >= 12:
                 overlap = len(ref_tokens & ws_tokens) / max(1, min(len(ref_tokens), len(ws_tokens)))
-                if overlap < 0.22:
+                if overlap < 0.08:
                     return False
         return True
 
