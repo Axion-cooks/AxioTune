@@ -1,23 +1,14 @@
 /**
- * AxioTune Desktop "Right Now" Artwork Stack (> 768px only)
- * - Clean full-width Home section placed directly after "Because you listened to"
- * - Artwork-first infinite circular 3D depth drum (no boxes, no pill rows)
- * - Local skip/completion/hour scoring + rAF idle auto-sleep via IntersectionObserver
+ * AxioTune Desktop 3-Column Compact Song Shelf (> 768px only)
+ * - Apple Music-inspired 3-column × 4-row song grid with horizontal paging
+ * - Hydrated from personalized Quick Picks & Trending pools
+ * - Preserves local play/skip telemetry
  */
 (function () {
     'use strict';
 
     const STATS_KEY = 'ax_track_stats_v1';
-    const CURATED_LIBRARY = [
-        { id: 'dracula', t: 'Dracula', a: 'Tame Impala ft. JENNIE', img: 'cover_dracula.jpg', videoId: '7Tst_QhP4lI' },
-        { id: 'wide_awake', t: 'Wide Awake', a: 'Katy Perry', img: 'cover_wide_awake.jpg', videoId: 'k0BWlvnBmIE' },
-        { id: 'harleys', t: 'Harleys In Hawaii', a: 'Katy Perry', img: 'cover_harleys.jpg', videoId: 'sQEgke1107Y' },
-        { id: '34_35', t: '34+35', a: 'Ariana Grande', img: 'cover_34_35.jpg', videoId: 'B6_iQ9MaNBo' },
-        { id: 'positions', t: 'positions', a: 'Ariana Grande', img: 'cover_positions.jpg', videoId: 'tcYodQoapMg' },
-        { id: 'attention', t: 'Attention', a: 'Charlie Puth', img: 'cover_attention.jpg', videoId: 'nfs8NYg7yQM' },
-        { id: 'starboy', t: 'Starboy', a: 'The Weeknd ft. Daft Punk', img: 'cover_starboy.jpg', videoId: '34Na4j8AVgA' },
-        { id: 'something_about_you', t: 'Something About You', a: 'Eyedress, Dent May', img: 'cover_something_about_you.jpg', videoId: 'P1Z9s8yJ7g0' }
-    ];
+    const PAGE_SIZE = 12;
 
     function readJson(key, fallback) {
         try {
@@ -36,7 +27,7 @@
         if (!url && vid) return `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
         if (!url) return 'default_cover.jpg';
         if (url.includes('googleusercontent.com') || url.includes('ggpht.com')) {
-            return url.includes('=') ? url.split('=')[0] + '=w600-h600-l90-rj' : url;
+            return url.includes('=') ? url.split('=')[0] + '=w320-h320-l90-rj' : url;
         }
         return url;
     }
@@ -62,9 +53,16 @@
         if (!item) return null;
         const vid = item.videoId || item.id || '';
         if (String(vid).startsWith('test_')) return null;
-        const title = item.title || item.t || 'Unknown Title';
-        const artist = item.artist || item.a || item.uploader || 'Unknown Artist';
-        return { id: vid || title, videoId: vid, t: title, a: artist, img: upgradeThumb(item.cover || item.thumbnail || item.img || '', vid) };
+        const title = item.title || item.t || '';
+        const artist = item.artist || item.a || item.uploader || '';
+        if (!title) return null;
+        return {
+            id: vid || title,
+            videoId: vid,
+            t: title,
+            a: artist || 'Unknown Artist',
+            img: upgradeThumb(item.cover || item.thumbnail || item.img || '', vid)
+        };
     }
 
     function onPlay(s) {
@@ -77,7 +75,7 @@
                 videoId: s.videoId || s.id
             });
         } else if (typeof window.searchAndPlay === 'function') {
-            window.searchAndPlay(s.t + ' ' + s.a);
+            window.searchAndPlay(`${s.t} ${s.a}`);
         }
     }
 
@@ -134,14 +132,6 @@
         return st.completions * 3 + hrCount * 2 - st.skips * 2.5;
     }
 
-    function getTimeContext() {
-        const hr = new Date().getHours();
-        if (hr >= 5 && hr < 12) return { label: 'Morning Energy', hr };
-        if (hr >= 12 && hr < 17) return { label: 'Deep Focus', hr };
-        if (hr >= 17 && hr < 22) return { label: 'Evening Chill', hr };
-        return { label: 'Late Night', hr };
-    }
-
     async function fetchJson(url) {
         try {
             const r = await fetch(url);
@@ -151,198 +141,15 @@
         }
     }
 
-    async function initDesktopRightNow() {
+    async function initDesktopSongShelf() {
         if (window.innerWidth <= 768) return;
         const container = document.getElementById('ax-desktop-stacks');
         if (!container || container.dataset.initialized === '1') return;
         container.dataset.initialized = '1';
 
         initPlaySkipTelemetry();
-        const timeCtx = getTimeContext();
+        const hr = new Date().getHours();
 
-        let tracks = CURATED_LIBRARY.slice().sort((a, b) => scoreTrackForHour(b, timeCtx.hr) - scoreTrackForHour(a, timeCtx.hr));
-        let drumIdx = 0, targetIdx = 0, vel = 0, dragging = false, startY = 0, dragTravel = 0;
-        let lastSnapped = -1;
-        let rafId = null, isVisible = true, settled = false;
-
-        container.innerHTML = `
-            <div class="home-section" id="dk-sec-rightnow">
-                <div class="ax-rn-head">
-                    <h2 class="section-title">Right Now &bull; ${timeCtx.label}</h2>
-                    <div class="ax-rn-controls">
-                        <button type="button" class="ax-rn-nav" id="ax-rn-prev" aria-label="Previous track">
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>
-                        </button>
-                        <button type="button" class="ax-rn-nav" id="ax-rn-next" aria-label="Next track">
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
-                        </button>
-                    </div>
-                </div>
-                <div class="ax-rn-layout">
-                    <div class="ax-rn-stage" id="ax-rn-stage"></div>
-                    <div class="ax-rn-info">
-                        <div class="ax-rn-context">Selected for this hour</div>
-                        <h3 class="ax-rn-active-title" id="ax-rn-title">—</h3>
-                        <div class="ax-rn-active-artist" id="ax-rn-artist">—</div>
-                        <button type="button" class="ax-rn-play" id="ax-rn-play">
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                            <span>Play Now</span>
-                        </button>
-                        <div class="ax-rn-upnext" id="ax-rn-upnext"></div>
-                    </div>
-                </div>
-            </div>
-        `;
-
-        const stage = document.getElementById('ax-rn-stage');
-        const titleEl = document.getElementById('ax-rn-title');
-        const artistEl = document.getElementById('ax-rn-artist');
-        const upNextEl = document.getElementById('ax-rn-upnext');
-
-        function modIdx(v) {
-            const N = Math.max(1, tracks.length);
-            return ((Math.round(v) % N) + N) % N;
-        }
-
-        function updateSpotlight(active) {
-            const cur = tracks[active];
-            if (!cur) return;
-            titleEl.textContent = cur.t;
-            artistEl.textContent = cur.a;
-
-            upNextEl.innerHTML = '';
-            for (let offset = 1; offset <= 3; offset++) {
-                const nextI = (active + offset) % tracks.length;
-                const s = tracks[nextI];
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'ax-rn-row';
-                btn.innerHTML = `
-                    <img src="${s.img}" alt="${s.t}">
-                    <div class="ax-rn-row-meta"><b>${s.t}</b><span>${s.a}</span></div>
-                `;
-                bindImgFallback(btn.querySelector('img'), s);
-                btn.addEventListener('click', () => {
-                    const N = tracks.length;
-                    const diff = ((nextI - drumIdx) % N + N * 1.5) % N - N * 0.5;
-                    targetIdx = drumIdx + diff;
-                    wake();
-                });
-                upNextEl.appendChild(btn);
-            }
-        }
-
-        function buildCards() {
-            stage.innerHTML = '';
-            tracks.forEach((s, i) => {
-                const el = document.createElement('div');
-                el.className = 'ax-rn-card';
-                el.tabIndex = 0;
-                el.innerHTML = `<img src="${s.img}" alt="${s.t}">`;
-                bindImgFallback(el.querySelector('img'), s);
-                el.addEventListener('click', () => {
-                    if (dragTravel > 6) return;
-                    const N = tracks.length;
-                    if (modIdx(drumIdx) === i) {
-                        onPlay(s);
-                    } else {
-                        const diff = ((i - drumIdx) % N + N * 1.5) % N - N * 0.5;
-                        targetIdx = drumIdx + diff;
-                        wake();
-                    }
-                });
-                stage.appendChild(el);
-            });
-            lastSnapped = modIdx(drumIdx);
-            updateSpotlight(lastSnapped);
-            wake();
-        }
-
-        function tick() {
-            rafId = null;
-            if (!document.body.contains(stage) || !isVisible || document.hidden) return;
-
-            let moving = dragging;
-            if (!dragging) {
-                vel = (vel + (targetIdx - drumIdx) * 0.16) * 0.76;
-                drumIdx += vel;
-                if (Math.abs(targetIdx - drumIdx) > 0.004 || Math.abs(vel) > 0.004) moving = true;
-                else { drumIdx = targetIdx; vel = 0; }
-            }
-
-            const N = Math.max(1, tracks.length);
-            const active = modIdx(drumIdx);
-            if (active !== lastSnapped) {
-                lastSnapped = active;
-                updateSpotlight(active);
-            }
-
-            stage.querySelectorAll('.ax-rn-card').forEach((el, i) => {
-                const diff = ((i - drumIdx) % N + N * 1.5) % N - N * 0.5;
-                const absD = Math.abs(diff);
-                const ty = diff * 54;
-                const tz = -absD * 92;
-                const rx = -diff * 12;
-                const sc = Math.max(0.7, 1 - absD * 0.11);
-                const op = Math.max(0, 1 - Math.max(0, absD - 1.5) * 0.65);
-
-                el.style.zIndex = String(Math.round(50 - absD * 10));
-                el.style.opacity = op.toFixed(2);
-                el.style.transform = `translate3d(0, ${ty.toFixed(1)}px, ${tz.toFixed(1)}px) rotateX(${rx.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
-            });
-
-            if (moving) rafId = requestAnimationFrame(tick);
-            else settled = true;
-        }
-
-        function wake() {
-            settled = false;
-            if (!rafId && isVisible && !document.hidden) {
-                rafId = requestAnimationFrame(tick);
-            }
-        }
-
-        if (typeof IntersectionObserver !== 'undefined') {
-            new IntersectionObserver((entries) => {
-                if (entries[0]) {
-                    isVisible = entries[0].isIntersecting;
-                    if (isVisible && !settled) wake();
-                }
-            }, { rootMargin: '120px' }).observe(stage);
-        }
-
-        document.addEventListener('visibilitychange', () => {
-            if (!document.hidden && isVisible && !settled) wake();
-        });
-
-        stage.addEventListener('pointerdown', (e) => {
-            dragging = true; startY = e.clientY; dragTravel = 0; vel = 0; wake();
-        });
-        stage.addEventListener('pointermove', (e) => {
-            if (!dragging) return;
-            const dy = e.clientY - startY;
-            startY = e.clientY;
-            dragTravel += Math.abs(dy);
-            targetIdx -= dy * 0.012;
-            drumIdx -= dy * 0.012;
-            wake();
-        });
-        function endDrag() {
-            if (!dragging) return;
-            dragging = false;
-            targetIdx = Math.round(targetIdx);
-            wake();
-        }
-        stage.addEventListener('pointerup', endDrag);
-        stage.addEventListener('pointercancel', endDrag);
-
-        document.getElementById('ax-rn-prev').onclick = () => { targetIdx = Math.round(targetIdx) - 1; wake(); };
-        document.getElementById('ax-rn-next').onclick = () => { targetIdx = Math.round(targetIdx) + 1; wake(); };
-        document.getElementById('ax-rn-play').onclick = () => onPlay(tracks[modIdx(drumIdx)]);
-
-        buildCards();
-
-        // Hydrate live personalized hour-ranked tracks
         const [quickData, trendData] = await Promise.all([
             fetchJson('/api/quick_picks'),
             fetchJson('/api/trending')
@@ -350,7 +157,7 @@
 
         const seen = new Set();
         const seenTitles = new Set();
-        const combined = [];
+        const tracks = [];
         const addList = (arr) => {
             (arr || []).forEach((item) => {
                 const t = formatTrack(item);
@@ -358,34 +165,130 @@
                 if (t && t.videoId && !seen.has(t.videoId) && (!nt || !seenTitles.has(nt))) {
                     seen.add(t.videoId);
                     if (nt) seenTitles.add(nt);
-                    combined.push(t);
+                    tracks.push(t);
                 }
             });
         };
+
         if (quickData && quickData.section && Array.isArray(quickData.section.contents)) {
             addList(quickData.section.contents);
         }
         if (trendData && Array.isArray(trendData.top_songs)) {
             addList(trendData.top_songs);
         }
-        if (combined.length >= 5) {
-            tracks = combined.slice(0, 10).sort((a, b) => scoreTrackForHour(b, timeCtx.hr) - scoreTrackForHour(a, timeCtx.hr));
-            drumIdx = 0; targetIdx = 0; vel = 0;
-            buildCards();
+
+        if (tracks.length === 0) {
+            container.style.display = 'none';
+            return;
         }
+
+        tracks.sort((a, b) => scoreTrackForHour(b, hr) - scoreTrackForHour(a, hr));
+
+        let pageIdx = 0;
+        const totalPages = Math.max(1, Math.ceil(tracks.length / PAGE_SIZE));
+
+        container.style.display = '';
+        container.innerHTML = `
+            <div class="home-section" id="dk-sec-rightnow">
+                <div class="ax-shelf-head">
+                    <h2 class="section-title">Picked for Now</h2>
+                    <div class="ax-shelf-controls" style="${totalPages <= 1 ? 'display:none;' : ''}">
+                        <button type="button" class="ax-shelf-nav" id="ax-shelf-prev" aria-label="Previous songs">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+                        </button>
+                        <button type="button" class="ax-shelf-nav" id="ax-shelf-next" aria-label="Next songs">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="ax-shelf-grid" id="ax-shelf-grid"></div>
+            </div>
+        `;
+
+        const gridEl = document.getElementById('ax-shelf-grid');
+        const prevBtn = document.getElementById('ax-shelf-prev');
+        const nextBtn = document.getElementById('ax-shelf-next');
+
+        function renderPage() {
+            const slice = tracks.slice(pageIdx * PAGE_SIZE, (pageIdx + 1) * PAGE_SIZE);
+            gridEl.innerHTML = '';
+            const frag = document.createDocumentFragment();
+            slice.forEach((s) => {
+                const row = document.createElement('div');
+                row.className = 'ax-shelf-row';
+                row.tabIndex = 0;
+                row.innerHTML = `
+                    <div class="ax-shelf-thumb">
+                        <img src="${s.img}" alt="" loading="lazy">
+                        <div class="ax-shelf-play-overlay" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                        </div>
+                    </div>
+                    <div class="ax-shelf-meta">
+                        <div class="ax-shelf-title"></div>
+                        <div class="ax-shelf-artist"></div>
+                    </div>
+                    <button type="button" class="ax-shelf-more" aria-label="More options">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                    </button>
+                `;
+                row.querySelector('.ax-shelf-title').textContent = s.t;
+                row.querySelector('.ax-shelf-artist').textContent = s.a;
+                bindImgFallback(row.querySelector('img'), s);
+                row.addEventListener('click', () => onPlay(s));
+                row.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onPlay(s);
+                    }
+                });
+                const moreBtn = row.querySelector('.ax-shelf-more');
+                moreBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (typeof window.openSongContextMenu === 'function') {
+                        window.openSongContextMenu(e, `${s.t} ${s.a}`, {
+                            id: s.videoId,
+                            videoId: s.videoId,
+                            title: s.t,
+                            artist: s.a,
+                            cover: s.img
+                        });
+                    } else {
+                        onPlay(s);
+                    }
+                });
+                frag.appendChild(row);
+            });
+            gridEl.appendChild(frag);
+            if (prevBtn) prevBtn.disabled = pageIdx <= 0;
+            if (nextBtn) nextBtn.disabled = pageIdx >= totalPages - 1;
+        }
+
+        if (prevBtn) {
+            prevBtn.addEventListener('click', () => {
+                if (pageIdx > 0) { pageIdx--; renderPage(); }
+            });
+        }
+        if (nextBtn) {
+            nextBtn.addEventListener('click', () => {
+                if (pageIdx < totalPages - 1) { pageIdx++; renderPage(); }
+            });
+        }
+
+        renderPage();
     }
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initDesktopRightNow);
+        document.addEventListener('DOMContentLoaded', initDesktopSongShelf);
     } else {
-        initDesktopRightNow();
+        initDesktopSongShelf();
     }
 
     let resizeTimer = null;
     window.addEventListener('resize', () => {
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(() => {
-            if (window.innerWidth > 768) initDesktopRightNow();
+            if (window.innerWidth > 768) initDesktopSongShelf();
         }, 250);
     }, { passive: true });
 })();

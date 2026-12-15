@@ -1,4 +1,4 @@
-/* AxioTune Desktop "Right Now" Section (> 768px only, Liquid Glass artwork stage, zero boxes/pills) */
+/* AxioTune Desktop 3-Column Compact Song Shelf (> 768px only) */
 .ax-desk-stacks {
     display: none;
 }
@@ -13,266 +13,169 @@
     .ax-desk-stacks {
         display: block;
         width: 100%;
-        margin: 16px 0 56px;
+        margin: 8px 0 44px;
     }
 
-    .ax-rn-head {
+    .ax-shelf-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 16px;
-        margin-bottom: 18px;
+        margin-bottom: 14px;
         padding: 0 4px;
     }
 
-    .ax-rn-head .section-title {
-        margin: 0;
+    .ax-shelf-head .section-title {
+        margin: 0 !important;
     }
 
-    .ax-rn-controls {
+    .ax-shelf-controls {
         display: inline-flex;
         align-items: center;
         gap: 8px;
     }
 
-    /* Native circular Liquid Glass nav buttons matching Quick Picks */
-    .ax-rn-nav {
+    .ax-shelf-nav {
         appearance: none;
         border: none;
-        width: 36px;
-        height: 36px;
+        width: 32px;
+        height: 32px;
         border-radius: 50%;
         display: grid;
         place-items: center;
-        color: rgba(255, 255, 255, 0.9);
-        background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 100%);
-        -webkit-backdrop-filter: blur(24px) saturate(200%);
-        backdrop-filter: blur(24px) saturate(200%);
-        box-shadow:
-            inset 0 1px 1px 0 rgba(255, 255, 255, 0.38),
-            inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-            0 8px 20px -2px rgba(0, 0, 0, 0.35);
+        color: rgba(255, 255, 255, 0.88);
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.12);
         cursor: pointer;
-        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        transition: background 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 150ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms ease;
     }
 
-    .ax-rn-nav:hover {
-        transform: scale(1.08);
+    .ax-shelf-nav:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.16);
         color: #ffffff;
-        background: linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.06) 100%);
-        box-shadow:
-            inset 0 1px 1.5px 0 rgba(255, 255, 255, 0.55),
-            0 12px 26px -2px rgba(0, 0, 0, 0.45);
+        transform: scale(1.06);
     }
 
-    .ax-rn-nav:active {
+    .ax-shelf-nav:active:not(:disabled) {
         transform: scale(0.94);
     }
 
-    .ax-rn-nav:focus-visible,
-    .ax-rn-play:focus-visible,
-    .ax-rn-row:focus-visible,
-    .ax-rn-card:focus-visible {
-        outline: 2px solid #ffffff;
-        outline-offset: 2px;
+    .ax-shelf-nav:disabled {
+        opacity: 0.32;
+        cursor: default;
     }
 
-    /* Open canvas split layout — no bounding card box around the whole section */
-    .ax-rn-layout {
+    .ax-shelf-grid {
         display: grid;
-        grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
-        align-items: center;
-        gap: 44px;
-        padding: 8px 4px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        column-gap: 20px;
+        row-gap: 2px;
+        transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1);
     }
 
-    /* 3D Vertical Artwork Drum Stage */
-    .ax-rn-stage {
-        position: relative;
-        width: 100%;
-        height: 326px;
-        perspective: 1100px;
-        transform-style: preserve-3d;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: grab;
-        user-select: none;
-        overflow: visible;
+    @media (max-width: 1080px) {
+        .ax-shelf-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
     }
 
-    .ax-rn-stage:active {
-        cursor: grabbing;
-    }
-
-    .ax-rn-card {
-        position: absolute;
-        width: 234px;
-        height: 234px;
-        border-radius: 18px;
-        overflow: hidden;
-        background: rgba(255, 255, 255, 0.05);
-        box-shadow:
-            inset 0 1px 1px 0 rgba(255, 255, 255, 0.36),
-            inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-            0 22px 48px -6px rgba(0, 0, 0, 0.65);
-        backface-visibility: hidden;
-        will-change: transform, opacity;
-        cursor: pointer;
-    }
-
-    .ax-rn-card img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
-        pointer-events: none;
-    }
-
-    .ax-rn-card::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.02) 40%, transparent 62%);
-        pointer-events: none;
-    }
-
-    /* Open Editorial Track Spotlight + Clean Queue Rows (Zero Pills, Zero Boxes) */
-    .ax-rn-info {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        min-width: 0;
-    }
-
-    .ax-rn-context {
-        font-size: 0.78rem;
-        font-weight: 600;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: rgba(255, 255, 255, 0.58);
-        margin-bottom: 8px;
-    }
-
-    .ax-rn-active-title {
-        margin: 0;
-        font-size: clamp(1.65rem, 2.5vw, 2.25rem);
-        font-weight: 800;
-        letter-spacing: -0.03em;
-        line-height: 1.15;
-        color: #ffffff;
-        max-width: 100%;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    .ax-rn-active-artist {
-        margin: 6px 0 18px;
-        font-size: 1rem;
-        font-weight: 500;
-        color: rgba(255, 255, 255, 0.72);
-    }
-
-    .ax-rn-play {
-        appearance: none;
-        border: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 9px;
-        padding: 10px 20px;
-        border-radius: 14px;
-        font-size: 0.88rem;
-        font-weight: 700;
-        color: #ffffff;
-        background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 100%);
-        -webkit-backdrop-filter: blur(32px) saturate(215%);
-        backdrop-filter: blur(32px) saturate(215%);
-        box-shadow:
-            inset 0 1px 1px 0 rgba(255, 255, 255, 0.42),
-            inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-            0 12px 28px -4px rgba(0, 0, 0, 0.42);
-        cursor: pointer;
-        margin-bottom: 22px;
-        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .ax-rn-play:hover {
-        transform: translateY(-1px) scale(1.03);
-        background: linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.07) 100%);
-        box-shadow:
-            inset 0 1px 1.5px 0 rgba(255, 255, 255, 0.56),
-            0 16px 34px -4px rgba(0, 0, 0, 0.52);
-    }
-
-    .ax-rn-play:active {
-        transform: scale(0.96);
-    }
-
-    .ax-rn-upnext {
-        width: 100%;
-        max-width: 560px;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-    }
-
-    .ax-rn-row {
-        appearance: none;
-        border: none;
-        width: 100%;
+    .ax-shelf-row {
         display: flex;
         align-items: center;
         gap: 12px;
         padding: 8px 10px;
-        border-radius: 12px;
-        background: transparent;
-        color: rgba(255, 255, 255, 0.86);
-        text-align: left;
+        border-radius: 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
         cursor: pointer;
-        transition: background 0.18s ease, transform 0.16s ease;
-    }
-
-    .ax-rn-row:hover {
-        background: linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 100%);
-        box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.22);
-        transform: translateX(3px);
-    }
-
-    .ax-rn-row.is-active {
-        background: linear-gradient(135deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.025) 100%);
-        box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.28);
-    }
-
-    .ax-rn-row img {
-        width: 42px;
-        height: 42px;
-        border-radius: 9px;
-        object-fit: cover;
-        flex-shrink: 0;
-    }
-
-    .ax-rn-row-meta {
         min-width: 0;
-        flex: 1;
+        transition: background 150ms cubic-bezier(0.23, 1, 0.32, 1);
     }
 
-    .ax-rn-row-meta b {
+    .ax-shelf-row:hover {
+        background: rgba(255, 255, 255, 0.08);
+        border-bottom-color: transparent;
+    }
+
+    .ax-shelf-thumb {
+        position: relative;
+        width: 48px;
+        height: 48px;
+        border-radius: 8px;
+        overflow: hidden;
+        flex-shrink: 0;
+        background: rgba(255, 255, 255, 0.06);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    }
+
+    .ax-shelf-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
         display: block;
-        font-size: 0.9rem;
+    }
+
+    .ax-shelf-play-overlay {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: rgba(0, 0, 0, 0.42);
+        color: #ffffff;
+        opacity: 0;
+        transition: opacity 140ms ease;
+    }
+
+    .ax-shelf-row:hover .ax-shelf-play-overlay {
+        opacity: 1;
+    }
+
+    .ax-shelf-meta {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .ax-shelf-title {
+        font-size: 0.92rem;
         font-weight: 600;
         color: #ffffff;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        line-height: 1.3;
     }
 
-    .ax-rn-row-meta span {
-        display: block;
+    .ax-shelf-artist {
         font-size: 0.78rem;
         color: rgba(255, 255, 255, 0.58);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        margin-top: 2px;
+    }
+
+    .ax-shelf-more {
+        appearance: none;
+        border: none;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.65);
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        opacity: 0;
+        flex-shrink: 0;
+        transition: opacity 140ms ease, background 140ms ease, color 140ms ease;
+    }
+
+    .ax-shelf-row:hover .ax-shelf-more,
+    .ax-shelf-more:focus-visible {
+        opacity: 1;
+    }
+
+    .ax-shelf-more:hover {
+        background: rgba(255, 255, 255, 0.14);
+        color: #ffffff;
     }
 }
