@@ -10284,46 +10284,38 @@ body.player-screen-active #top-bar-wrapper { justify-content: flex-start !import
 }
 
 /* ========================================================
-   📱 LIQUID BEZEL EXPANSION DOCK (Apple Action-Button Bezel Expansion)
+   FLOATING LIQUID GLASS SIDE NAVIGATION (Hover-to-open)
    ======================================================== */
 .bezel-nav-container {
     position: fixed;
     left: 0;
     top: 0;
     bottom: 0;
-    width: 220px;
+    width: 248px;
     z-index: 99990;
     pointer-events: none;
     user-select: none;
     -webkit-user-select: none;
-    display: flex;
-    align-items: center;
 }
 
-/* Invisible proximity trigger column running down the entire left display bezel */
 .bezel-trigger-edge {
     position: absolute;
     left: 0;
     top: 0;
     bottom: 0;
-    width: 32px;
+    width: 26px;
     pointer-events: auto;
     cursor: pointer;
     z-index: 2;
 }
 
-/* The expanding bulge stage vertically centered along the left border */
 .bezel-bulge-stage {
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 220px;
-    height: 240px;
+    position: relative;
+    width: 100%;
+    height: 100%;
     pointer-events: none;
 }
 
-/* Idle glowing notch resting flush on the left bezel */
 .bezel-idle-notch {
     position: absolute;
     left: 0;
@@ -10337,7 +10329,7 @@ body.player-screen-active #top-bar-wrapper { justify-content: flex-start !import
     pointer-events: auto;
     cursor: pointer;
     z-index: 6;
-    transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .bezel-notch-core {
@@ -10353,8 +10345,6 @@ body.player-screen-active #top-bar-wrapper { justify-content: flex-start !import
 .bezel-idle-notch:hover .bezel-notch-core {
     width: 5px;
     height: 54px;
-    box-shadow: 0 0 16px var(--radial-glow, rgba(var(--accent-rgb, 255, 45, 85), 0.95)),
-                0 0 30px var(--radial-glow, rgba(var(--accent-rgb, 255, 45, 85), 0.6));
 }
 
 .bezel-nav-container.is-expanded .bezel-idle-notch {
@@ -10363,129 +10353,125 @@ body.player-screen-active #top-bar-wrapper { justify-content: flex-start !import
     transform: translateY(-50%) scaleY(0.3);
 }
 
-.bezel-svg-canvas {
-    display: none !important;
-}
-
-.bezel-path-bg {
-    pointer-events: auto;
-    cursor: default;
-    will-change: d;
-}
-
-/* Column of navigation buttons inside the Liquid Glass Capsule */
+/* Tall Rounded Floating Liquid Glass Sidebar */
 .bezel-nav-column {
     position: absolute;
     left: 14px;
-    top: 50%;
-    transform: translateY(-50%) translateX(-28px);
-    width: 60px;
-    padding: 10px 6px;
-    border-radius: 36px;
-    background: rgba(24, 24, 28, 0.34);
-    border: 1px solid rgba(255, 255, 255, 0.24);
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.36);
-    overflow: hidden;
+    top: 14px;
+    bottom: 14px;
+    width: 222px;
+    padding: 18px 12px 16px;
+    border-radius: 26px;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.1) 0%, rgba(14, 18, 28, 0.76) 44%, rgba(10, 13, 20, 0.84) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+    overflow-y: auto;
+    scrollbar-width: none;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
+    gap: 18px;
     z-index: 10;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.22s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    transform-origin: left center;
+    transform: translate3d(calc(-100% - 28px), 0, 0) scale(0.97);
+    will-change: transform, opacity;
+    transition: transform 300ms var(--ease-drawer), opacity 220ms var(--ease-out);
+}
+.bezel-nav-column::-webkit-scrollbar {
+    display: none;
+}
+
+/* Zero backdrop-filter GPU cost while sidebar is collapsed */
+.bezel-nav-container:not(.is-expanded) .bezel-nav-column {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
 }
 
 .bezel-nav-container.is-expanded .bezel-nav-column {
     opacity: 1;
     pointer-events: auto;
-    transform: translateY(-50%) translateX(0);
+    transform: translate3d(0, 0, 0) scale(1);
 }
 
-/* Individual navigation item */
+.bezel-nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bezel-nav-group-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: rgba(255, 255, 255, 0.45);
+    padding: 4px 12px 6px;
+}
+
+.bezel-nav-bottom {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
 .bezel-nav-item {
     position: relative;
-    width: 44px;
-    height: 44px;
-    border-radius: 13px;
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 11px;
     background: transparent;
     border: none;
     outline: none;
     cursor: pointer;
     display: flex;
     align-items: center;
-    justify-content: center;
-    color: rgba(255, 255, 255, 0.55);
-    transition: background-color 0.2s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s ease;
+    justify-content: flex-start;
+    gap: 11px;
+    color: rgba(255, 255, 255, 0.74);
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 550;
+    transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 150ms var(--ease-out);
     user-select: none;
     -webkit-tap-highlight-color: transparent;
 }
 
 .bezel-nav-item:hover {
-    background: rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.085);
     color: #ffffff;
-    transform: scale(1.08);
+}
+
+.bezel-nav-item:active {
+    transform: scale(0.98);
 }
 
 .bezel-nav-item.active {
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.14);
     color: #ffffff;
+    font-weight: 650;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .bezel-item-icon-wrap {
-    width: 22px;
-    height: 22px;
+    width: 19px;
+    height: 19px;
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
 }
 
 .bezel-item-icon-wrap svg {
-    width: 20px;
-    height: 20px;
-    transition: color 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.2s ease;
+    width: 18px;
+    height: 18px;
+    color: currentColor;
 }
 
-/* Monochrome Liquid Glass highlights on hover / active */
-.bezel-nav-item:hover svg,
-.bezel-nav-item.active svg {
-    color: #ffffff;
-    transform: scale(1.06);
-}
-
-/* Active pip indicator next to selected button */
-.bezel-nav-item.active::before {
-    content: '';
-    position: absolute;
-    left: 2px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 16px;
-    border-radius: 3px;
-    background: #ffffff;
-    box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
-}
-
-/* ── Floating Apple-Spec Bold Typography Label ── */
-.bezel-floating-label {
-    position: absolute;
-    left: 82px;
-    pointer-events: none;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
-    font-size: 13.5px;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #ffffff;
-    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95), 0 0 24px rgba(0, 0, 0, 0.8);
-    opacity: 0;
-    transform: translateY(-50%) translateX(-8px);
-    transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+.bezel-item-label {
     white-space: nowrap;
-    user-select: none;
-    z-index: 12;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .bezel-floating-label.is-visible {

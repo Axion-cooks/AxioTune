@@ -6449,156 +6449,44 @@ function onPlayerStateChange(event) {
         requestAnimationFrame(animationLoop);
 
         // ══════════════════════════════════════════════════════════════
-        // 📱 LIQUID BEZEL EXPANSION DOCK (Apple Action-Button Bezel Expansion)
+        // FLOATING LIQUID GLASS SIDE NAVIGATION (Hover-to-open)
         // ══════════════════════════════════════════════════════════════
         function initBezelNavigation() {
             const container = document.getElementById('radial-nav-container');
-            const stage = document.getElementById('bezel-bulge-stage');
+            const navCol = document.getElementById('bezel-nav-column');
             const trigger = document.getElementById('bezel-trigger-edge');
             const idleNotch = document.getElementById('bezel-idle-notch');
-            const pathEl = document.getElementById('bezel-path-bg');
-            const labelEl = document.getElementById('bezel-floating-label');
             const buttons = Array.from(document.querySelectorAll('.bezel-nav-item'));
 
-            if (!container || !stage || buttons.length === 0) return;
+            if (!container || !navCol || buttons.length === 0) return;
 
-            // ── Satisfying Tactile Haptic Audio Synthesis (Web Audio API) ──
-            let audioCtx = null;
-            function getAudioContext() {
-                try {
-                    if (!audioCtx) {
-                        const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
-                        if (AudioCtxClass) audioCtx = new AudioCtxClass();
-                    }
-                    if (audioCtx && audioCtx.state === 'suspended') {
-                        audioCtx.resume();
-                    }
-                    return audioCtx;
-                } catch(e) {
-                    return null;
-                }
-            }
-
-            function playRotaryTickSound(isSnap = false) {
-                try {
-                    const ctx = getAudioContext();
-                    if (!ctx) return;
-                    const now = ctx.currentTime;
-                    const osc = ctx.createOscillator();
-                    const gain = ctx.createGain();
-
-                    if (isSnap) {
-                        // Resonant satisfying mechanical snap when an item is selected
-                        osc.type = 'triangle';
-                        osc.frequency.setValueAtTime(360, now);
-                        osc.frequency.exponentialRampToValueAtTime(70, now + 0.024);
-                        gain.gain.setValueAtTime(0.18, now);
-                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.024);
-                        osc.connect(gain);
-                        gain.connect(ctx.destination);
-                        osc.start(now);
-                        osc.stop(now + 0.026);
-                    } else {
-                        // Ultra-crisp mechanical micro-tick on bezel expansion / hover
-                        osc.type = 'sine';
-                        osc.frequency.setValueAtTime(1400, now);
-                        osc.frequency.exponentialRampToValueAtTime(320, now + 0.008);
-                        gain.gain.setValueAtTime(0.07, now);
-                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.008);
-                        osc.connect(gain);
-                        gain.connect(ctx.destination);
-                        osc.start(now);
-                        osc.stop(now + 0.01);
-                    }
-                } catch(err) {}
-            }
-
-            // ── Mathematical G2 Continuous Curvature S-Fillet SVG Generator ──
-            function getBezelPath(w) {
-                if (w <= 0.4) {
-                    return "M 0,0 L 0,240 Z";
-                }
-                const H = 240;
-                const hf = 40;
-                const yTop = hf;
-                const yBot = H - hf;
-                const cp1y = hf * 0.55;
-                const cp2y = hf * 0.45;
-                return `M 0,0 C 0,${cp1y.toFixed(2)} ${w.toFixed(2)},${cp2y.toFixed(2)} ${w.toFixed(2)},${yTop} L ${w.toFixed(2)},${yBot} C ${w.toFixed(2)},${(H - cp2y).toFixed(2)} 0,${(H - cp1y).toFixed(2)} 0,${H} L 0,0 Z`;
-            }
-
-            // ── Apple Spring Physics Solver for Bezel Bulge ──
-            let currentW = 0;
-            let velocityW = 0;
-            let targetW = 0;
-            let isSpringActive = false;
-            let lastFrameTime = performance.now();
             let isExpanded = false;
             let collapseTimer = null;
 
-            function updateSpring(now) {
-                const dt = Math.min(0.04, (now - lastFrameTime) / 1000);
-                lastFrameTime = now;
-
-                // Apple Damped Spring: stiffness 320, damping 26
-                const stiffness = 320;
-                const damping = 26;
-                const force = -stiffness * (currentW - targetW);
-                const dampForce = -damping * velocityW;
-                const accel = force + dampForce;
-
-                velocityW += accel * dt;
-                currentW += velocityW * dt;
-
-                if (pathEl) {
-                    pathEl.setAttribute('d', getBezelPath(Math.max(0, currentW)));
-                }
-
-                if (Math.abs(currentW - targetW) > 0.08 || Math.abs(velocityW) > 0.5) {
-                    requestAnimationFrame(updateSpring);
-                } else {
-                    currentW = targetW;
-                    velocityW = 0;
-                    isSpringActive = false;
-                    if (pathEl) pathEl.setAttribute('d', getBezelPath(currentW));
-                }
-            }
-
-            function triggerSpring(target) {
-                targetW = target;
-                lastFrameTime = performance.now();
-                if (!isSpringActive) {
-                    isSpringActive = true;
-                    requestAnimationFrame(updateSpring);
-                }
-            }
-
             function expandBezel() {
-                if (collapseTimer) clearTimeout(collapseTimer);
+                if (collapseTimer) {
+                    clearTimeout(collapseTimer);
+                    collapseTimer = null;
+                }
                 if (!isExpanded) {
                     isExpanded = true;
                     container.classList.add('is-expanded');
                     container.classList.remove('collapsed');
-                    triggerSpring(68);
-                    playRotaryTickSound(false);
                 }
             }
 
-            function collapseBezel() {
+            function collapseBezel(immediate = false) {
                 if (collapseTimer) clearTimeout(collapseTimer);
                 collapseTimer = setTimeout(() => {
                     isExpanded = false;
                     container.classList.remove('is-expanded');
                     container.classList.add('collapsed');
-                    if (labelEl) labelEl.classList.remove('is-visible');
-                    triggerSpring(0);
-                }, 140);
+                }, immediate ? 0 : 130);
             }
 
-            // Proximity & Stage Listeners
-            if (stage) {
-                stage.addEventListener('mouseenter', expandBezel);
-                stage.addEventListener('mouseleave', collapseBezel);
+            if (navCol) {
+                navCol.addEventListener('mouseenter', expandBezel);
+                navCol.addEventListener('mouseleave', () => collapseBezel(false));
             }
             if (trigger) {
                 trigger.addEventListener('mouseenter', expandBezel);
@@ -6608,80 +6496,60 @@ function onPlayerStateChange(event) {
                 idleNotch.addEventListener('click', expandBezel);
             }
 
-            // Dynamic Proximity Detection near Left Edge
             document.addEventListener('mousemove', (e) => {
-                if (e.clientX <= 28) {
+                if (e.clientX <= 24) {
                     expandBezel();
-                } else if (e.clientX > 180 && isExpanded) {
-                    collapseBezel();
+                } else if (e.clientX > 256 && isExpanded) {
+                    collapseBezel(false);
                 }
             }, { passive: true });
 
-            // ── Navigation Action Handler ──
             function navigateToAction(action) {
-                if (action === 'home') {
+                if (action === 'search') {
+                    if (typeof showHome === 'function') showHome();
+                    const pcIn = document.getElementById('pc-search-input');
+                    if (pcIn) {
+                        pcIn.focus();
+                        pcIn.select?.();
+                    }
+                } else if (action === 'home') {
                     if (typeof showHome === 'function') showHome();
                     else if (typeof showScreenExcept === 'function') showScreenExcept('home-screen');
-                } else if (action === 'library') {
+                } else if (action === 'library' || action === 'liked' || action === 'artists' || action === 'playlists') {
                     if (typeof showLibrary === 'function') showLibrary();
                     else if (typeof showScreenExcept === 'function') showScreenExcept('library-screen');
+                    if (action !== 'library' && typeof switchLibraryTab === 'function') {
+                        switchLibraryTab(action);
+                    }
                 } else if (action === 'history' || action === 'focus') {
                     if (typeof showFocus === 'function') showFocus();
                     else if (typeof showScreenExcept === 'function') showScreenExcept('focus-screen');
-                } else if (action === 'queue') {
-                    if (typeof window.toggleQueue === 'function') {
-                        window.toggleQueue();
-                    } else {
-                        const qBtn = document.getElementById('floating-queue-btn') || document.getElementById('queue-btn');
-                        if (qBtn) qBtn.click();
-                    }
                 } else if (action === 'settings') {
                     if (typeof showSettings === 'function') showSettings();
                     else if (typeof showScreenExcept === 'function') showScreenExcept('settings-screen');
                 }
             }
 
-            // ── Button Interactions & Dynamic Floating Label ──
-            buttons.forEach((btn, idx) => {
-                btn.addEventListener('mouseenter', () => {
-                    const title = btn.getAttribute('data-title') || 'NAV';
-                    if (labelEl && stage) {
-                        labelEl.textContent = title;
-                        // Vertically align label exactly with hovered button center
-                        const btnRect = btn.getBoundingClientRect();
-                        const stageRect = stage.getBoundingClientRect();
-                        const targetTop = (btnRect.top - stageRect.top) + (btnRect.height / 2);
-                        labelEl.style.top = `${targetTop}px`;
-                        labelEl.classList.add('is-visible');
-                    }
-                    playRotaryTickSound(false);
-                });
-
-                btn.addEventListener('mouseleave', () => {
-                    if (labelEl) labelEl.classList.remove('is-visible');
-                });
-
+            buttons.forEach((btn) => {
                 btn.addEventListener('click', (e) => {
                     e.preventDefault();
                     e.stopPropagation();
                     const action = btn.dataset.action;
-                    buttons.forEach(b => b.classList.remove('active'));
-                    btn.classList.add('active');
-                    playRotaryTickSound(true);
+                    if (action !== 'search') {
+                        buttons.forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                    }
                     navigateToAction(action);
+                    collapseBezel(true);
                 });
             });
 
-            // Backward-compatibility alias
             window.rotateRadialToItem = function(idx) {
                 if (buttons[idx]) {
                     buttons.forEach(b => b.classList.remove('active'));
                     buttons[idx].classList.add('active');
                 }
             };
-
-            // Set initial collapsed state
-            if (pathEl) pathEl.setAttribute('d', getBezelPath(0));
         }
 
         // Initialize Liquid Bezel Navigation Dock
@@ -12695,7 +12563,7 @@ window.AxioLivePoster = (function () {
     },
     {
       id: 'bezel-nav-column',
-      opts: MINI_PLAYER_GLASS_OPTS
+      opts: { mode: 'backdrop', fit: true, radius: 26, refraction: 44, bezel: 0.7, curvature: 5, chroma: 0, blur: 1, specular: 0, mapScale: 0.25 }
     },
     {
       id: 'pch-back-btn',
