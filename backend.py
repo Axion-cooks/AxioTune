@@ -3684,13 +3684,31 @@ def get_likes():
 @app.post("/api/library/likes/toggle")
 def toggle_like(song: DBSong):
     conn = get_db()
-    exists = conn.execute("SELECT video_id FROM liked_songs WHERE video_id = ?", (song.video_id,)).fetchone()
+    vid = (song.video_id or "").strip()
+    title = (song.title or "").strip()
+    artist = (song.artist or "").strip()
+    exists = None
+    if vid:
+        exists = conn.execute("SELECT video_id FROM liked_songs WHERE video_id = ?", (vid,)).fetchone()
+    if not exists and title:
+        exists = conn.execute(
+            "SELECT video_id FROM liked_songs WHERE LOWER(title) = LOWER(?) AND (? = '' OR LOWER(artist) = LOWER(?))",
+            (title, artist, artist),
+        ).fetchone()
     if exists:
-        conn.execute("DELETE FROM liked_songs WHERE video_id = ?", (song.video_id,))
+        if vid:
+            conn.execute("DELETE FROM liked_songs WHERE video_id = ?", (vid,))
+        if title:
+            conn.execute(
+                "DELETE FROM liked_songs WHERE LOWER(title) = LOWER(?) AND (? = '' OR LOWER(artist) = LOWER(?))",
+                (title, artist, artist),
+            )
         action = "removed"
     else:
-        conn.execute("INSERT INTO liked_songs (video_id, title, artist, cover) VALUES (?, ?, ?, ?)", 
-                     (song.video_id, song.title, song.artist, song.cover))
+        conn.execute(
+            "INSERT OR REPLACE INTO liked_songs (video_id, title, artist, cover) VALUES (?, ?, ?, ?)",
+            (vid or f"title:{title.lower()}", title, artist, song.cover or ""),
+        )
         action = "added"
     conn.commit()
     conn.close()

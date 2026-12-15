@@ -736,9 +736,14 @@ function onPlayerStateChange(event) {
                 const resL = await fetch('/api/library/likes');
                 if (resL.ok) {
                     const data = await resL.json();
-                    if (data.results && data.results.length > 0) {
-                        backendLikedSongs = data.results;
-                        saveLikedSongs(data.results);
+                    if (Array.isArray(data.results) && data.results.length > 0) {
+                        const normalized = data.results.map(r => ({
+                            ...r,
+                            videoId: r.videoId || r.video_id || r.id || '',
+                            id: r.id || r.video_id || r.videoId || ''
+                        }));
+                        backendLikedSongs = normalized;
+                        saveLikedSongs(normalized);
                     }
                 }
                 const resP = await fetch('/api/library/playlists');
@@ -836,8 +841,28 @@ function onPlayerStateChange(event) {
         // Fetch library on load
         fetchLibraryData();
 
-        function isSongLiked(title, artist) {
-            return getLikedSongs().some(s => s.title === title && s.artist === artist);
+        function getLikedItemId(item) {
+            if (!item) return '';
+            return String(item.videoId || item.video_id || item.id || '').trim();
+        }
+
+        function matchesLikedSong(entry, target) {
+            if (!entry || !target) return false;
+            const eId = getLikedItemId(entry);
+            const tId = getLikedItemId(target);
+            if (eId && tId && eId === tId) return true;
+            const eTitle = String(entry.title || '').trim().toLowerCase();
+            const tTitle = String(target.title || '').trim().toLowerCase();
+            if (!eTitle || !tTitle || eTitle !== tTitle) return false;
+            const eArt = String(entry.artist || '').trim().toLowerCase();
+            const tArt = String(target.artist || '').trim().toLowerCase();
+            if (!eArt || !tArt || eArt === 'unknown' || tArt === 'unknown' || eArt === 'unknown artist' || tArt === 'unknown artist') return true;
+            return eArt === tArt;
+        }
+
+        function isSongLiked(title, artist, videoId = '') {
+            const target = { title, artist, videoId };
+            return getLikedSongs().some(s => matchesLikedSong(s, target));
         }
 
         async function downloadAndSaveSong(songMeta, triggerFileSave = false) {
@@ -901,38 +926,58 @@ function onPlayerStateChange(event) {
             }
         }
 
-        function toggleLike(songObjOverride = null) {
-            const targetSong = songObjOverride || currentSongMeta;
-            if (!targetSong) return;
-            const liked = getLikedSongs();
-            const idx = liked.findIndex(s => s.title === targetSong.title && s.artist === targetSong.artist);
-            
-            let isLiking = false;
-            if (idx === -1) {
-                liked.unshift({ ...targetSong, likedAt: new Date().toISOString() });
-                isLiking = true;
-                if (!songObjOverride || (currentSongMeta && currentSongMeta.title === targetSong.title)) setLikeUI(true);
-                showToast('Added to Liked Songs  ');
-                // Auto-download disabled
-            } else {
-                liked.splice(idx, 1);
-                if (!songObjOverride || (currentSongMeta && currentSongMeta.title === targetSong.title)) setLikeUI(false);
-                showToast('Removed from Liked Songs');
-            }
-            saveLikedSongs(liked);
-            
-            // Backend sync
+        function syncLikeBackend(targetSong, isLiking) {
+            const vid = getLikedItemId(targetSong);
             fetch('/api/library/likes/toggle', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({
-                    video_id: targetSong.videoId || targetSong.id || '',
-                    title: targetSong.title,
-                    artist: targetSong.artist,
-                    cover: targetSong.cover || ''
+                    video_id: vid,
+                    title: targetSong.title || '',
+                    artist: targetSong.artist || '',
+                    cover: targetSong.cover || targetSong.thumbnail || ''
                 })
             }).catch(e => console.error(e));
+            if (vid && /^[a-zA-Z0-9_-]{11}$/.test(vid)) {
+                fetch('/api/like_song', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ id: vid, action: isLiking ? 'LIKE' : 'INDIFFERENT' })
+                }).catch(() => {});
+            }
         }
+
+        function toggleLike(songObjOverride = null) {
+            const targetSong = songObjOverride || currentSongMeta;
+            if (!targetSong || (!targetSong.title && !getLikedItemId(targetSong))) return;
+            const liked = getLikedSongs();
+            const exists = liked.some(s => matchesLikedSong(s, targetSong));
+            const vid = getLikedItemId(targetSong);
+            const normalizedEntry = {
+                ...targetSong,
+                id: vid || targetSong.id || '',
+                videoId: vid || targetSong.videoId || '',
+                likedAt: new Date().toISOString()
+            };
+
+            let nextLiked;
+            let isLiking = false;
+            if (!exists) {
+                nextLiked = [normalizedEntry, ...liked];
+                isLiking = true;
+                if (!songObjOverride || (currentSongMeta && matchesLikedSong(currentSongMeta, targetSong))) setLikeUI(true);
+                showToast('Added to Liked Songs');
+            } else {
+                nextLiked = liked.filter(s => !matchesLikedSong(s, targetSong));
+                if (!songObjOverride || (currentSongMeta && matchesLikedSong(currentSongMeta, targetSong))) setLikeUI(false);
+                showToast('Removed from Liked Songs');
+            }
+            saveLikedSongs(nextLiked);
+            if (typeof renderLikedSongs === 'function') renderLikedSongs();
+            if (typeof updateLibraryStats === 'function') updateLibraryStats();
+            syncLikeBackend(targetSong, isLiking);
+        }
+        window.toggleLike = toggleLike;
 
         function setLikeUI(isLiked) {
             const likeBtn = document.getElementById('like-btn');
@@ -1185,23 +1230,29 @@ function onPlayerStateChange(event) {
             }
 
             const buildRow = (song, idx) => {
-                const vid = song.videoId || song.id || '';
-                const coverUrl = song.cover || song.thumbnail || (vid ? `https://i.ytimg.com/vi/${vid}/hqdefault.jpg` : 'default_cover.jpg');
+                const vid = getLikedItemId(song);
+                const coverUrl = song.cover || song.thumbnail || (vid && /^[a-zA-Z0-9_-]{11}$/.test(vid) ? `https://i.ytimg.com/vi/${vid}/hqdefault.jpg` : 'default_cover.jpg');
                 const row = document.createElement('div');
                 row.className = 'lib-track-row';
                 row.innerHTML = `
                     <div class="lib-track-idx">${idx + 1}</div>
-                    <img src="${coverUrl}" class="lib-track-cover" onerror="this.src='default_cover.jpg'" alt="${song.title}">
+                    <img src="${coverUrl}" class="lib-track-cover" onerror="this.src='default_cover.jpg'" alt="">
                     <div class="lib-track-info">
-                        <div class="lib-track-title">${song.title}</div>
-                        <div class="lib-track-artist">${song.artist || 'Unknown Artist'}</div>
+                        <div class="lib-track-title"></div>
+                        <div class="lib-track-artist"></div>
                     </div>
                     <div class="lib-track-actions">
-                        <button class="lib-track-btn liked" title="Remove from Liked" onclick="event.stopPropagation(); window.toggleLikeFromLib('${vid}', '${encodeURIComponent(song.title)}')">
+                        <button type="button" class="lib-track-btn liked" title="Remove from Liked" aria-label="Remove from Liked">
                             <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
                         </button>
                     </div>
                 `;
+                row.querySelector('.lib-track-title').textContent = song.title || '';
+                row.querySelector('.lib-track-artist').textContent = song.artist || 'Unknown Artist';
+                row.querySelector('.lib-track-btn')?.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    window.toggleLikeFromLib(vid, encodeURIComponent(song.title || ''), song.artist || '');
+                });
                 row.addEventListener('click', () => {
                     queueList.length = 0;
                     liked.forEach(s => queueList.push({ title: s.title, artist: s.artist, cover: s.cover || '', videoId: s.videoId || s.id || '' }));
@@ -1226,23 +1277,18 @@ function onPlayerStateChange(event) {
             }
         }
 
-        window.toggleLikeFromLib = function(videoId, encodedTitle) {
-            const title = decodeURIComponent(encodedTitle);
+        window.toggleLikeFromLib = function(videoId, encodedTitle, artist = '') {
+            let title = '';
+            try { title = decodeURIComponent(encodedTitle || ''); } catch(_) { title = encodedTitle || ''; }
+            const target = { videoId: videoId || '', title, artist };
             const liked = getLikedSongs();
-            const idx = liked.findIndex(s => s.title === title || (videoId && (s.videoId === videoId || s.id === videoId)));
-            if (idx !== -1) {
-                liked.splice(idx, 1);
-                saveLikedSongs(liked);
-                if (videoId) {
-                    fetch('/api/library/likes/toggle', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ video_id: videoId, title, artist: '', cover: '' })
-                    }).catch(() => {});
-                }
+            const nextLiked = liked.filter(s => !matchesLikedSong(s, target));
+            if (nextLiked.length !== liked.length) {
+                saveLikedSongs(nextLiked);
+                syncLikeBackend(target, false);
                 renderLikedSongs();
                 updateLibraryStats();
-                if (currentSongMeta && currentSongMeta.title === title) setLikeUI(false);
+                if (currentSongMeta && matchesLikedSong(currentSongMeta, target)) setLikeUI(false);
                 showToast('Removed from Liked Songs');
             }
         };
