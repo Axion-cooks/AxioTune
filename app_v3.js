@@ -1684,6 +1684,132 @@ function onPlayerStateChange(event) {
             showToast(`Playlist "${name}" created!`);
         };
 
+        window.detectImportPlatform = function(rawUrl) {
+            const low = String(rawUrl || '').trim().toLowerCase();
+            if (!low) return '';
+            if (low.includes('spotify.com') || low.includes('spotify.link') || low.includes('spotify:')) return 'spotify';
+            if (low.includes('music.apple.com')) return 'apple';
+            if (low.includes('youtube.com') || low.includes('youtu.be') || low.includes('music.youtube.com')) return 'youtube';
+            if (low.includes('soundcloud.com')) return 'soundcloud';
+            if (low.includes('jiosaavn.com') || low.includes('saavn.com')) return 'jiosaavn';
+            if (/^https?:\/\//i.test(low)) return 'generic';
+            return '';
+        };
+
+        window.onImportUrlInput = function(val) {
+            const detected = window.detectImportPlatform(val);
+            document.querySelectorAll('#import-platform-badges .import-platform-chip').forEach(chip => {
+                chip.classList.toggle('active', Boolean(detected && chip.dataset.platform === detected));
+            });
+            const statusEl = document.getElementById('import-playlist-status');
+            if (statusEl && statusEl.classList.contains('is-error')) {
+                statusEl.style.display = 'none';
+                statusEl.classList.remove('is-error');
+            }
+        };
+
+        window.openImportPlaylistModal = function() {
+            const modal = document.getElementById('import-playlist-modal');
+            const urlInput = document.getElementById('modal-import-playlist-url');
+            const nameInput = document.getElementById('modal-import-playlist-name');
+            const statusEl = document.getElementById('import-playlist-status');
+            const btn = document.getElementById('modal-confirm-import-pl-btn');
+            if (urlInput) urlInput.value = '';
+            if (nameInput) nameInput.value = '';
+            if (statusEl) {
+                statusEl.style.display = 'none';
+                statusEl.classList.remove('is-error');
+                statusEl.innerHTML = '';
+            }
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = 'Import Playlist';
+            }
+            window.onImportUrlInput('');
+            if (modal) {
+                modal.style.display = 'flex';
+                if (urlInput) setTimeout(() => urlInput.focus(), 60);
+            }
+        };
+
+        window.closeImportPlaylistModal = function() {
+            const modal = document.getElementById('import-playlist-modal');
+            if (modal) modal.style.display = 'none';
+        };
+
+        window.submitImportPlaylist = async function() {
+            const urlInput = document.getElementById('modal-import-playlist-url');
+            const nameInput = document.getElementById('modal-import-playlist-name');
+            const statusEl = document.getElementById('import-playlist-status');
+            const btn = document.getElementById('modal-confirm-import-pl-btn');
+            const url = urlInput ? urlInput.value.trim() : '';
+            const customName = nameInput ? nameInput.value.trim() : '';
+
+            const showStatus = (msg, isErr = false, loading = false) => {
+                if (!statusEl) return;
+                statusEl.style.display = 'flex';
+                statusEl.classList.toggle('is-error', isErr);
+                statusEl.innerHTML = '';
+                if (loading) {
+                    const spin = document.createElement('span');
+                    spin.className = 'import-spinner';
+                    statusEl.appendChild(spin);
+                }
+                const txt = document.createElement('span');
+                txt.textContent = msg;
+                statusEl.appendChild(txt);
+            };
+
+            if (!url || !/^https?:\/\//i.test(url)) {
+                showStatus('Paste a valid http(s) playlist link to import.', true, false);
+                if (urlInput) urlInput.focus();
+                return;
+            }
+
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Importing...';
+            }
+            showStatus('Fetching tracks and matching audio streams...', false, true);
+
+            try {
+                const res = await fetch('/api/library/playlists/import', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url, name: customName || null })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || data.status !== 'success' || !data.playlist) {
+                    throw new Error(data.detail || data.message || 'Could not import playlist from that link.');
+                }
+
+                const imported = data.playlist;
+                const playlists = getPlaylists().filter(p => String(p.id) !== String(imported.id));
+                playlists.unshift({
+                    id: imported.id,
+                    name: imported.name,
+                    cover: imported.cover || '',
+                    songs: Array.isArray(imported.songs) ? imported.songs : [],
+                    createdAt: new Date().toISOString()
+                });
+                savePlaylists(playlists);
+                renderPlaylists();
+                renderFullLibrary();
+                updateLibraryStats();
+                window.closeImportPlaylistModal();
+                showToast(`Imported "${imported.name}" (${data.imported_count || imported.songs?.length || 0} tracks)`);
+                if (typeof window.openPlaylistPage === 'function') {
+                    window.openPlaylistPage(imported.id);
+                }
+            } catch (err) {
+                showStatus(err.message || 'Import failed. Check that the playlist is public.', true, false);
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'Import Playlist';
+                }
+            }
+        };
+
         window.setPlayPauseUI = function(isPlaying) {
             if (typeof setBhIcon === 'function') setBhIcon(!!isPlaying);
             if (miniPlayPauseBtn) {

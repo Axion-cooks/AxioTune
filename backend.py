@@ -3853,6 +3853,344 @@ def remove_playlist_track(pl_id: int, video_id: str):
     conn.close()
     return {"status": "success"}
 
+
+class PlaylistImportRequest(BaseModel):
+    url: str
+    name: Optional[str] = None
+
+
+_IMPORT_HTTP_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
+
+def _detect_playlist_platform(raw_url: str) -> str:
+    low = (raw_url or "").strip().lower()
+    if any(h in low for h in ("youtube.com", "youtu.be", "music.youtube.com")):
+        return "youtube"
+    if any(h in low for h in ("spotify.com", "spotify.link", "spotify:")):
+        return "spotify"
+    if "music.apple.com" in low:
+        return "apple"
+    if "soundcloud.com" in low:
+        return "soundcloud"
+    if any(h in low for h in ("jiosaavn.com", "saavn.com")):
+        return "jiosaavn"
+    return "generic"
+
+
+async def _expand_short_url(url: str) -> str:
+    try:
+        resp = await _COVER_CLIENT.get(url, headers=_IMPORT_HTTP_HEADERS, timeout=8.0, follow_redirects=True)
+        return str(resp.url)
+    except Exception:
+        return url
+
+
+def _extract_yt_playlist_tracks(pl_id: str) -> tuple[str, List[Dict[str, Any]]]:
+    if not ytmusic:
+        raise HTTPException(status_code=503, detail="YouTube Music engine is not initialized.")
+    pl = ytmusic.get_playlist(pl_id, limit=150)
+    pl_title = (pl.get("title") or "Imported YouTube Playlist").strip()
+    tracks: List[Dict[str, Any]] = []
+    for t in (pl.get("tracks") or [])[:120]:
+        vid = t.get("videoId")
+        if not vid:
+            continue
+        artists = ", ".join(a.get("name", "") for a in (t.get("artists") or []) if a.get("name")) or "Unknown Artist"
+        thumbs = t.get("thumbnails") or []
+        cover = thumbs[-1].get("url", "") if thumbs else ""
+        tracks.append({
+            "id": vid,
+            "videoId": vid,
+            "title": (t.get("title") or "Unknown Title").strip(),
+            "artist": artists,
+            "cover": cover,
+            "query": f"{t.get('title', '')} {artists}".strip(),
+        })
+    return pl_title, tracks
+
+
+async def _extract_spotify_tracks(url: str) -> tuple[str, List[Dict[str, str]]]:
+    if "spotify.link" in url.lower() or "spoti.fi" in url.lower():
+        url = await _expand_short_url(url)
+    m = re.search(r"spotify\.com/(?:intl-[a-z]{2}/)?(playlist|album)/([A-Za-z0-9]+)", url)
+    if not m:
+        raise HTTPException(status_code=400, detail="Unsupported Spotify link. Paste a public playlist or album URL.")
+    kind, item_id = m.group(1), m.group(2)
+    embed_url = f"https://open.spotify.com/embed/{kind}/{item_id}"
+    resp = await _COVER_CLIENT.get(embed_url, headers=_IMPORT_HTTP_HEADERS, timeout=10.0, follow_redirects=True)
+    if resp.status_code != 200:
+        raise HTTPException(status_code=502, detail="Could not reach Spotify playlist page.")
+    next_m = re.search(r'<script[^>]*id="__NEXT_DATA__"[^>]*>(.*?)</script>', resp.text, re.S)
+    if not next_m:
+        raise HTTPException(status_code=422, detail="Spotify playlist is private or unavailable.")
+    payload = json.loads(next_m.group(1))
+    entity = (
+        payload.get("props", {})
+        .get("pageProps", {})
+        .get("state", {})
+        .get("data", {})
+        .get("entity", {})
+    )
+    pl_title = (entity.get("name") or entity.get("title") or "Imported Spotify Playlist").strip()
+    raw_list = entity.get("trackList") or []
+    tracks: List[Dict[str, str]] = []
+    for item in raw_list[:100]:
+        title = (item.get("title") or "").strip()
+        artist = (item.get("subtitle") or "").strip()
+        if title:
+            tracks.append({"title": title, "artist": artist or "Unknown Artist"})
+    return pl_title, tracks
+
+
+async def _extract_apple_music_tracks(url: str) -> tuple[str, List[Dict[str, str]]]:
+    m = re.search(r"music\.apple\.com/([a-z]{2})/(playlist|album)/[^/]+/([a-zA-Z0-9.\-]+)", url)
+    if not m:
+        raise HTTPException(status_code=400, detail="Unsupported Apple Music link. Paste a playlist or album URL.")
+    storefront, kind, item_id = m.group(1), m.group(2), m.group(3)
+    token = await _get_apple_music_web_token()
+    if token:
+        data = await _am_catalog_get(f"/v1/catalog/{storefront}/{kind}s/{item_id}", {"include": "tracks"}, token)
+        if data and data.get("data"):
+            node = data["data"][0]
+            attrs = node.get("attributes") or {}
+            pl_title = (attrs.get("name") or "Imported Apple Music Playlist").strip()
+            rel_tracks = (node.get("relationships") or {}).get("tracks", {}).get("data") or []
+            tracks: List[Dict[str, str]] = []
+            for tr in rel_tracks[:100]:
+                ta = tr.get("attributes") or {}
+                title = (ta.get("name") or "").strip()
+                artist = (ta.get("artistName") or "").strip()
+                if title:
+                    tracks.append({"title": title, "artist": artist or "Unknown Artist"})
+            if tracks:
+                return pl_title, tracks
+
+    resp = await _COVER_CLIENT.get(url, headers=_IMPORT_HTTP_HEADERS, timeout=10.0, follow_redirects=True)
+    if resp.status_code != 200:
+        raise HTTPException(status_code=422, detail="Could not fetch Apple Music playlist.")
+    return _extract_jsonld_tracks(resp.text, "Imported Apple Music Playlist")
+
+
+async def _extract_soundcloud_tracks(url: str) -> tuple[str, List[Dict[str, str]]]:
+    if "on.soundcloud.com" in url.lower():
+        url = await _expand_short_url(url)
+    resp = await _COVER_CLIENT.get(url, headers=_IMPORT_HTTP_HEADERS, timeout=10.0, follow_redirects=True)
+    if resp.status_code != 200:
+        raise HTTPException(status_code=502, detail="Could not fetch SoundCloud playlist.")
+    hyd_m = re.search(r"window\.__sc_hydration\s*=\s*(\[.*?\]);\s*</script>", resp.text, re.S)
+    if hyd_m:
+        try:
+            blocks = json.loads(hyd_m.group(1))
+            for blk in blocks:
+                if blk.get("hydratable") == "playlist":
+                    pdata = blk.get("data") or {}
+                    pl_title = (pdata.get("title") or "Imported SoundCloud Set").strip()
+                    tracks: List[Dict[str, str]] = []
+                    for tr in (pdata.get("tracks") or [])[:100]:
+                        title = (tr.get("title") or "").strip()
+                        artist = ((tr.get("user") or {}).get("username") or "").strip()
+                        if title:
+                            tracks.append({"title": title, "artist": artist or "SoundCloud Artist"})
+                    if tracks:
+                        return pl_title, tracks
+        except Exception:
+            pass
+    return _extract_jsonld_tracks(resp.text, "Imported SoundCloud Set")
+
+
+async def _extract_jiosaavn_tracks(url: str) -> tuple[str, List[Dict[str, str]]]:
+    parsed = urllib.parse.urlparse(url)
+    parts = [p for p in parsed.path.split("/") if p]
+    if len(parts) >= 2:
+        token = parts[-1]
+        kind = "album" if "album" in parts else "playlist"
+        api_url = f"https://www.jiosaavn.com/api.php?__call=webapi.get&token={urllib.parse.quote(token)}&type={kind}&_format=json&_marker=0"
+        resp = await _COVER_CLIENT.get(api_url, headers=_IMPORT_HTTP_HEADERS, timeout=10.0)
+        if resp.status_code == 200:
+            try:
+                data = resp.json()
+                pl_title = (data.get("listname") or data.get("title") or "Imported JioSaavn Playlist").strip()
+                raw_songs = data.get("songs") or data.get("list") or []
+                tracks: List[Dict[str, str]] = []
+                for s in raw_songs[:100]:
+                    title = (s.get("song") or s.get("title") or "").strip()
+                    artist = (s.get("primary_artists") or s.get("singers") or "").strip()
+                    if title:
+                        tracks.append({"title": title, "artist": artist or "Unknown Artist"})
+                if tracks:
+                    return pl_title, tracks
+            except Exception:
+                pass
+    resp = await _COVER_CLIENT.get(url, headers=_IMPORT_HTTP_HEADERS, timeout=10.0, follow_redirects=True)
+    return _extract_jsonld_tracks(resp.text if resp.status_code == 200 else "", "Imported JioSaavn Playlist")
+
+
+def _extract_jsonld_tracks(html_text: str, fallback_title: str) -> tuple[str, List[Dict[str, str]]]:
+    import html as html_lib
+    pl_title = fallback_title
+    tracks: List[Dict[str, str]] = []
+    for raw_json in re.findall(r'<script[^>]*type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', html_text, re.S | re.I):
+        try:
+            obj = json.loads(raw_json.strip())
+        except Exception:
+            continue
+        nodes = obj if isinstance(obj, list) else [obj]
+        for node in nodes:
+            if not isinstance(node, dict):
+                continue
+            if node.get("name") and pl_title == fallback_title:
+                pl_title = html_lib.unescape(str(node["name"])).strip()
+            raw_items = node.get("track") or node.get("tracks") or node.get("itemListElement") or []
+            if isinstance(raw_items, dict):
+                raw_items = raw_items.get("itemListElement") or []
+            for entry in raw_items[:100]:
+                item = entry.get("item", entry) if isinstance(entry, dict) else None
+                if not isinstance(item, dict):
+                    continue
+                title = html_lib.unescape(str(item.get("name") or "")).strip()
+                by_artist = item.get("byArtist") or item.get("author") or {}
+                if isinstance(by_artist, list) and by_artist:
+                    by_artist = by_artist[0]
+                artist = html_lib.unescape(str(by_artist.get("name") if isinstance(by_artist, dict) else by_artist or "")).strip()
+                if title:
+                    tracks.append({"title": title, "artist": artist or "Unknown Artist"})
+            if tracks:
+                return pl_title, tracks
+    return pl_title, tracks
+
+
+async def _extract_generic_tracks(url: str) -> tuple[str, List[Dict[str, str]]]:
+    resp = await _COVER_CLIENT.get(url, headers=_IMPORT_HTTP_HEADERS, timeout=10.0, follow_redirects=True)
+    if resp.status_code != 200:
+        raise HTTPException(status_code=422, detail="Unable to reach the provided playlist URL.")
+    text = resp.text or ""
+    if "#EXTM3U" in text or "#EXTINF:" in text:
+        tracks: List[Dict[str, str]] = []
+        for m in re.finditer(r"#EXTINF:[^,]*,(.+)", text):
+            raw = m.group(1).strip()
+            if " - " in raw:
+                artist, title = raw.split(" - ", 1)
+            else:
+                artist, title = "Unknown Artist", raw
+            if title.strip():
+                tracks.append({"title": title.strip(), "artist": artist.strip()})
+        return "Imported M3U Playlist", tracks[:100]
+    return _extract_jsonld_tracks(text, "Imported Playlist")
+
+
+async def _resolve_imported_tracks_fast(raw_tracks: List[Dict[str, str]]) -> List[Dict[str, Any]]:
+    if not ytmusic:
+        raise HTTPException(status_code=503, detail="YouTube Music engine is not initialized.")
+    sem = asyncio.Semaphore(10)
+
+    async def _match_one(item: Dict[str, str]) -> Optional[Dict[str, Any]]:
+        title = (item.get("title") or "").strip()
+        artist = (item.get("artist") or "").strip()
+        if not title:
+            return None
+        query = f"{title} {artist}".strip() if artist and artist != "Unknown Artist" else title
+        async with sem:
+            try:
+                hits = await asyncio.to_thread(ytmusic.search, query, "songs", None, 1)
+                if not hits:
+                    hits = await asyncio.to_thread(ytmusic.search, query, None, None, 1)
+            except Exception:
+                hits = []
+        if not hits:
+            return None
+        hit = hits[0]
+        vid = hit.get("videoId")
+        if not vid:
+            return None
+        thumbs = hit.get("thumbnails") or []
+        cover = thumbs[-1].get("url", "") if thumbs else ""
+        hit_artists = ", ".join(a.get("name", "") for a in (hit.get("artists") or []) if a.get("name"))
+        return {
+            "id": vid,
+            "videoId": vid,
+            "title": hit.get("title") or title,
+            "artist": hit_artists or artist or "Unknown Artist",
+            "cover": cover,
+            "query": f"{hit.get('title') or title} {hit_artists or artist}".strip(),
+        }
+
+    results = await asyncio.gather(*(_match_one(t) for t in raw_tracks[:100]), return_exceptions=True)
+    resolved: List[Dict[str, Any]] = []
+    seen_ids = set()
+    for res in results:
+        if isinstance(res, dict) and res.get("videoId") and res["videoId"] not in seen_ids:
+            seen_ids.add(res["videoId"])
+            resolved.append(res)
+    return resolved
+
+
+@app.post("/api/library/playlists/import")
+async def import_playlist_from_url(req: PlaylistImportRequest):
+    url = (req.url or "").strip()
+    if not url or not re.match(r"^https?://", url, re.I):
+        raise HTTPException(status_code=400, detail="Please paste a valid http(s) playlist link.")
+
+    platform = _detect_playlist_platform(url)
+    direct_tracks: List[Dict[str, Any]] = []
+    raw_tracks: List[Dict[str, str]] = []
+    extracted_title = "Imported Playlist"
+
+    if platform == "youtube":
+        parsed = urllib.parse.urlparse(url)
+        qs = urllib.parse.parse_qs(parsed.query)
+        pl_id = (qs.get("list") or [""])[0]
+        if not pl_id:
+            raise HTTPException(status_code=400, detail="YouTube link must include a playlist ID (list=...).")
+        extracted_title, direct_tracks = await asyncio.to_thread(_extract_yt_playlist_tracks, pl_id)
+    elif platform == "spotify":
+        extracted_title, raw_tracks = await _extract_spotify_tracks(url)
+    elif platform == "apple":
+        extracted_title, raw_tracks = await _extract_apple_music_tracks(url)
+    elif platform == "soundcloud":
+        extracted_title, raw_tracks = await _extract_soundcloud_tracks(url)
+    elif platform == "jiosaavn":
+        extracted_title, raw_tracks = await _extract_jiosaavn_tracks(url)
+    else:
+        extracted_title, raw_tracks = await _extract_generic_tracks(url)
+
+    resolved_tracks = direct_tracks if direct_tracks else await _resolve_imported_tracks_fast(raw_tracks)
+    if not resolved_tracks:
+        raise HTTPException(status_code=422, detail="No playable tracks could be extracted from that link. Make sure the playlist is public.")
+
+    base_name = (req.name or "").strip() or extracted_title or "Imported Playlist"
+    conn = get_db()
+    final_name = base_name
+    suffix = 2
+    while conn.execute("SELECT id FROM playlists WHERE LOWER(name) = LOWER(?)", (final_name,)).fetchone():
+        final_name = f"{base_name} ({suffix})"
+        suffix += 1
+
+    cursor = conn.cursor()
+    cursor.execute("INSERT INTO playlists (name) VALUES (?)", (final_name,))
+    pl_id = cursor.lastrowid
+    cursor.executemany(
+        "INSERT INTO playlist_tracks (playlist_id, video_id, title, artist, cover, position) VALUES (?, ?, ?, ?, ?, ?)",
+        [(pl_id, t["videoId"], t["title"], t["artist"], t["cover"], idx) for idx, t in enumerate(resolved_tracks)],
+    )
+    conn.commit()
+    conn.close()
+
+    return {
+        "status": "success",
+        "platform": platform,
+        "imported_count": len(resolved_tracks),
+        "total_found": len(direct_tracks) if direct_tracks else len(raw_tracks),
+        "playlist": {
+            "id": pl_id,
+            "name": final_name,
+            "cover": resolved_tracks[0]["cover"] if resolved_tracks else "",
+            "songs": resolved_tracks,
+        },
+    }
+
 @app.post("/api/sync_library")
 async def sync_library():
     if not ytmusic:

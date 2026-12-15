@@ -55,7 +55,7 @@
     <!-- Load YouTube IFrame API asynchronously without blocking HTML parsing -->
     <script src="https://www.youtube.com/iframe_api" async></script>
     
-    <link rel="stylesheet" href="style_mobile_fix_v4.css?v=391">
+    <link rel="stylesheet" href="style_mobile_fix_v4.css?v=392">
     <link rel="stylesheet" href="desktop_stacks.css?v=5" media="(min-width: 769px)">
     <link rel="stylesheet" href="braccato_unison.css?v=1">
     <link rel="manifest" href="manifest.json">
@@ -3307,6 +3307,20 @@
                             <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
                         </button>
                     </div>
+
+                    <!-- Import Playlist Quick Card -->
+                    <div class="lib-hero-card lib-hero-import-card" onclick="window.openImportPlaylistModal()">
+                        <div class="lib-hero-gradient-import">
+                            <svg viewBox="0 0 24 24" class="lib-hero-icon"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+                        </div>
+                        <div class="lib-hero-details">
+                            <div class="lib-hero-title">Import Playlist</div>
+                            <div class="lib-hero-sub">Spotify, Apple, YT &amp; more</div>
+                        </div>
+                        <button class="lib-hero-play-btn" title="Import Playlist Link" onclick="event.stopPropagation(); window.openImportPlaylistModal()">
+                            <svg viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Panels Container -->
@@ -3342,7 +3356,13 @@
                     <div id="lib-panel-playlists" class="lib-panel" style="display:none;">
                         <div class="lib-panel-subhdr">
                             <span id="playlists-count-label" class="lib-count-label">0 Playlists</span>
-                            <button class="lib-btn-primary" onclick="window.openCreatePlaylistModal()">+ Create Playlist</button>
+                            <div class="lib-panel-actions">
+                                <button class="lib-btn-glass" id="lib-import-pl-btn" onclick="window.openImportPlaylistModal()">
+                                    <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>
+                                    Import Link
+                                </button>
+                                <button class="lib-btn-primary" onclick="window.openCreatePlaylistModal()">+ Create Playlist</button>
+                            </div>
                         </div>
                         <div id="playlists-list" class="lib-grid-playlists"></div>
                     </div>
@@ -3401,6 +3421,53 @@
                 <div class="lib-modal-actions">
                     <button class="lib-btn-glass" onclick="window.closeCreatePlaylistModal()">Cancel</button>
                     <button class="lib-btn-primary" id="modal-confirm-create-pl-btn" onclick="window.submitCreatePlaylist()">Create</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sleek Apple Glass Modal for Importing External Playlists -->
+        <div id="import-playlist-modal" class="lib-modal-backdrop" style="display:none;" onclick="if(event.target===this) window.closeImportPlaylistModal()">
+            <div class="lib-modal-card lib-import-modal-card">
+                <div class="lib-modal-header">
+                    <h3>Import Playlist</h3>
+                    <button class="lib-modal-close" onclick="window.closeImportPlaylistModal()">✕</button>
+                </div>
+                <div class="import-platform-strip" id="import-platform-badges" aria-label="Supported Music Platforms">
+                    <div class="import-platform-chip" data-platform="spotify" title="Spotify">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.58 14.42a.62.62 0 0 1-.85.2c-2.34-1.43-5.28-1.75-8.75-.96a.62.62 0 0 1-.28-1.22c3.8-.87 7.05-.5 9.68 1.11.29.18.38.56.2.87zm1.22-2.72a.78.78 0 0 1-1.07.26c-2.68-1.65-6.77-2.12-9.94-1.16a.78.78 0 0 1-.45-1.5c3.62-1.1 8.13-.57 11.2 1.32.37.23.48.71.26 1.08zm.1-2.83c-3.22-1.91-8.52-2.09-11.59-1.16a.94.94 0 1 1-.54-1.8c3.52-1.07 9.38-.86 13.08 1.34a.94.94 0 0 1-.95 1.62z"/></svg>
+                        <span>Spotify</span>
+                    </div>
+                    <div class="import-platform-chip" data-platform="apple" title="Apple Music">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 3.2v11.1c0 1.88-1.38 3.2-3.22 3.2-1.64 0-2.78-1.05-2.78-2.48 0-1.54 1.28-2.55 3.12-2.74l1.38-.14V7.2l-6 1.25v7.65c0 1.88-1.38 3.2-3.22 3.2-1.64 0-2.78-1.05-2.78-2.48 0-1.54 1.28-2.55 3.12-2.74L8.5 13.94V5.3c0-.58.41-1.09.98-1.21l7-1.48c.56-.12 1.02.31 1.02.89z"/></svg>
+                        <span>Apple</span>
+                    </div>
+                    <div class="import-platform-chip" data-platform="youtube" title="YouTube Music">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 15.2a5.2 5.2 0 1 1 0-10.4 5.2 5.2 0 0 1 0 10.4zm0-9.2a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm-1.4 6.2V9.8L14.8 12l-4.2 2.2z"/></svg>
+                        <span>YT Music</span>
+                    </div>
+                    <div class="import-platform-chip" data-platform="soundcloud" title="SoundCloud">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.6 8.2a4.3 4.3 0 0 1 4.1 3c.3-.08.62-.12.95-.12a3.35 3.35 0 0 1 0 6.7H11.5v-9.58h.1zm-2.1.95v8.63H8.3V9.5c.38-.18.78-.3 1.2-.35zm-2.4 1.15v7.48H5.9v-6.9c.36-.25.76-.45 1.2-.58zm-2.4 1.45v6.03H3.6a2.3 2.3 0 0 1-.1-4.58c.35-.62.77-1.08 1.2-1.45z"/></svg>
+                        <span>SoundCloud</span>
+                    </div>
+                    <div class="import-platform-chip" data-platform="jiosaavn" title="JioSaavn">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-2.1a6.9 6.9 0 1 1-6.9-6.9V3zm0 3.8a5.2 5.2 0 1 0 5.2 5.2h-2a3.2 3.2 0 1 1-3.2-3.2v-2zm-.4 3.4v4.6a1.7 1.7 0 1 1-1.2-1.6v-2.1l4.4-1.1v5a1.7 1.7 0 1 1-1.2-1.6v-2.2l-2 .5z"/></svg>
+                        <span>JioSaavn</span>
+                    </div>
+                    <div class="import-platform-chip" data-platform="generic" title="Public Link / M3U">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>
+                        <span>Any Link</span>
+                    </div>
+                </div>
+                <div class="lib-modal-body">
+                    <label class="lib-modal-label" for="modal-import-playlist-url">Playlist or Album Link</label>
+                    <input type="url" id="modal-import-playlist-url" class="lib-modal-input" placeholder="Paste Spotify, Apple Music, YouTube, SoundCloud, or JioSaavn URL" oninput="window.onImportUrlInput(this.value)" onkeydown="if(event.key==='Enter') window.submitImportPlaylist()">
+                    <label class="lib-modal-label" for="modal-import-playlist-name">Custom Name (Optional)</label>
+                    <input type="text" id="modal-import-playlist-name" class="lib-modal-input import-name-input" placeholder="Leave blank to use original playlist title" maxlength="60" onkeydown="if(event.key==='Enter') window.submitImportPlaylist()">
+                    <div id="import-playlist-status" class="import-status-row" style="display:none;"></div>
+                </div>
+                <div class="lib-modal-actions">
+                    <button class="lib-btn-glass" onclick="window.closeImportPlaylistModal()">Cancel</button>
+                    <button class="lib-btn-primary" id="modal-confirm-import-pl-btn" onclick="window.submitImportPlaylist()">Import Playlist</button>
                 </div>
             </div>
         </div>
@@ -4285,7 +4352,7 @@
     </nav>
 
     <script src="braccato_unison_bundle.js?v=12"></script>
-    <script src="app_v3.js?v=379"></script>
+    <script src="app_v3.js?v=380"></script>
     <script src="desktop_stacks.js?v=6" defer></script>
     <script src="mobile_stacks.js?v=11" defer></script>
     <script>
