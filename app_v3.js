@@ -4,7 +4,7 @@ window._localNetworkIp = null;
 fetch('/api/ip').then(r => r.json()).then(data => { window._localNetworkIp = data.ip; }).catch(() => {});
 
 // Liquid Glass Loader HTML
-const TERMINAL_LOADER_HTML = `<div class="axio-glass-loader"><span class="axio-glass-spinner"></span><span class="axio-glass-loader-text">Loading...</span></div>`;
+const TERMINAL_LOADER_HTML = `<div class="axio-glass-loader" aria-label="Loading"><span class="axio-glass-spinner"></span></div>`;
 
 /* ══════════════════════════════════════════════════════════════════
    AXIOTUNE WEBGL SHADER ENGINE — Powered by Official Kawarp (@kawarp/core)
@@ -1286,7 +1286,7 @@ function onPlayerStateChange(event) {
             const safeLetter = typeof escapeHtml === 'function'
                 ? escapeHtml((initial || String(seed).trim().charAt(0) || 'P').toUpperCase())
                 : ((initial || String(seed).trim().charAt(0) || 'P').toUpperCase());
-            return `<div style="width:100%;height:100%;background:${grad.bg};display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;border-radius:inherit;overflow:hidden;border:1px solid rgba(255,255,255,0.08);box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),inset 0 -20px 40px rgba(0,0,0,0.45);"><div style="position:absolute;inset:0;background:radial-gradient(circle at 24% 18%, rgba(255,255,255,0.12) 0%, transparent 58%);pointer-events:none;"></div><svg viewBox="0 0 24 24" style="width:32%;height:32%;fill:rgba(255,255,255,0.86);margin-bottom:6px;"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg><span style="font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.62);letter-spacing:1.5px;text-transform:uppercase;">${safeLetter}</span></div>`;
+            return `<div style="width:100%;height:100%;background:${grad.bg};display:flex;align-items:center;justify-content:center;position:relative;border-radius:inherit;overflow:hidden;border:1px solid rgba(255,255,255,0.1);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),inset 0 -24px 48px rgba(0,0,0,0.48);"><div style="position:absolute;inset:0;background:radial-gradient(circle at 24% 20%, rgba(255,255,255,0.18) 0%, transparent 56%);pointer-events:none;"></div><span style="position:relative;font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-size:clamp(2.4rem,5vw,4.2rem);font-weight:400;line-height:1;color:rgba(255,255,255,0.88);letter-spacing:-0.03em;text-shadow:0 8px 24px rgba(0,0,0,0.36);">${safeLetter}</span></div>`;
         }
         window.getPlaylistFallbackHTML = getPlaylistFallbackHTML;
 
@@ -5242,7 +5242,7 @@ function onPlayerStateChange(event) {
 
             if (titleEl) {
                 titleEl.textContent = title;
-                const canLinkTitle = Boolean(title && !/ready to stream/i.test(title));
+                const canLinkTitle = Boolean(title && !/ready to stream|select a track/i.test(title));
                 titleEl.classList.toggle('is-link', canLinkTitle);
                 titleEl.onclick = canLinkTitle ? async (e) => {
                     e.stopPropagation();
@@ -9978,7 +9978,7 @@ function onPlayerStateChange(event) {
             const title = document.getElementById('track-title')?.textContent || '';
             const artist = document.getElementById('track-artist')?.textContent || '';
             const query = `${title} ${artist}`.trim();
-            if (!query || query === 'Apple Music Ready to stream' || query === 'AxioTune Ready to stream') return;
+            if (!query || /ready to stream|select a track/i.test(query)) return;
             openSongContextMenu(e, query);
         };
 
@@ -11782,7 +11782,7 @@ window.AxioLivePoster = (function () {
   async function resolveAndPlay(title, artist) {
     const cleanTitle = (title || '').trim();
     const cleanArtist = (artist || '').trim();
-    if (!cleanTitle || cleanTitle === 'AxioTune' || cleanArtist === 'Ready to stream') {
+    if (!cleanTitle || cleanTitle === 'AxioTune' || /ready to stream|select a track/i.test(cleanArtist)) {
       clearVideo();
       return;
     }
@@ -12151,6 +12151,33 @@ window.AxioLivePoster = (function () {
     }
   }
 
+  let hydratedStarterThumbs = false;
+  async function hydrateStarterArtistThumbs() {
+    if (hydratedStarterThumbs) return;
+    hydratedStarterThumbs = true;
+    const missing = artistCatalog.filter(a => !a.thumb);
+    if (!missing.length) return;
+    let updated = false;
+    await Promise.allSettled(missing.map(async art => {
+      try {
+        const res = await fetch(`/api/suggest?q=${encodeURIComponent(art.name)}&filter=artist`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = Array.isArray(data.results) ? data.results : [];
+        const match = list.find(r => r && r.thumb && r.title && r.title.toLowerCase() === art.name.toLowerCase()) || list.find(r => r && r.thumb);
+        if (match && match.thumb) {
+          art.thumb = match.thumb;
+          if (!art.browseId && match.browseId) art.browseId = match.browseId;
+          updated = true;
+        }
+      } catch(e) {}
+    }));
+    if (updated) {
+      const overlay = document.getElementById('axio-taste-onboarding');
+      if (overlay && !overlay.classList.contains('hidden')) renderArtistsGrid();
+    }
+  }
+
   window.openTasteOnboarding = function(allowEdit = false) {
     const overlay = document.getElementById('axio-taste-onboarding');
     if (!overlay) return;
@@ -12161,6 +12188,7 @@ window.AxioLivePoster = (function () {
     updateSummary();
     hideSearchResults();
     overlay.classList.remove('hidden');
+    hydrateStarterArtistThumbs();
   };
 
   window.closeTasteOnboarding = function() {
@@ -12397,8 +12425,6 @@ window.AxioLivePoster = (function () {
       return;
     }
 
-    const creditsEl = window.buildLyricsCreditsElement ? window.buildLyricsCreditsElement() : null;
-    if (creditsEl) body.appendChild(creditsEl);
     syncActiveDrawerLine(true);
   }
 
