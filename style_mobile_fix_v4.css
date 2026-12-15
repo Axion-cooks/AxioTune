@@ -5113,38 +5113,50 @@ body.offline-mode .offline-hide {
 
         /* ── MOOD RADIO SECTION ── */
         .mood-chips-row {
-            display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 20px 2px;
-            scrollbar-width: none;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            padding: 2px 0 18px 0;
         }
-        .mood-chips-row::-webkit-scrollbar { display: none; }
         .mood-chip {
-            display: inline-flex; align-items: center; gap: 8px;
-            padding: 9px 18px; border-radius: 999px; font-size: 0.86rem; font-weight: 600;
-            letter-spacing: -0.01em;
+            display: flex; align-items: center; justify-content: flex-start; gap: 10px;
+            padding: 13px 16px; border-radius: 14px; font-size: 0.9rem; font-weight: 600;
+            letter-spacing: -0.015em;
             white-space: nowrap; cursor: pointer;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            background: rgba(255, 255, 255, 0.055);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            color: rgba(255, 255, 255, 0.82);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.045);
+            color: rgba(255, 255, 255, 0.88);
             font-family: inherit;
-            transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease, color 0.2s ease;
+            text-align: left;
+            transition: background 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 150ms var(--ease-out), color 150ms var(--ease-out);
+        }
+        .mood-chip::before {
+            content: '';
+            width: 6px; height: 6px; border-radius: 50%;
+            background: rgba(255, 255, 255, 0.36);
             flex-shrink: 0;
+            transition: background 150ms ease, transform 150ms ease;
         }
         .mood-chip:hover {
-            transform: translateY(-2px);
-            background: rgba(255, 255, 255, 0.11);
-            border-color: rgba(255, 255, 255, 0.24);
+            transform: translateY(-1px);
+            background: rgba(255, 255, 255, 0.095);
+            border-color: rgba(255, 255, 255, 0.18);
             color: #ffffff;
         }
-        .mood-chip:active { transform: scale(0.97); }
+        .mood-chip:hover::before {
+            background: #ffffff;
+            transform: scale(1.2);
+        }
+        .mood-chip:active { transform: scale(0.98); }
         .mood-chip.loading { opacity: 0.6; pointer-events: none; }
         .mood-chip.active-mood {
             color: #0b0d12;
             background: #ffffff;
             border-color: #ffffff;
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-            transform: translateY(-1px);
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+        }
+        .mood-chip.active-mood::before {
+            background: #0b0d12;
         }
 
         /* ── IMPROVED PLAYLIST VIEW (Detail Modal) ── */
@@ -7798,12 +7810,12 @@ body.song-playing #ambient-wrapper {
     width: 32px; height: 32px; fill: white; margin-bottom: 8px;
 }
 
-/* --- Apple Music Circular Artists Section --- */
+/* --- Apple Music Circular Artists Section (Borderless Portraits) --- */
 .artist-circle-scroll-container {
     display: flex;
-    gap: 22px;
+    gap: 20px;
     overflow-x: auto;
-    padding: 10px 4px 20px 4px;
+    padding: 6px 4px 16px 4px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
 }
@@ -7812,61 +7824,52 @@ body.song-playing #ambient-wrapper {
 }
 
 .artist-circle-card {
-    flex: 0 0 135px;
+    flex: 0 0 132px;
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
     cursor: pointer;
-    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    contain: layout style;
+    transition: transform 180ms var(--ease-out);
 }
 .artist-circle-card:hover {
-    transform: translateY(-6px);
+    transform: translateY(-3px);
 }
 .artist-circle-card .artist-avatar-wrap {
     position: relative;
-    width: 120px;
-    height: 120px;
+    width: 124px;
+    height: 124px;
     border-radius: 50%;
     overflow: hidden;
     margin-bottom: 10px;
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
-    border: 2.5px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.44);
+    border: none;
     background: rgba(255, 255, 255, 0.05);
-    transition: all 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
 }
 .artist-circle-card:hover .artist-avatar-wrap {
-    border-color: rgba(255, 255, 255, 0.65);
-    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(255, 255, 255, 0.25);
-    transform: scale(1.06);
+    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.56);
+    transform: scale(1.03);
 }
 .artist-circle-card .artist-avatar-wrap img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
-    transition: transform 0.4s ease;
-}
-.artist-circle-card:hover .artist-avatar-wrap img {
-    transform: scale(1.08);
 }
 .artist-circle-card .artist-name-label {
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: #ffffff;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.92);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     width: 100%;
-    margin-bottom: 3px;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
 }
 .artist-circle-card .artist-sub-label {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.6);
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
+    display: none;
 }
 
 
@@ -10369,30 +10372,31 @@ body.player-screen-active #top-bar-wrapper { justify-content: flex-start !import
     left: 0;
     top: 50%;
     transform: translateY(-50%);
-    width: 14px;
-    height: 60px;
+    width: 18px;
+    height: 64px;
     display: flex;
     align-items: center;
     justify-content: flex-start;
     pointer-events: auto;
     cursor: pointer;
     z-index: 6;
-    transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+    transition: opacity 180ms ease, transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .bezel-notch-core {
     width: 3.5px;
-    height: 48px;
-    border-radius: 0 4px 4px 0;
-    background: var(--radial-color, var(--accent, #ff2d55));
-    box-shadow: 0 0 10px var(--radial-glow, rgba(var(--accent-rgb, 255, 45, 85), 0.75)),
-                0 0 20px var(--radial-glow, rgba(var(--accent-rgb, 255, 45, 85), 0.4));
-    transition: transform 0.2s ease, background-color 0.4s ease, box-shadow 0.4s ease;
+    height: 36px;
+    margin-left: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.24);
+    box-shadow: none;
+    transition: background-color 180ms ease, height 180ms ease, opacity 180ms ease;
 }
 
 .bezel-idle-notch:hover .bezel-notch-core {
-    width: 5px;
-    height: 54px;
+    width: 4px;
+    height: 44px;
+    background: rgba(255, 255, 255, 0.52);
 }
 
 .bezel-nav-container.is-expanded .bezel-idle-notch {

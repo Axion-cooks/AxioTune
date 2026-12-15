@@ -6507,19 +6507,23 @@ function onPlayerStateChange(event) {
             function navigateToAction(action) {
                 if (action === 'search') {
                     if (typeof showHome === 'function') showHome();
-                    const pcIn = document.getElementById('pch-search-input') || document.getElementById('song-search');
-                    if (pcIn) {
-                        pcIn.focus();
-                        pcIn.select?.();
-                    }
+                    setTimeout(() => {
+                        const pcIn = document.getElementById('pch-search-input') || document.getElementById('song-search');
+                        if (pcIn) {
+                            pcIn.focus();
+                            pcIn.select?.();
+                        }
+                    }, 30);
                 } else if (action === 'home') {
                     if (typeof showHome === 'function') showHome();
                     else if (typeof showScreenExcept === 'function') showScreenExcept('home-screen');
                 } else if (action === 'library' || action === 'liked' || action === 'artists' || action === 'playlists') {
                     if (typeof showLibrary === 'function') showLibrary();
                     else if (typeof showScreenExcept === 'function') showScreenExcept('library-screen');
-                    if (action !== 'library' && typeof switchLibraryTab === 'function') {
-                        switchLibraryTab(action);
+                    const tabTarget = action === 'library' ? 'overview' : action;
+                    if (typeof window.switchLibTab === 'function') {
+                        const tabBtn = document.querySelector(`#library-screen .lib-tab[data-tab="${tabTarget}"]`);
+                        window.switchLibTab(tabTarget, tabBtn);
                     }
                 } else if (action === 'history' || action === 'focus') {
                     if (typeof showFocus === 'function') showFocus();
@@ -7627,22 +7631,24 @@ function onPlayerStateChange(event) {
             section.style.display = 'block';
             container.innerHTML = '';
 
-            artists.slice(0, 18).forEach((artist, idx) => {
+            const frag = document.createDocumentFragment();
+            artists.slice(0, 18).forEach((artist) => {
                 const coverUrl = artist.cover ? (artist.cover.startsWith('http') ? artist.cover : resolveYtThumb(artist.cover, 'card')) : 'default_cover.jpg';
                 const card = document.createElement('div');
                 card.className = 'artist-circle-card';
-                card.style.animation = `slideUpFadeIn 0.4s ease forwards`;
-                card.style.animationDelay = `${idx * 0.04}s`;
                 card.innerHTML = `
                     <div class="artist-avatar-wrap">
-                        <img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(artist.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='default_cover.jpg';">
+                        <img src="${escapeHtml(coverUrl)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='default_cover.jpg';">
                     </div>
-                    <div class="artist-name-label" title="${artist.name}">${artist.name}</div>
-                    <div class="artist-sub-label">${artist.isFollowed ? '★ Followed' : 'Artist'}</div>
+                    <div class="artist-name-label"></div>
                 `;
+                const nameEl = card.querySelector('.artist-name-label');
+                nameEl.textContent = artist.name || '';
+                nameEl.title = artist.name || '';
                 card.onclick = () => showArtistPage(artist.browseId || artist.name);
-                container.appendChild(card);
+                frag.appendChild(card);
             });
+            container.appendChild(frag);
         }
 
         populateHomeTopArtists();
@@ -12509,7 +12515,7 @@ window.AxioLivePoster = (function () {
     },
     {
       id: 'bezel-nav-column',
-      opts: { mode: 'backdrop', fit: true, radius: 26, refraction: 44, bezel: 0.7, curvature: 5, chroma: 0, blur: 1, specular: 0, mapScale: 0.25 }
+      opts: { mode: 'backdrop', fit: true, radius: 26, refraction: 44, bezel: 0.7, curvature: 5, chroma: 0, blur: 2.2, specular: 0, mapScale: 0.25 }
     },
     {
       id: 'pch-back-btn',
