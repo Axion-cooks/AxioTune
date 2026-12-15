@@ -1,1387 +1,866 @@
-/* mobile_polish.css - Mobile Only Polish Layer (max-width: 768px) */
-@media (max-width: 768px) {
-    /* ══════════════════════════════════════════════════════════════
-       BUG 1: Now Playing, lyrics view layout fix
-       Full player flex column: header (fixed height), lyrics area
-       (flex:1; min-height:0; overflow-y:auto; with soft top/bottom fade),
-       controls block (flex-shrink:0, own solid/blurred background).
-       Lyrics never render under controls. Dedicated dock & credit space.
-       ══════════════════════════════════════════════════════════════ */
+/* AxioTune Mobile V2 — Apple Music Dark Architecture (<= 768px only) */
+#axio-mobile-shell {
+    display: none;
+}
 
-    /* Drag Handle placed at the very top */
-    html body #player-screen.mobile-lyrics-active .mobile-player-drag-handle {
-        position: absolute !important;
-        top: 6px !important;
-        left: 50% !important;
-        transform: translateX(-50%) !important;
-        z-index: 30 !important;
-        width: 38px !important;
-        height: 4px !important;
-        background: rgba(255, 255, 255, 0.45) !important;
-        border-radius: 999px !important;
-        margin: 0 !important;
-        cursor: pointer !important;
+@media (max-width: 768px) {
+    * {
+        -webkit-tap-highlight-color: transparent;
     }
 
-    /* Player Screen flex container (100vh / 100dvh) */
-    html body #player-screen.mobile-lyrics-active {
-        display: flex !important;
-        flex-direction: column !important;
-        height: 100vh !important;
-        height: 100dvh !important;
-        max-height: 100dvh !important;
-        width: 100vw !important;
-        max-width: 100vw !important;
-        position: fixed !important;
-        inset: 0 !important;
-        overflow: hidden !important;
-        box-sizing: border-box !important;
+    html, body {
         background: #000000 !important;
-        padding: 0 !important;
-        margin: 0 !important;
+        color: #ffffff;
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden !important;
+        font-family: -apple-system, "SF Pro Text", Inter, system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    /* Hide legacy desktop shell when Mobile V2 is active */
+    body.axio-mobile-v2 #app-shell,
+    body.axio-mobile-v2 #home-screen,
+    body.axio-mobile-v2 #player-screen,
+    body.axio-mobile-v2 #search-screen,
+    body.axio-mobile-v2 #library-screen,
+    body.axio-mobile-v2 #settings-screen,
+    body.axio-mobile-v2 #mobile-bottom-nav,
+    body.axio-mobile-v2 #mini-player,
+    body.axio-mobile-v2 #bezel-sidebar,
+    body.axio-mobile-v2 .pc-top-header,
+    body.axio-mobile-v2 #bg-canvas,
+    body.axio-mobile-v2 #dynamic-bg,
+    body.axio-mobile-v2 #kawarp-bg-canvas {
+        display: none !important;
+    }
+
+    /* Keep shared full-screen overlays & modals above #axio-mobile-shell when opened */
+    body.axio-mobile-v2 #axio-login-screen,
+    body.axio-mobile-v2 #axio-onboarding-screen,
+    body.axio-mobile-v2 #playlist-full-screen:not(.hidden-screen),
+    body.axio-mobile-v2 #artist-full-screen:not(.hidden-screen),
+    body.axio-mobile-v2 #create-playlist-modal,
+    body.axio-mobile-v2 #import-playlist-modal,
+    body.axio-mobile-v2 #add-to-playlist-popup,
+    body.axio-mobile-v2 #axio-intro-overlay {
         z-index: 100000 !important;
     }
 
-    /* 1. Header: Fixed height, flex-shrink: 0, order: 1 */
-    html body #player-screen.mobile-lyrics-active #mobile-compact-header {
-        order: 1 !important;
-        display: flex !important;
-        flex-direction: row !important;
-        flex-shrink: 0 !important;
-        height: 56px !important;
-        min-height: 56px !important;
-        padding: 12px 20px 6px 20px !important;
-        box-sizing: border-box !important;
-        background: #000000 !important;
-        z-index: 25 !important;
-        position: relative !important;
-        top: auto !important;
-        left: auto !important;
-        right: auto !important;
-        bottom: auto !important;
+    #axio-mobile-shell {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 5000;
+        background: #000000;
+        overflow: hidden;
     }
 
-    /* 2. Lyrics Area: flex: 1, min-height: 0, order: 2 */
-    html body #player-screen.mobile-lyrics-active #right-panel,
-    html body #player-screen.mobile-lyrics-active #right-panel:not([data-view="queue"]) {
-        order: 2 !important;
-        display: flex !important;
-        flex-direction: column !important;
-        flex: 1 1 0% !important;
-        min-height: 0 !important;
-        height: auto !important;
-        position: relative !important;
-        top: auto !important;
-        bottom: auto !important;
-        left: auto !important;
-        right: auto !important;
+    #m-app {
+        position: relative;
+        width: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        background: #000000;
+        color: #ffffff;
+        isolation: isolate;
+    }
+
+    #m-app button,
+    #m-app a,
+    #m-app [role="button"],
+    #m-app .m-row,
+    #m-app .m-cap,
+    #m-app .m-gt,
+    #m-app .m-tl,
+    #m-app .m-bn {
+        touch-action: manipulation;
+        -webkit-touch-callout: none;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    #m-app input,
+    #m-app textarea {
+        user-select: text !important;
+        -webkit-user-select: text !important;
+    }
+
+    #m-app button {
+        font: inherit;
+        color: inherit;
+        border: 0;
+        background: none;
+        cursor: pointer;
+        padding: 0;
+        transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    #m-app button:active {
+        transform: scale(0.94);
+        opacity: 0.72;
+    }
+    #m-app button:focus:not(:focus-visible) {
+        outline: none;
+    }
+
+    .m-cap:active,
+    .m-gt:active,
+    .m-tl:active,
+    .m-bn:active,
+    .m-row:active {
+        transform: scale(0.97);
+        opacity: 0.78;
+        transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .m-v {
+        position: absolute;
+        inset: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: calc(18px + env(safe-area-inset-top, 0px)) 20px calc(168px + env(safe-area-inset-bottom, 0px));
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(0) translateY(8px);
+        transition: opacity 0.28s ease, transform 0.52s cubic-bezier(0.32, 0.72, 0, 1), filter 0.52s cubic-bezier(0.32, 0.72, 0, 1);
+        scrollbar-width: none;
+    }
+    .m-v::-webkit-scrollbar { display: none; }
+    .m-v.on {
+        opacity: 1;
+        pointer-events: auto;
+        transform: none;
+    }
+
+    #m-app.pu .m-v.on {
+        transform: translateX(calc(-28% + var(--p, 0) * 28%));
+        filter: brightness(calc(0.5 + var(--p, 0) * 0.5));
+    }
+    #m-app.dg .m-v {
+        transition: none;
+    }
+
+    .m-h1 {
+        font: 700 34px/40px -apple-system, "SF Pro Display", system-ui, sans-serif;
+        letter-spacing: -0.4px;
+        margin: 0;
+        color: #ffffff;
+    }
+    .m-s {
+        font-size: 22px;
+        line-height: 26px;
+        font-weight: 700;
+        letter-spacing: -0.3px;
+        margin: 26px 0 12px;
+        color: #ffffff;
+    }
+    .m-m {
+        color: #98989d;
+    }
+    .m-ib {
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+    }
+    .m-hr {
+        display: flex;
+        align-items: center;
+    }
+
+    .m-fld {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        border-radius: 12px;
+        background: #1c1c1e;
+        padding: 0 12px;
+        margin-top: 12px;
+        color: #98989d;
+        cursor: text;
+    }
+    .m-fld input {
+        flex: 1;
+        background: none;
+        border: 0;
+        outline: 0;
+        color: #ffffff;
+        font: 17px -apple-system, system-ui, sans-serif;
+        min-width: 0;
+    }
+    .m-fld input::placeholder {
+        color: #98989d;
+    }
+
+    /* Horizontal carousels */
+    .m-sc {
+        display: flex;
+        gap: 12px;
+        margin-right: -20px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding-right: 20px;
+        -webkit-overflow-scrolling: touch;
+    }
+    .m-sc::-webkit-scrollbar { display: none; }
+    .m-sc > * { flex: none; }
+
+    .m-cap {
+        width: 164px;
+        cursor: pointer;
+    }
+    .m-cap b {
+        display: block;
+        font-size: 15px;
+        font-weight: 500;
+        margin-top: 8px;
+        color: #ffffff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .m-cap span {
+        display: block;
+        font-size: 14px;
+        color: #98989d;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Picked for Now: Right-side swipeable multi-column track shelf */
+    .m-rswipe {
+        display: flex;
+        gap: 14px;
+        margin-right: -20px;
+        padding-right: 20px;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+    .m-rswipe::-webkit-scrollbar { display: none; }
+    .m-rcol {
+        flex: 0 0 calc(100% - 26px);
+        scroll-snap-align: start;
+        min-width: 0;
+    }
+
+    .m-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 64px;
+        border-bottom: 0.5px solid #2c2c2e;
+        cursor: pointer;
+    }
+    .m-row .m-tx {
+        flex: 1;
+        min-width: 0;
+    }
+    .m-row b {
+        display: block;
+        font-weight: 500;
+        font-size: 16px;
+        line-height: 20px;
+        color: #ffffff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .m-row span {
+        display: block;
+        font-size: 14px;
+        color: #98989d;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .m-art {
+        flex: none;
+        overflow: hidden;
+        background: #1c1c1e;
+        box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+    }
+    .m-art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .m-g2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    .m-gt {
+        display: flex;
+        align-items: center;
+        height: 56px;
+        border-radius: 10px;
+        background: #1c1c1e;
+        overflow: hidden;
+        gap: 10px;
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 18px;
+        cursor: pointer;
+    }
+    .m-tl {
+        height: 68px;
+        border-radius: 12px;
+        padding: 0 14px 10px;
+        display: flex;
+        align-items: flex-end;
+        font-size: 17px;
+        font-weight: 600;
+        color: #ffffff;
+        cursor: pointer;
+    }
+    .m-bn {
+        width: 300px;
+        height: 170px;
+        border-radius: 14px;
+        position: relative;
+        overflow: hidden;
+        cursor: pointer;
+        color: #ffffff;
+    }
+    .m-bn i {
+        position: absolute;
+        left: 16px;
+        top: 14px;
+        font: 600 11px -apple-system, system-ui, sans-serif;
+        letter-spacing: 0.6px;
+        opacity: 0.72;
+        font-style: normal;
+    }
+    .m-bn b {
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: 14px;
+        font-size: 24px;
+        line-height: 28px;
+        font-weight: 700;
+        letter-spacing: -0.3px;
+    }
+
+    .m-pill {
+        height: 34px;
+        padding: 0 15px;
+        border-radius: 17px;
+        background: #1c1c1e;
+        color: #ffffff;
+        font-size: 15px;
+        font-weight: 500;
+        transition: background 0.2s, color 0.2s;
+    }
+    .m-pill.on {
+        background: #ffffff;
+        color: #000000;
+    }
+
+    .m-qc {
+        height: 108px;
+        border-radius: 16px;
+        background: #1c1c1e !important;
+        padding: 12px !important;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        color: #fa243c !important;
+        flex: 1;
+        text-align: left;
+        font-size: 15px;
+    }
+    .m-qc span {
+        color: #ffffff;
+        font-weight: 500;
+        line-height: 18px;
+    }
+
+    /* Bottom Tab Bar */
+    #m-tb {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: calc(74px + env(safe-area-inset-bottom, 0px));
+        display: flex;
+        padding: 8px 8px env(safe-area-inset-bottom, 0px);
+        background: rgba(24, 24, 26, 0.88);
+        -webkit-backdrop-filter: blur(30px);
+        backdrop-filter: blur(30px);
+        border-top: 0.5px solid #38383a;
+        z-index: 20;
+    }
+    #m-tb button {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        font: 500 10px -apple-system, system-ui, sans-serif;
+        color: #98989d;
+        height: 50px;
+        transition: color 0.2s;
+    }
+    #m-tb button.on {
+        color: #fa243c;
+    }
+
+    /* Floating Mini Player */
+    #m-mp {
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+        height: 60px;
+        border-radius: 16px;
+        background: rgba(44, 44, 46, 0.94);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 6px 0 8px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.42);
+        z-index: 21;
+        cursor: pointer;
+        transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s;
+    }
+    #m-mp.hide {
+        transform: translateY(24px);
+        opacity: 0;
+        pointer-events: none;
+    }
+    #m-mp b {
+        flex: 1;
+        font-size: 15px;
+        font-weight: 500;
+        color: #ffffff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Full-Screen Player & Settings Sheets */
+    .m-sh {
+        position: absolute;
+        inset: 0;
+        z-index: 40;
+        transform: translateY(102%);
+        transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1);
+        overflow: hidden;
+    }
+    .m-sh.on {
+        transform: none;
+    }
+    #m-set {
+        transform: translateX(102%);
+        background: #000000;
+        padding: calc(18px + env(safe-area-inset-top, 0px)) 20px calc(40px + env(safe-area-inset-bottom, 0px));
+        overflow-y: auto;
+    }
+    #m-set.on {
+        transform: none;
+    }
+    #m-pl {
+        background: #1c1010;
+        transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1), background 0.6s ease;
+        display: flex;
+        flex-direction: column;
+        padding: calc(14px + env(safe-area-inset-top, 0px)) 24px calc(22px + env(safe-area-inset-bottom, 0px));
+    }
+    .m-gr {
+        width: 52px;
+        height: 5px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.35);
+        margin: 0 auto 18px;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+    #m-pa {
+        width: 100%;
+        max-width: 342px;
+        aspect-ratio: 1 / 1;
+        margin: 0 auto;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48);
+        transition: transform 0.6s cubic-bezier(0.32, 0.72, 0, 1);
+        flex-shrink: 0;
+    }
+    #m-pa.pz {
+        transform: scale(0.86);
+    }
+    #m-pa img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .m-pl-meta {
+        margin-top: 22px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .m-pl-like {
+        width: 34px;
+        height: 34px;
+        border-radius: 50% !important;
+        background: rgba(255, 255, 255, 0.14) !important;
+        display: grid;
+        place-items: center;
+        color: rgba(255, 255, 255, 0.85) !important;
+        flex-shrink: 0;
+    }
+    .m-pl-like.liked {
+        color: #fa243c !important;
+        background: rgba(250, 36, 60, 0.18) !important;
+    }
+    .m-bar-wrap {
+        margin-top: 18px;
+    }
+    .m-bar {
+        height: 5px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.25);
+        cursor: pointer;
+        position: relative;
+    }
+    .m-bar i {
+        display: block;
+        height: 5px;
+        border-radius: 3px;
+        background: #ffffff;
+        width: 0%;
+        transition: width 0.25s linear;
+    }
+    .m-controls {
+        margin-top: auto;
+        padding-top: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .m-pl-bottom {
+        margin-top: auto;
+        padding: 12px 20px 0;
+        display: flex;
+        justify-content: space-between;
+        color: rgba(255, 255, 255, 0.68);
+    }
+
+    /* Mobile Lyrics Overlay (uses PC #lyrics-container Cinema Focus Pill inside mobile geometry) */
+    #m-ly {
+        position: absolute;
+        inset: 0;
+        background: inherit;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.35s ease;
+        z-index: 42;
+        display: flex;
+        flex-direction: column;
+        padding: calc(16px + env(safe-area-inset-top, 0px)) 0 calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+    #m-ly.on {
+        opacity: 1;
+        pointer-events: auto;
+    }
+    .m-ly-hdr {
+        padding: 8px 16px 10px 20px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-shrink: 0;
+    }
+    #m-ly-viewport {
+        flex: 1;
+        min-height: 0;
+        position: relative;
+        overflow: hidden;
+        padding: 0 18px;
+    }
+    #m-ly-viewport #lyrics-container {
         width: 100% !important;
-        max-width: 100% !important;
-        overflow: hidden !important;
-        background: #000000 !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        z-index: 10 !important;
-    }
-
-    /* Hide non-lyrics panels inside right-panel during lyrics mode */
-    html body #player-screen.mobile-lyrics-active #player-queue-view,
-    html body #player-screen.mobile-lyrics-active #lyrics-floating-dock {
-        display: none !important;
-        opacity: 0 !important;
-        visibility: hidden !important;
-        pointer-events: none !important;
-        height: 0 !important;
-        width: 0 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        overflow: hidden !important;
-    }
-
-    /* Lyrics Wrapper (injected by app_v3.js): flex column filling right-panel above dock */
-    html body #player-screen.mobile-lyrics-active #lyrics-wrapper {
-        display: flex !important;
-        flex-direction: column !important;
-        flex: 1 1 0% !important;
-        min-height: 0 !important;
-        height: auto !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        overflow: hidden !important;
-        position: relative !important;
-        top: auto !important;
-        bottom: auto !important;
-        left: auto !important;
-        right: auto !important;
-        margin: 0 !important;
-        padding: 0 !important;
-    }
-
-    /* Lyrics Container: fills lyrics-wrapper, scrolls natively, top/bottom fade */
-    html body #player-screen.mobile-lyrics-active #lyrics-container {
-        position: relative !important;
-        top: auto !important;
-        bottom: auto !important;
-        left: auto !important;
-        right: auto !important;
-        display: block !important;
-        flex: 1 1 0% !important;
-        min-height: 0 !important;
         height: 100% !important;
         max-height: 100% !important;
         overflow-y: auto !important;
-        overflow-x: hidden !important;
-        -webkit-overflow-scrolling: touch !important;
-        padding: 16px 24px 20px 24px !important;
-        width: 100% !important;
-        box-sizing: border-box !important;
-        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 8%, black 90%, transparent 100%) !important;
-        mask-image: linear-gradient(to bottom, transparent 0%, black 8%, black 90%, transparent 100%) !important;
+        padding: 28px 6px 80px !important;
+        scrollbar-width: none !important;
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 88%, transparent 100%);
+        mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 88%, transparent 100%);
     }
-
-    /* Dedicated Dock Bar for Globe & Translate Buttons (sits below lyrics, above controls) */
-    html body #player-screen.mobile-lyrics-active .lyrics-floating-actions {
-        display: flex !important;
-        position: relative !important;
-        top: auto !important;
-        bottom: auto !important;
-        left: auto !important;
-        right: auto !important;
-        width: 100% !important;
-        height: 44px !important;
-        min-height: 44px !important;
-        padding: 0 20px 4px 20px !important;
-        box-sizing: border-box !important;
-        justify-content: space-between !important;
-        align-items: center !important;
-        flex-shrink: 0 !important;
-        pointer-events: auto !important;
-        background: #000000 !important;
-        z-index: 15 !important;
-        margin: 0 !important;
-    }
-
-    html body #player-screen.mobile-lyrics-active .lyrics-circle-action-btn {
-        pointer-events: auto !important;
-        width: 38px !important;
-        height: 38px !important;
-        border-radius: 50% !important;
-        background: rgba(255, 255, 255, 0.12) !important;
-        backdrop-filter: blur(16px) !important;
-        -webkit-backdrop-filter: blur(16px) !important;
-        border: 1px solid rgba(255, 255, 255, 0.15) !important;
-        color: #ffffff !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        cursor: pointer !important;
-        padding: 0 !important;
-        flex-shrink: 0 !important;
-    }
-
-    /* Lyrics Credit Text ("Lyrics by lrc.red") Centered in the Dedicated Dock Bar */
-    html body #player-screen.mobile-lyrics-active .mobile-lyrics-credit-badge {
-        position: absolute !important;
-        bottom: 14px !important;
-        left: 50% !important;
-        transform: translateX(-50%) !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        font-size: 11.5px !important;
-        font-weight: 600 !important;
-        color: rgba(255, 255, 255, 0.55) !important;
-        text-decoration: underline !important;
-        cursor: pointer !important;
-        z-index: 16 !important;
-        white-space: nowrap !important;
-        pointer-events: auto !important;
-        top: auto !important;
-        right: auto !important;
-    }
-
-    /* 3. Controls Block: order: 3, flex-shrink: 0, solid black background, safe area padding */
-    html body #player-screen.mobile-lyrics-active #left-panel {
-        order: 3 !important;
-        display: flex !important;
-        flex-direction: column !important;
-        flex-shrink: 0 !important;
-        position: relative !important;
-        top: auto !important;
-        bottom: auto !important;
-        left: auto !important;
-        right: auto !important;
-        width: 100% !important;
-        height: auto !important;
-        min-height: 0 !important;
-        padding: 6px 20px calc(env(safe-area-inset-bottom, 0px) + 14px) 20px !important;
-        box-sizing: border-box !important;
-        background: #000000 !important;
-        z-index: 25 !important;
-        box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.95) !important;
-    }
-
-    /* Player controls inside left-panel: relative, natural flow */
-    html body #player-screen.mobile-lyrics-active #player-controls {
-        position: relative !important;
-        top: auto !important;
-        bottom: auto !important;
-        left: auto !important;
-        right: auto !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        flex: 0 0 auto !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: flex-start !important;
-        gap: 8px !important;
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-       BUG 2: Now Playing, artwork view layout fix
-       Row layout with text column (flex:1; min-width:0) and buttons
-       column (flex-shrink:0). Title on one line with ellipsis,
-       artist under it, quality info on its own line below, truncated.
-       Zero overlap between title, quality line, and star/menu buttons.
-       ══════════════════════════════════════════════════════════════ */
-
-    /* Hide top bar completely when full player is active */
-    html body.player-screen-active #top-bar-wrapper,
-    html body.player-screen-active #top-bar {
-        display: none !important;
-        pointer-events: none !important;
-        visibility: hidden !important;
-    }
-
-    /* Player Screen in Artwork View */
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) {
-        display: flex !important;
-        flex-direction: column !important;
-        height: 100vh !important;
-        height: 100dvh !important;
-        max-height: 100dvh !important;
-        width: 100vw !important;
-        max-width: 100vw !important;
-        position: fixed !important;
-        inset: 0 !important;
-        overflow: hidden !important;
-        box-sizing: border-box !important;
-        background: #000000 !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        z-index: 100000 !important;
-    }
-
-    /* Left Panel (Main Artwork Container): Flex column with safe-area padding */
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) #left-panel {
-        display: flex !important;
-        flex-direction: column !important;
-        height: 100vh !important;
-        height: 100dvh !important;
-        max-height: 100dvh !important;
-        width: 100% !important;
-        overflow: hidden !important;
-        box-sizing: border-box !important;
-        position: relative !important;
-        top: auto !important;
-        bottom: auto !important;
-        left: auto !important;
-        right: auto !important;
-        padding: 10px 24px calc(env(safe-area-inset-bottom, 0px) + 16px) 24px !important;
-        margin: 0 !important;
-        justify-content: space-between !important;
-        background: #000000 !important;
-        z-index: 10 !important;
-    }
-
-    /* Top Drag Handle on Artwork View */
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) .mobile-player-drag-handle {
-        position: absolute !important;
-        top: 8px !important;
-        left: 50% !important;
-        transform: translateX(-50%) !important;
-        z-index: 30 !important;
-        width: 38px !important;
-        height: 4px !important;
-        background: rgba(255, 255, 255, 0.45) !important;
-        border-radius: 999px !important;
-        margin: 0 !important;
-        cursor: pointer !important;
-    }
-
-    /* Cover Wrapper as direct flex parent */
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) #cover-wrapper {
-        display: contents !important;
-    }
-
-    /* Cover Art Container: centered rounded square poster */
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) #cover-art-container {
-        order: 1 !important;
-        width: 100% !important;
-        max-width: 304px !important;
-        height: auto !important;
-        aspect-ratio: 1 / 1 !important;
-        max-height: 39.5vh !important;
-        margin: 18px auto 6px auto !important;
-        border-radius: 20px !important;
-        overflow: hidden !important;
-        position: relative !important;
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75) !important;
-        -webkit-mask-image: none !important;
-        mask-image: none !important;
-        flex-shrink: 0 !important;
-    }
-
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) #cover-art,
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) #default-cover-icon,
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) #live-poster-video {
-        width: 100% !important;
-        height: 100% !important;
-        object-fit: cover !important;
-        border-radius: 20px !important;
-    }
-
-    /* Player Controls container: unrolls naturally into the flex flow */
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) #player-controls {
-        display: contents !important;
-    }
-
-    /* Track Info: Row layout container */
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) #track-info {
-        order: 2 !important;
-        width: 100% !important;
-        margin: 6px 0 2px 0 !important;
-        flex-shrink: 0 !important;
-        position: relative !important;
-        top: auto !important;
-        bottom: auto !important;
-        left: auto !important;
-        right: auto !important;
-        padding: 0 !important;
-    }
-
-    /* Track Title Row: Row layout with text column (flex:1; min-width:0) and buttons column (flex-shrink:0) */
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) #track-title-row {
-        display: flex !important;
-        flex-direction: row !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        width: 100% !important;
-        gap: 12px !important;
-        box-sizing: border-box !important;
-    }
-
-    /* Text column (flex: 1, min-width: 0) */
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) .track-text-group {
-        display: flex !important;
-        flex-direction: column !important;
-        flex: 1 1 0% !important;
-        min-width: 0 !important;
-        overflow: hidden !important;
-    }
-
-    /* Title on one line with ellipsis */
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) #track-title {
-        font-size: 21px !important;
-        font-weight: 700 !important;
-        color: #ffffff !important;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        letter-spacing: -0.3px !important;
-        line-height: 1.25 !important;
-        width: 100% !important;
-    }
-
-    /* Explicit badge inline with title */
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) .player-explicit-badge {
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        background: rgba(255, 255, 255, 0.22) !important;
-        color: #ffffff !important;
-        font-size: 10px !important;
-        font-weight: 700 !important;
-        width: 16px !important;
-        height: 16px !important;
-        border-radius: 3px !important;
-        flex-shrink: 0 !important;
-    }
-
-    /* Artist under it on its own line */
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) #track-artist {
-        font-size: 14.5px !important;
-        font-weight: 500 !important;
-        color: rgba(255, 255, 255, 0.65) !important;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        line-height: 1.25 !important;
-        margin-top: 3px !important;
-        width: 100% !important;
-    }
-
-    /* Buttons column (flex-shrink: 0, star and menu buttons side-by-side) */
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) .track-actions-right {
-        display: flex !important;
-        flex-direction: row !important;
-        align-items: center !important;
-        gap: 10px !important;
-        flex-shrink: 0 !important;
-    }
-
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) .player-star-btn,
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) #player-more-btn {
-        width: 40px !important;
-        height: 40px !important;
-        border-radius: 50% !important;
-        background: rgba(255, 255, 255, 0.1) !important;
-        border: none !important;
-        color: #ffffff !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        cursor: pointer !important;
-        padding: 0 !important;
-        flex-shrink: 0 !important;
-    }
-
-    /* Quality info on its own line below, truncated */
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) .mobile-audio-specs {
-        order: 3 !important;
-        display: block !important;
-        position: relative !important;
-        top: auto !important;
-        bottom: auto !important;
-        left: auto !important;
-        right: auto !important;
-        width: 100% !important;
-        font-size: 11px !important;
-        font-weight: 500 !important;
-        color: rgba(255, 255, 255, 0.45) !important;
-        letter-spacing: 0.4px !important;
+    #m-ly-viewport #lyrics-container::-webkit-scrollbar { display: none; }
+    #m-ly-viewport .lyric-line {
+        font-size: 26px !important;
+        line-height: 1.32 !important;
         text-align: left !important;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        margin: 3px 0 6px 0 !important;
-        padding: 0 !important;
-        box-sizing: border-box !important;
-        flex-shrink: 0 !important;
+    }
+    .m-lp {
+        margin: 10px 24px 8px;
+        height: 50px;
+        border-radius: 25px;
+        background: rgba(255, 255, 255, 0.14);
+        -webkit-backdrop-filter: blur(28px);
+        backdrop-filter: blur(28px);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        font-size: 14px;
+        font-weight: 600;
+        flex-shrink: 0;
+    }
+    .m-ly-credits {
+        padding: 4px 24px 0;
+        text-align: center;
+        font-size: 12px;
+        line-height: 16px;
+        color: rgba(255, 255, 255, 0.52);
+        flex-shrink: 0;
     }
 
-    /* Lyric Teaser Row */
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) #player-lyric-teaser {
-        order: 4 !important;
-        display: flex !important;
-        margin: 4px 0 8px 0 !important;
-        flex-shrink: 0 !important;
-        position: relative !important;
-        top: auto !important;
-        bottom: auto !important;
+    /* Context Menu & Queue Sheet */
+    .m-scrim {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.55);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.35s ease;
+        z-index: 44;
+    }
+    .m-scrim.on {
+        opacity: 1;
+        pointer-events: auto;
+    }
+    #m-mn {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 45;
+        border-radius: 28px 28px 0 0;
+        background: #1c1c1e;
+        padding: 8px 20px calc(28px + env(safe-area-inset-bottom, 0px));
+        transform: translateY(102%);
+        transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    #m-mn.on {
+        transform: none;
+    }
+    .m-ma {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 52px;
+        width: 100%;
+        font-size: 17px;
+        border-bottom: 0.5px solid #2c2c2e;
+        text-align: left;
+    }
+    .m-ma svg {
+        color: #fa243c;
+    }
+    #m-qs {
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        top: calc(18px + env(safe-area-inset-top, 0px));
+        bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+        border-radius: 28px;
+        background: rgba(28, 28, 30, 0.97);
+        padding: 12px 20px 18px;
+        overflow-y: auto;
+        z-index: 47;
+        transform: translateY(110%);
+        transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1);
+        scrollbar-width: none;
+    }
+    #m-qs.on { transform: none; }
+    #m-qs::-webkit-scrollbar { display: none; }
+
+    .m-eq {
+        display: inline-flex;
+        gap: 2px;
+        align-items: flex-end;
+        height: 14px;
+    }
+    .m-eq i {
+        width: 3px;
+        background: #fa243c;
+        animation: mEq 0.8s infinite ease-in-out;
+    }
+    .m-eq i:nth-child(2) { animation-delay: 0.2s; }
+    .m-eq i:nth-child(3) { animation-delay: 0.4s; }
+    .m-eq.paused i { animation-play-state: paused; }
+    @keyframes mEq {
+        0%, 100% { height: 4px; }
+        50% { height: 14px; }
     }
 
-    /* Scrubber Progress */
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) #progress-container {
-        order: 5 !important;
-        margin: 6px 0 !important;
-        flex-shrink: 0 !important;
-        position: relative !important;
-        top: auto !important;
-        bottom: auto !important;
-    }
-
-    /* Time Display */
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) .time-display {
-        order: 6 !important;
-        margin: 0 0 8px 0 !important;
-        flex-shrink: 0 !important;
-        position: relative !important;
-        top: auto !important;
-        bottom: auto !important;
-    }
-
-    /* Playback Buttons Row */
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) .playback-buttons-row {
-        order: 7 !important;
-        margin: 6px 0 !important;
-        flex-shrink: 0 !important;
-        position: relative !important;
-        top: auto !important;
-        bottom: auto !important;
-    }
-
-    /* Bottom Utility Row (Lyrics, Cast, Queue) */
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) .player-bottom-utility-row {
-        order: 8 !important;
-        margin: 4px 0 !important;
-        flex-shrink: 0 !important;
-        position: relative !important;
-        top: auto !important;
-        bottom: auto !important;
-    }
-
-    /* Device Label */
-    html body #player-screen:not(.mobile-lyrics-active):not(.mobile-queue-active) .player-device-label {
-        order: 9 !important;
-        margin: 4px 0 0 0 !important;
-        flex-shrink: 0 !important;
-        position: relative !important;
-        top: auto !important;
-        bottom: auto !important;
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-       Mobile Home Header & Logo: Left Logo with Safe Spacing
-       ══════════════════════════════════════════════════════════════ */
-    html body #mobile-home-topbar,
-    html body #home-screen #mobile-home-topbar {
-        order: -999 !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        width: 100% !important;
-        padding-top: calc(env(safe-area-inset-top, 0px) + 16px) !important;
-        padding-left: 18px !important;
-        padding-right: 18px !important;
-        padding-bottom: 12px !important;
-        margin-bottom: 18px !important;
-        background: #000000 !important;
-        position: sticky !important;
-        top: 0 !important;
-        z-index: 50 !important;
-        box-sizing: border-box !important;
-    }
-
-    html body #mobile-home-topbar .mht-logo {
-        width: 38px !important;
-        height: 38px !important;
-        background: url('brand_logo_n.png') no-repeat center / contain !important;
-        display: block !important;
-        cursor: pointer !important;
-    }
-
-    html body #mobile-home-topbar .mht-logo svg {
-        display: none !important;
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-       AXIOTUNE 9 MOBILE HOME STACKS
-       Fan Deck, Bento Mix, Record Spines, Arc Carousel, Coverflow,
-       Polaroid Pile, Vinyl Peek, Marquee Rows, Top Chart
-       ══════════════════════════════════════════════════════════════ */
-    html body #home-screen #ax-home-stacks {
-        display: block !important;
-        width: 100% !important;
-        order: -998 !important;
-        padding-bottom: 24px !important;
-    }
-
-    html body .ax-sec {
-        margin: 0 0 34px !important;
-        display: block !important;
-    }
-    html body .ax-head {
-        padding: 0 16px !important;
-        margin: 0 0 14px !important;
-    }
-    html body .ax-head small {
-        display: block !important;
-        font-size: 11px !important;
-        letter-spacing: .08em !important;
-        text-transform: uppercase !important;
-        color: #a094ae !important;
-    }
-    html body .ax-head b {
-        font-size: 22px !important;
-        color: #ffffff !important;
-    }
-    html body .ax-cover {
-        background-color: var(--c, #222) !important;
-        background-position: center !important;
-        background-size: cover !important;
-        background-repeat: no-repeat !important;
-        border-radius: 12px !important;
-        aspect-ratio: 1 !important;
-    }
-
-    /* ---- deck engine (fan + arc) ---- */
-    html body .ax-deck {
-        position: relative !important;
-        height: var(--h, 250px) !important;
-        touch-action: pan-y !important;
-        user-select: none !important;
-        overflow: hidden !important;
-        width: 100% !important;
-    }
-    html body .ax-deck .ax-card {
-        position: absolute !important;
-        left: 50% !important;
-        top: 10px !important;
-        width: var(--w, 168px) !important;
-        margin-left: calc(var(--w, 168px) / -2) !important;
-        transition: transform .45s cubic-bezier(.2, .9, .25, 1), opacity .35s !important;
-        will-change: transform !important;
-        cursor: pointer !important;
-    }
-    html body .ax-deck .ax-card.drag {
-        transition: none !important;
-    }
-    html body .ax-deck .ax-cover {
-        width: 100% !important;
-        box-shadow: 0 10px 24px rgba(0, 0, 0, .55) !important;
-    }
-    html body .ax-card.on .ax-cover {
-        outline: 2px solid #ffffff !important;
-    }
-    html body .ax-meta {
-        text-align: center !important;
-        margin-top: 6px !important;
-        transition: opacity .25s !important;
-    }
-    html body .ax-meta b {
-        display: block !important;
-        font-size: 16px !important;
-        color: #ffffff !important;
-    }
-    html body .ax-meta span {
-        font-size: 13px !important;
-        color: #a094ae !important;
-    }
-    html body .ax-meta.sw {
-        opacity: 0 !important;
-    }
-
-    /* ---- bento ---- */
-    html body .ax-bento {
-        display: grid !important;
-        grid-template-columns: repeat(3, 1fr) !important;
-        grid-auto-rows: calc((100vw - 32px - 16px) / 3) !important;
-        gap: 8px !important;
-        padding: 0 16px !important;
-    }
-    html body .ax-bento .ax-cover {
-        width: 100% !important;
-        height: 100% !important;
-        aspect-ratio: auto !important;
-        position: relative !important;
-        opacity: 0 !important;
-        transform: translateY(18px) scale(.94) !important;
-        animation: axIn .55s cubic-bezier(.2, .9, .25, 1) forwards !important;
-        animation-delay: calc(var(--i) * 70ms) !important;
-        transition: transform .15s !important;
-        cursor: pointer !important;
-    }
-    html body .ax-bento .ax-cover:active {
-        transform: scale(.96) !important;
-    }
-    html body .ax-bento .big {
-        grid-column: span 2 !important;
-        grid-row: span 2 !important;
-    }
-    html body .ax-bento .wide {
-        grid-column: span 2 !important;
-    }
-    html body .ax-bento i {
-        position: absolute !important;
-        left: 8px !important;
-        bottom: 6px !important;
-        right: 8px !important;
-        font: 500 12px/1.2 system-ui, sans-serif !important;
-        font-style: normal !important;
-        text-shadow: 0 1px 6px rgba(0, 0, 0, .7) !important;
-        color: #fff !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        white-space: nowrap !important;
-    }
-    @keyframes axIn {
-        to { opacity: 1; transform: none; }
-    }
-
-    /* ---- spines ---- */
-    html body .ax-spines {
-        display: flex !important;
-        gap: 8px !important;
-        padding: 0 16px !important;
-        height: 205px !important;
-        overflow-x: auto !important;
-        scroll-snap-type: x proximity !important;
-        scrollbar-width: none !important;
-        align-items: flex-end !important;
-    }
-    html body .ax-spines::-webkit-scrollbar {
-        display: none !important;
-    }
-    html body .ax-spine {
-        flex: 0 0 38px !important;
-        height: 180px !important;
-        border-radius: 8px !important;
-        background: var(--c) !important;
-        position: relative !important;
-        overflow: hidden !important;
-        cursor: pointer !important;
-        scroll-snap-align: center !important;
-        transition: flex-basis .5s cubic-bezier(.2, .9, .25, 1), height .5s cubic-bezier(.2, .9, .25, 1) !important;
-    }
-    html body .ax-spine:nth-child(3n) { height: 160px !important; }
-    html body .ax-spine:nth-child(3n+1) { height: 195px !important; }
-    html body .ax-spine span {
-        position: absolute !important;
-        inset: 0 !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        writing-mode: vertical-rl !important;
-        transform: rotate(180deg) !important;
-        font-size: 12.5px !important;
-        color: rgba(0, 0, 0, .75) !important;
-        padding: 8px 0 !important;
-        transition: opacity .2s !important;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-    }
-    html body .ax-spine .ax-cover {
-        position: absolute !important;
-        inset: 0 !important;
-        width: 100% !important;
-        height: 100% !important;
-        border-radius: 0 !important;
-        aspect-ratio: auto !important;
-        opacity: 0 !important;
-        transition: opacity .35s .1s !important;
-    }
-    html body .ax-spine em {
-        position: absolute !important;
-        left: 10px !important;
-        right: 10px !important;
-        bottom: 8px !important;
-        font: 600 13.5px/1.2 system-ui, sans-serif !important;
-        font-style: normal !important;
-        color: #fff !important;
-        opacity: 0 !important;
-        text-shadow: 0 1px 6px #000 !important;
-        transition: opacity .3s .2s !important;
-    }
-    html body .ax-spine.on {
-        flex-basis: 185px !important;
-        height: 205px !important;
-    }
-    html body .ax-spine.on span { opacity: 0 !important; }
-    html body .ax-spine.on .ax-cover,
-    html body .ax-spine.on em { opacity: 1 !important; }
-
-    /* ---- headings: styles B, C, D ---- */
-    html body .ax-hb {
-        position: relative !important;
-        padding: 14px 16px 0 !important;
-        margin: 0 0 14px !important;
-    }
-    html body .ax-hb em {
-        position: absolute !important;
-        right: 16px !important;
-        top: 4px !important;
-        font: 800 64px/1 system-ui, sans-serif !important;
-        font-style: normal !important;
-        color: transparent !important;
-        -webkit-text-stroke: 1px #3b3350 !important;
-        letter-spacing: -.04em !important;
-    }
-    html body .ax-hb b {
-        position: relative !important;
-        font-size: 22px !important;
-        color: #ffffff !important;
-    }
-    html body .ax-hb small {
-        position: relative !important;
-        display: block !important;
-        font-size: 12px !important;
-        color: #a094ae !important;
-    }
-    html body .ax-hc {
-        display: flex !important;
-        align-items: center !important;
-        gap: 12px !important;
-        padding: 0 16px !important;
-        margin: 0 0 14px !important;
-    }
-    html body .ax-hc .ax-cover {
-        width: 46px !important;
-        height: 46px !important;
-        flex: none !important;
-        border-radius: 10px !important;
-    }
-    html body .ax-hc small {
-        display: block !important;
-        font-size: 12px !important;
-        color: #a094ae !important;
-    }
-    html body .ax-hc b {
-        font-size: 21px !important;
-        color: #ffffff !important;
-    }
-    html body .ax-hd {
-        display: flex !important;
-        justify-content: space-between !important;
-        align-items: baseline !important;
-        margin: 0 16px 14px !important;
-        padding-bottom: 8px !important;
-        border-bottom: 1px solid #2b2438 !important;
-    }
-    html body .ax-hd b {
-        font-size: 20px !important;
-        color: #ffffff !important;
-    }
-    html body .ax-hd a {
-        font-size: 13px !important;
-        color: #E8745B !important;
-        text-decoration: none !important;
-    }
-
-    /* ---- coverflow ---- */
-    html body .ax-deck.flow {
-        perspective: 760px !important;
-    }
-
-    /* ---- polaroid pile ---- */
-    html body .ax-pile {
-        position: relative !important;
-        height: 295px !important;
-        width: 100% !important;
-    }
-    html body .ax-pol {
-        position: absolute !important;
-        left: 50% !important;
-        top: 6px !important;
-        width: 190px !important;
-        margin-left: -95px !important;
-        background: #f5efe6 !important;
-        padding: 9px 9px 32px !important;
-        border-radius: 6px !important;
-        box-shadow: 0 12px 28px rgba(0, 0, 0, .6) !important;
-        transition: transform .45s cubic-bezier(.2, .9, .25, 1), opacity .35s !important;
-        cursor: pointer !important;
-        color: #1C1727 !important;
-        font-size: 13px !important;
-        text-align: center !important;
-    }
-    html body .ax-pol .ax-cover {
-        border-radius: 4px !important;
-        width: 100% !important;
-    }
-    html body .ax-pol span {
-        position: absolute !important;
-        left: 0 !important;
-        right: 0 !important;
-        bottom: 8px !important;
-        font-weight: 700 !important;
-        color: #1c1727 !important;
-    }
-    html body .ax-pol.fly {
-        transform: translateX(130%) rotate(24deg) !important;
-        opacity: 0 !important;
-    }
-
-    /* ---- vinyl peek ---- */
-    html body .ax-vrow {
-        display: flex !important;
-        gap: 16px !important;
-        padding: 0 16px 8px !important;
-        overflow-x: auto !important;
-        scrollbar-width: none !important;
-    }
-    html body .ax-vrow::-webkit-scrollbar {
-        display: none !important;
-    }
-    html body .ax-vs {
-        flex: none !important;
-        position: relative !important;
-        width: 145px !important;
-        margin-right: 40px !important;
-        cursor: pointer !important;
-    }
-    html body .ax-vs .ax-cover {
-        position: relative !important;
-        z-index: 2 !important;
-        width: 145px !important;
-    }
-    html body .ax-vs .disc {
-        position: absolute !important;
-        z-index: 1 !important;
-        left: 6px !important;
-        top: 4px !important;
-        width: 136px !important;
-        height: 136px !important;
-        border-radius: 50% !important;
-        background: repeating-radial-gradient(circle, #15101c 0 2px, #221a2e 3px 4px) !important;
-        transform: translateX(16px) !important;
-        transition: transform .55s cubic-bezier(.2, .9, .25, 1) !important;
-        display: grid !important;
-        place-items: center !important;
-    }
-    html body .ax-vs .disc::after {
-        content: "" !important;
-        width: 38px !important;
-        height: 38px !important;
-        border-radius: 50% !important;
-        background: var(--c) !important;
-    }
-    html body .ax-vs.on .disc {
-        transform: translateX(78px) rotate(220deg) !important;
-    }
-    html body .ax-vs p {
-        margin: 8px 0 0 !important;
-        font-size: 13.5px !important;
-        font-weight: 600 !important;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        color: #ffffff !important;
-    }
-
-    /* ---- marquee ---- */
-    html body .ax-mq {
-        overflow: hidden !important;
-        margin-bottom: 8px !important;
-        width: 100% !important;
-    }
-    html body .ax-track {
-        display: flex !important;
-        gap: 10px !important;
-        width: max-content !important;
-        animation: axM 32s linear infinite !important;
-    }
-    html body .ax-mq.rev .ax-track {
-        animation-direction: reverse !important;
-        animation-duration: 38s !important;
-    }
-    html body .ax-mq:active .ax-track {
-        animation-play-state: paused !important;
-    }
-    html body .ax-track .ax-cover {
-        width: 104px !important;
-        height: 104px !important;
-        flex: none !important;
-        cursor: pointer !important;
-    }
-    @keyframes axM {
-        to { transform: translateX(-50%); }
-    }
-
-    /* ---- top chart ---- */
-    html body .ax-chart {
-        display: flex !important;
-        gap: 10px !important;
-        padding: 0 16px !important;
-        overflow-x: auto !important;
-        scrollbar-width: none !important;
-    }
-    html body .ax-chart::-webkit-scrollbar {
-        display: none !important;
-    }
-    html body .ax-ch {
-        flex: none !important;
-        position: relative !important;
-        width: 165px !important;
-        height: 140px !important;
-        cursor: pointer !important;
-    }
-    html body .ax-ch em {
-        position: absolute !important;
-        left: 0 !important;
-        bottom: -14px !important;
-        font: 800 132px/1 system-ui, sans-serif !important;
-        font-style: normal !important;
-        color: #0a0a0a !important;
-        -webkit-text-stroke: 2px #5a4d72 !important;
-        letter-spacing: -.08em !important;
-    }
-    html body .ax-ch .ax-cover {
-        position: absolute !important;
-        right: 0 !important;
-        top: 0 !important;
-        width: 116px !important;
-        box-shadow: -8px 0 16px rgba(0, 0, 0, .5) !important;
-        transition: transform .15s !important;
-    }
-    html body .ax-ch:active .ax-cover {
-        transform: scale(.95) !important;
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-       BUG 3: Home screen shelves fix (#home-screen shelves)
-       Horizontal scroll-snap rows with 42vw cards, image on top
-       (aspect-ratio: 1, 12px radius), title (2-line clamp) and
-       artist (1-line clamp) below. Unhide sections with clean spacing.
-       Nothing clipped by screen edge.
-       ══════════════════════════════════════════════════════════════ */
-
-    /* Ensure Home Screen Sections are visible with clean rhythm */
-    html body #home-screen .home-section,
-    html body #home-screen #home-because-rows-container,
-    html body #home-screen #home-because-rows-container .home-section,
-    html body #home-screen #home-taste-mix-section,
-    html body #home-screen #jump-back-in-section,
-    html body #home-screen #mood-radio-section,
-    html body #home-screen #home-quick-picks-section,
-    html body #home-screen #home-top-artists-section {
-        display: block !important;
-        visibility: visible !important;
-        height: auto !important;
-        overflow: visible !important;
-        margin-bottom: 34px !important;
-        pointer-events: auto !important;
-        padding: 0 !important;
-    }
-
-    /* Section Headings: Category subtitle + bold title rhythm */
-    html body #home-screen .section-title {
-        font-size: 21px !important;
-        font-weight: 700 !important;
-        color: #ffffff !important;
-        letter-spacing: -0.3px !important;
-        padding: 0 16px !important;
-        margin: 0 0 14px 0 !important;
-        line-height: 1.25 !important;
-    }
-
-    /* All Home Shelves: Horizontal Scroll-Snap Rows */
-    html body #home-screen .dense-grid-container,
-    html body #home-screen .cinematic-scroll-container,
-    html body #home-screen .cover-flow-container,
-    html body #home-screen .vinyl-scroll-container,
-    html body #home-screen .artist-circle-scroll-container {
-        display: flex !important;
-        flex-direction: row !important;
-        flex-wrap: nowrap !important;
-        grid-template-rows: none !important;
-        grid-template-columns: none !important;
-        grid-auto-flow: dense !important;
-        overflow-x: auto !important;
-        overflow-y: hidden !important;
-        scroll-snap-type: x mandatory !important;
-        -webkit-overflow-scrolling: touch !important;
-        gap: 14px !important;
-        padding: 0 16px 14px 16px !important;
-        width: 100% !important;
-        box-sizing: border-box !important;
-        scrollbar-width: none !important;
-        scroll-padding-left: 16px !important;
-        scroll-padding-right: 20px !important;
-    }
-
-    html body #home-screen .dense-grid-container::-webkit-scrollbar,
-    html body #home-screen .cinematic-scroll-container::-webkit-scrollbar,
-    html body #home-screen .cover-flow-container::-webkit-scrollbar,
-    html body #home-screen .vinyl-scroll-container::-webkit-scrollbar,
-    html body #home-screen .artist-circle-scroll-container::-webkit-scrollbar {
-        display: none !important;
-    }
-
-    /* Trailing gap spacer so the final card in the row is never clipped by screen edge */
-    html body #home-screen .dense-grid-container::after,
-    html body #home-screen .cinematic-scroll-container::after,
-    html body #home-screen .cover-flow-container::after,
-    html body #home-screen .vinyl-scroll-container::after {
-        content: '' !important;
-        flex: 0 0 8px !important;
-        width: 8px !important;
-        height: 1px !important;
-    }
-
-    /* Dense Cards (#home-because-rows-container): 42vw scroll-snap card */
-    html body #home-screen .dense-card {
-        flex: 0 0 42vw !important;
-        width: 42vw !important;
-        max-width: 175px !important;
-        min-width: 140px !important;
-        height: auto !important;
-        min-height: 0 !important;
-        scroll-snap-align: start !important;
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: flex-start !important;
-        background: transparent !important;
-        border: none !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        box-sizing: border-box !important;
-        cursor: pointer !important;
-        transition: transform 0.15s ease !important;
-    }
-
-    html body #home-screen .dense-card:active {
-        transform: scale(0.96) !important;
-    }
-
-    /* Image on top (aspect-ratio: 1, 12px radius, clean shadow) */
-    html body #home-screen .dense-card-cover {
-        width: 100% !important;
-        height: auto !important;
-        aspect-ratio: 1 / 1 !important;
-        border-radius: 12px !important;
-        object-fit: cover !important;
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45) !important;
-        flex-shrink: 0 !important;
-        display: block !important;
-        margin: 0 !important;
-    }
-
-    /* Card Info: text below image */
-    html body #home-screen .dense-card-info {
-        width: 100% !important;
-        margin-top: 8px !important;
-        padding: 0 !important;
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: flex-start !important;
-        overflow: hidden !important;
-        box-sizing: border-box !important;
-    }
-
-    /* Title: 1-2 line clamp, ellipsis */
-    html body #home-screen .dense-card-title {
-        display: -webkit-box !important;
-        -webkit-line-clamp: 2 !important;
-        -webkit-box-orient: vertical !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        font-size: 13.5px !important;
-        font-weight: 600 !important;
-        color: #ffffff !important;
-        line-height: 1.25 !important;
-        width: 100% !important;
-        white-space: normal !important;
-        margin: 0 !important;
-    }
-
-    /* Artist: 1 line clamp, muted color */
-    html body #home-screen .dense-card-artist {
-        display: -webkit-box !important;
-        -webkit-line-clamp: 1 !important;
-        -webkit-box-orient: vertical !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        font-size: 12px !important;
-        font-weight: 400 !important;
-        color: rgba(255, 255, 255, 0.55) !important;
-        line-height: 1.25 !important;
-        margin-top: 2px !important;
-        width: 100% !important;
-        white-space: normal !important;
-    }
-
-    /* Cinematic Cards (#home-taste-mix-section): 42vw portrait card with bottom gradient text */
-    html body #home-screen #home-taste-mix-section .cinematic-card {
-        flex: 0 0 42vw !important;
-        width: 42vw !important;
-        max-width: 175px !important;
-        min-width: 140px !important;
-        height: 220px !important;
+    /* Settings Grouped List */
+    .m-gp {
+        background: #1c1c1e;
+        border-radius: 14px;
+        padding: 0 16px;
+    }
+    .m-gp > div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 46px;
+        border-bottom: 0.5px solid #2c2c2e;
+        font-size: 16px;
+    }
+    .m-gp > div:last-child { border: 0; }
+    .m-gh {
+        font-size: 13px;
+        color: #98989d;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        margin: 18px 0 6px 16px;
+    }
+    .m-tg {
+        width: 51px !important;
+        height: 31px !important;
         border-radius: 16px !important;
-        scroll-snap-align: start !important;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6) !important;
+        background: #39393d !important;
+        position: relative;
+        transition: background 0.25s !important;
+    }
+    .m-tg::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 27px;
+        height: 27px;
+        border-radius: 50%;
+        background: #ffffff;
+        transition: transform 0.25s;
+    }
+    .m-tg.on {
+        background: #34c759 !important;
+    }
+    .m-tg.on::after {
+        transform: translateX(20px);
+    }
+    #m-set input[type="range"] {
+        width: 140px;
+        accent-color: #ffffff;
     }
 
-    /* Vinyl peek shelves (#mood-radio-section): 130px card with peek margin */
-    html body #home-screen .vinyl-card {
-        flex: 0 0 130px !important;
-        width: 130px !important;
-        margin-right: 28px !important;
-        scroll-snap-align: start !important;
-        position: relative !important;
-        cursor: pointer !important;
+    /* Toast */
+    #m-toast {
+        position: absolute;
+        top: calc(16px + env(safe-area-inset-top, 0px));
+        left: 50%;
+        transform: translate(-50%, -90px);
+        background: rgba(60, 60, 62, 0.95);
+        color: #ffffff;
+        padding: 10px 18px;
+        border-radius: 20px;
+        font-size: 14px;
+        font-weight: 500;
+        z-index: 70;
+        transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+        white-space: nowrap;
+    }
+    #m-toast.on {
+        transform: translate(-50%, 0);
     }
 
-    /* ══════════════════════════════════════════════════════════════
-       BUG 4: FLOATING BOTTOM NAV & MINI-PLAYER CLEARANCE & SAFE-AREA
-       Prevents floating controls from obscuring screen content on scroll.
-       ══════════════════════════════════════════════════════════════ */
-    html body #mobile-bottom-nav {
-        bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
-        z-index: 9998 !important;
+    /* Push-in See All Detail Screen (#m-sp) */
+    #m-sp {
+        position: absolute;
+        inset: 0;
+        z-index: 15;
+        background: #000000;
+        transform: translateX(102%);
+        transition: transform 0.55s cubic-bezier(0.32, 0.72, 0, 1);
+        box-shadow: -14px 0 40px rgba(0, 0, 0, 0.6);
     }
-
-    html body #mini-player {
-        bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
-        z-index: 9997 !important;
+    #m-sp.on { transform: none; }
+    #m-sp.drag { transition: none; }
+    #m-sa {
+        position: absolute;
+        inset: 0;
+        overflow-y: auto;
+        padding: calc(74px + env(safe-area-inset-top, 0px)) 20px calc(168px + env(safe-area-inset-bottom, 0px));
+        scrollbar-width: none;
     }
-
-    /* All scrolling screen containers clear the floating mini-player & bottom nav */
-    html body #home-screen,
-    html body #library-screen,
-    html body #search-screen,
-    html body #history-screen,
-    html body #settings-screen,
-    html body #artist-screen,
-    html body #album-screen,
-    html body #playlist-full-screen,
-    html body .screen {
-        padding-bottom: calc(152px + env(safe-area-inset-bottom, 0px)) !important;
-        box-sizing: border-box !important;
+    #m-sa::-webkit-scrollbar { display: none; }
+    #m-sn {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: calc(64px + env(safe-area-inset-top, 0px));
+        z-index: 2;
+        pointer-events: none;
     }
-
-    /* ══════════════════════════════════════════════════════════════
-       MOBILE PLAYER SCREEN: SWIPE-DOWN HANDLE & BACK / COLLAPSE BUTTON
-       ══════════════════════════════════════════════════════════════ */
-    html body #player-screen #player-collapse-btn,
-    html body #player-screen .player-collapse-btn {
-        display: flex !important;
-        opacity: 1 !important;
-        visibility: visible !important;
-        pointer-events: auto !important;
-        position: absolute !important;
-        top: calc(env(safe-area-inset-top, 0px) + 12px) !important;
-        left: 16px !important;
-        width: 38px !important;
-        height: 38px !important;
-        border-radius: 50% !important;
-        background: rgba(255, 255, 255, 0.1) !important;
-        backdrop-filter: blur(20px) !important;
-        -webkit-backdrop-filter: blur(20px) !important;
-        border: 1px solid rgba(255, 255, 255, 0.15) !important;
-        align-items: center !important;
-        justify-content: center !important;
-        z-index: 9999 !important;
-        cursor: pointer !important;
-        color: #ffffff !important;
-        padding: 0 !important;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5) !important;
-        transition: transform 0.15s ease, background-color 0.15s ease !important;
+    #m-sn > * { pointer-events: auto; }
+    #m-sb {
+        position: absolute;
+        inset: 0;
+        background: rgba(18, 18, 20, 0.84);
+        -webkit-backdrop-filter: blur(24px);
+        backdrop-filter: blur(24px);
+        border-bottom: 0.5px solid #38383a;
+        opacity: 0;
     }
-    html body #player-screen #player-collapse-btn:active {
-        transform: scale(0.9) !important;
-        background: rgba(255, 255, 255, 0.22) !important;
+    .m-bk {
+        position: absolute;
+        left: 6px;
+        top: calc(16px + env(safe-area-inset-top, 0px));
+        height: 40px;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        color: #fa243c !important;
+        font-size: 17px;
+        padding: 0 8px;
     }
-    html body #player-screen #player-collapse-btn svg {
-        display: block !important;
-        width: 22px !important;
-        height: 22px !important;
-        stroke: #ffffff !important;
-        stroke-width: 2.5 !important;
+    #m-st {
+        position: absolute;
+        left: 72px;
+        right: 72px;
+        top: calc(25px + env(safe-area-inset-top, 0px));
+        text-align: center;
+        font-weight: 600;
+        font-size: 17px;
+        opacity: 0;
+        transform: translateY(8px);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
-
-    /* Top Drag Handle Bar on Mobile Full Player */
-    html body #player-screen .mobile-player-drag-handle {
-        display: flex !important;
-        position: absolute !important;
-        top: calc(env(safe-area-inset-top, 0px) + 8px) !important;
-        left: 50% !important;
-        transform: translateX(-50%) !important;
-        width: 90px !important;
-        height: 32px !important;
-        align-items: center !important;
-        justify-content: center !important;
-        z-index: 9998 !important;
-        cursor: pointer !important;
-        touch-action: none !important;
-        background: transparent !important;
+    .m-si {
+        opacity: 0;
+        transform: translateY(24px) scale(0.97);
+        transition: opacity 0.5s, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        transition-delay: calc(var(--d, 0) * 45ms + 140ms);
     }
-    html body #player-screen .mobile-player-drag-handle::after {
-        content: '' !important;
-        display: block !important;
-        width: 42px !important;
-        height: 5px !important;
-        background: rgba(255, 255, 255, 0.5) !important;
-        border-radius: 999px !important;
-        transition: background-color 0.15s ease !important;
+    #m-sp.go .m-si {
+        opacity: 1;
+        transform: none;
     }
-    html body #player-screen .mobile-player-drag-handle:active::after {
-        background: rgba(255, 255, 255, 0.85) !important;
-    }
-
-    /* Enforce strict hidden-screen isolation on mobile so inactive screens never intercept touches */
-    html body .hidden-screen,
-    html body .hidden-screen * {
-        pointer-events: none !important;
-    }
-    html body .hidden-screen {
-        display: none !important;
-        visibility: hidden !important;
-    }
-
-    /* ══════════════════════════════════════════════════════════════
-       UNIVERSAL MOBILE BACK BUTTONS ON ALL SCREENS & VIEWS
-       Ensures user can always return from albums, artists, playlists,
-       settings, history, and search.
-       ══════════════════════════════════════════════════════════════ */
-    html body .active-screen .screen-back-btn,
-    html body .active-screen #search-back-btn,
-    html body .active-screen #playlist-exit-btn,
-    html body .active-screen .pl-exit-btn,
-    html body .active-screen .settings-header .screen-back-btn,
-    html body .active-screen .screen-header-row .screen-back-btn {
-        display: inline-flex !important;
-        opacity: 1 !important;
-        visibility: visible !important;
-        pointer-events: auto !important;
-        width: 40px !important;
-        height: 40px !important;
-        min-width: 40px !important;
-        min-height: 40px !important;
-        border-radius: 50% !important;
-        background: rgba(255, 255, 255, 0.1) !important;
-        backdrop-filter: blur(20px) !important;
-        -webkit-backdrop-filter: blur(20px) !important;
-        border: 1px solid rgba(255, 255, 255, 0.15) !important;
-        align-items: center !important;
-        justify-content: center !important;
-        cursor: pointer !important;
-        color: #ffffff !important;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4) !important;
-        transition: transform 0.15s ease, background 0.15s ease !important;
-    }
-    html body .screen-back-btn:active,
-    html body #search-back-btn:active,
-    html body #playlist-exit-btn:active {
-        transform: scale(0.92) !important;
-        background: rgba(255, 255, 255, 0.22) !important;
-    }
-    html body .active-screen #playlist-exit-btn {
-        padding: 0 !important;
-    }
-    html body .active-screen #playlist-exit-btn span {
-        display: none !important;
-    }
-    html body .active-screen #playlist-exit-btn svg {
-        flex-shrink: 0 !important;
-    }
-    html body #playlist-full-screen .playlist-nav-right .pl-nav-action-btn span {
-        display: none !important;
-    }
-    html body #playlist-full-screen .playlist-nav-right .pl-nav-action-btn {
-        width: 36px !important;
-        height: 36px !important;
-        padding: 0 !important;
-        justify-content: center !important;
-        border-radius: 50% !important;
-    }
-    html body .screen-back-btn svg,
-    html body #search-back-btn svg,
-    html body #playlist-exit-btn svg {
-        width: 20px !important;
-        height: 20px !important;
-        fill: #ffffff !important;
-    }
-
-    /* Fixed Top Back Button on Album and Artist Pages so they never get lost */
-    html body #album-screen .hero-back-btn,
-    html body #artist-screen .hero-back-btn {
-        position: fixed !important;
-        top: calc(env(safe-area-inset-top, 0px) + 14px) !important;
-        left: 16px !important;
-        z-index: 100 !important;
-    }
-
-    /* Playlist full screen header on mobile */
-    html body #playlist-full-screen .playlist-nav {
-        top: 0 !important;
-        padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px 16px !important;
-        background: rgba(10, 10, 10, 0.85) !important;
-        backdrop-filter: blur(25px) !important;
-        -webkit-backdrop-filter: blur(25px) !important;
-        position: sticky !important;
-        z-index: 100 !important;
+    #m-sp.rdy .m-si {
+        transition: transform 0.2s;
+        transition-delay: 0s;
     }
 }

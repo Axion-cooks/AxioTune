@@ -206,7 +206,7 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="mobile_polish.css?v=10" media="(max-width: 768px)">
+    <link rel="stylesheet" href="mobile_polish.css?v=11" media="(max-width: 768px)">
 </head>
 <body class="">
     <!-- Kinetic Motion-Graphics Boot Intro (~2.8s, layered editorial typography & vector geometry) -->
@@ -4351,10 +4351,39 @@
         </button>
     </nav>
 
+    <!-- Apple Music Mobile V2 Shell (active <= 768px) -->
+    <div id="axio-mobile-shell">
+        <div id="m-app">
+            <div id="m-toast"></div>
+            <div class="m-v on" id="m-v-home"></div>
+            <div class="m-v" id="m-v-explore"></div>
+            <div class="m-v" id="m-v-library"></div>
+            <div class="m-v" id="m-v-search"></div>
+            <div id="m-mp" role="button" aria-label="Open full player"></div>
+            <nav id="m-tb" aria-label="Main navigation"></nav>
+            <div class="m-sh" id="m-pl"></div>
+            <div class="m-scrim" id="m-sc"></div>
+            <div id="m-mn"></div>
+            <div id="m-qs"></div>
+            <div class="m-sh" id="m-set"></div>
+            <div id="m-sp">
+                <div id="m-sa"></div>
+                <div id="m-sn">
+                    <div id="m-sb"></div>
+                    <button class="m-bk" data-a="sb" aria-label="Back">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+                        Back
+                    </button>
+                    <div id="m-st"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="braccato_unison_bundle.js?v=12"></script>
     <script src="app_v3.js?v=381"></script>
     <script src="desktop_stacks.js?v=6" defer></script>
-    <script src="mobile_stacks.js?v=11" defer></script>
+    <script src="mobile_stacks.js?v=12" defer></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
