@@ -859,11 +859,16 @@
         border-radius: 28px 28px 0 0;
         background: #1c1c1e;
         padding: 8px 20px calc(28px + env(safe-area-inset-bottom, 0px));
-        transform: translateY(102%);
-        transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+        transform: translateY(105%);
+        visibility: hidden;
+        pointer-events: none;
+        transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.45s;
     }
     #m-mn.on {
         transform: none;
+        visibility: visible;
+        pointer-events: auto;
+        transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
     }
     .m-ma {
         display: flex;
@@ -889,9 +894,17 @@
         padding: 12px 20px 18px;
         overflow-y: auto;
         z-index: 47;
-        transform: translateY(110%);
-        transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1);
+        transform: translateY(125%);
+        visibility: hidden;
+        pointer-events: none;
+        transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.5s;
         scrollbar-width: none;
+    }
+    #m-qs.on {
+        transform: none;
+        visibility: visible;
+        pointer-events: auto;
+        transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
     }
     #m-qs.on { transform: none; }
     #m-qs::-webkit-scrollbar { display: none; }
