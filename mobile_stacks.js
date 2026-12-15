@@ -54,10 +54,24 @@
         return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function upgradeCoverUrl(cover) {
+        const s = cover && String(cover).trim() ? String(cover).trim() : '';
+        if (!s) return 'default_cover.jpg';
+        if (/i\.ytimg\.com\/vi\/|img\.youtube\.com\/vi\//.test(s)) {
+            return s.replace(/\/(hqdefault|mqdefault|default|sddefault)\.jpg(\?.*)?$/i, '/maxresdefault.jpg$2');
+        }
+        if (/googleusercontent\.com|ggpht\.com/.test(s)) {
+            return s.replace(/=w\d+-h\d+[^&\s]*/i, '=w544-h544-p-l90-rj').replace(/=s\d+[^&\s]*/i, '=s544-c-k-c0x00ffffff-no-rj');
+        }
+        return s;
+    }
+
     function artHtml(cover, size, radius) {
-        const src = cover && String(cover).trim() ? cover : 'default_cover.jpg';
+        const raw = cover && String(cover).trim() ? String(cover).trim() : 'default_cover.jpg';
+        const src = upgradeCoverUrl(raw);
         const r = radius == null ? 8 : radius;
-        return `<div class="m-art" style="width:${size}px;height:${size}px;border-radius:${r}px;"><img src="${esc(src)}" alt="" decoding="async" onerror="this.onerror=null;this.src='default_cover.jpg';"></div>`;
+        const fb = raw !== src ? raw : 'default_cover.jpg';
+        return `<div class="m-art" style="width:${size}px;height:${size}px;border-radius:${r}px;"><img src="${esc(src)}" alt="" decoding="async" onerror="if(!this.dataset.fb&&this.src!=='${esc(fb)}'){this.dataset.fb='1';this.src='${esc(fb)}';}else{this.onerror=null;this.src='default_cover.jpg';}"></div>`;
     }
 
     function fmt(sec) {
@@ -535,7 +549,11 @@
             if (pa) {
                 pa.classList.toggle('pz', !playing);
                 const img = pa.querySelector('img');
-                if (img && track.cover && img.getAttribute('src') !== track.cover) img.src = track.cover;
+                const hdCover = upgradeCoverUrl(track.cover);
+                if (img && hdCover && img.getAttribute('src') !== hdCover) {
+                    delete img.dataset.fb;
+                    img.src = hdCover;
+                }
             }
             const tEl = $('m-pl-ti');
             const aEl = $('m-pl-ar');
@@ -566,9 +584,10 @@
 
         restorePcLyricsToDesktop();
         pl.dataset.rendered = '1';
+        const hdCover = upgradeCoverUrl(track.cover);
+        const rawCover = track.cover || 'default_cover.jpg';
         pl.innerHTML = `
-            <div class="m-gr" data-a="cl" role="button" aria-label="Close player"></div>
-            <div id="m-pa" class="${playing ? '' : 'pz'}"><img src="${esc(track.cover || 'default_cover.jpg')}" alt="" onerror="this.onerror=null;this.src='default_cover.jpg';"></div>
+            <div id="m-pa" class="${playing ? '' : 'pz'}"><img src="${esc(hdCover)}" alt="" onerror="if(!this.dataset.fb&&this.src!=='${esc(rawCover)}'){this.dataset.fb='1';this.src='${esc(rawCover)}';}else{this.onerror=null;this.src='default_cover.jpg';}"></div>
             <div class="m-pl-meta">
                 <div style="flex:1;min-width:0;">
                     <div id="m-pl-ti" style="font-size:22px;font-weight:700;line-height:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(track.title)}</div>

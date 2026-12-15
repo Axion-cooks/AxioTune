@@ -5524,6 +5524,14 @@ function onPlayerStateChange(event) {
                 delete miniCover.dataset.fallbackDone;
                 coverArt.src = song.cover;
                 miniCover.src = song.cover;
+                window.__axioActiveTrack = {
+                    title: song.title || 'Unknown Title',
+                    artist: song.artist || 'Unknown Artist',
+                    cover: song.cover || 'default_cover.jpg',
+                    videoId: song.videoId || '',
+                    id: song.videoId || ''
+                };
+                window.dispatchEvent(new CustomEvent('axio:songchange'));
                 document.body.classList.add('song-playing');
                 
                 // Clear old lyrics
@@ -5573,6 +5581,14 @@ function onPlayerStateChange(event) {
             coverArt.removeAttribute('crossorigin');
             coverArt.src = hdThumb;
             miniCover.src = smallThumb;
+            window.__axioActiveTrack = {
+                title: song.title || 'Unknown Title',
+                artist: song.artist || 'Unknown Artist',
+                cover: hdThumb || song.cover || 'default_cover.jpg',
+                videoId: song.videoId || '',
+                id: song.videoId || ''
+            };
+            window.dispatchEvent(new CustomEvent('axio:songchange'));
             syncBitChordMobileHeader(song.title, song.artist, smallThumb);
             const expBadge = document.getElementById('player-explicit-badge');
             if (expBadge) {
