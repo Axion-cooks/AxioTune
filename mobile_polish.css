@@ -394,10 +394,10 @@
         left: 0;
         right: 0;
         bottom: 0;
-        height: calc(64px + env(safe-area-inset-bottom, 0px));
+        height: calc(76px + env(safe-area-inset-bottom, 0px));
         display: flex;
         align-items: center;
-        padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+        padding: 6px 8px calc(18px + env(safe-area-inset-bottom, 0px));
         background: rgba(28, 28, 30, 0.72);
         -webkit-backdrop-filter: blur(32px) saturate(180%);
         backdrop-filter: blur(32px) saturate(180%);
@@ -484,7 +484,7 @@
         display: flex;
         flex-direction: column;
         touch-action: none;
-        padding: calc(14px + env(safe-area-inset-top, 0px)) 24px calc(22px + env(safe-area-inset-bottom, 0px));
+        padding: calc(14px + env(safe-area-inset-top, 0px)) 24px calc(36px + env(safe-area-inset-bottom, 0px));
     }
     .m-gr {
         width: 52px;
