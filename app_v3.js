@@ -6520,7 +6520,7 @@ function onPlayerStateChange(event) {
                 } else if (action === 'library' || action === 'liked' || action === 'artists' || action === 'playlists') {
                     if (typeof showLibrary === 'function') showLibrary();
                     else if (typeof showScreenExcept === 'function') showScreenExcept('library-screen');
-                    const tabTarget = action === 'library' ? 'overview' : action;
+                    const tabTarget = action === 'library' ? 'all' : action;
                     if (typeof window.switchLibTab === 'function') {
                         const tabBtn = document.querySelector(`#library-screen .lib-tab[data-tab="${tabTarget}"]`);
                         window.switchLibTab(tabTarget, tabBtn);
