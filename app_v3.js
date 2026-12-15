@@ -4575,6 +4575,7 @@ function onPlayerStateChange(event) {
             if (sourceCountEl) {
                 sourceCountEl.textContent = sources.length > 0 ? `${idx + 1}/${sources.length}` : '1/1';
             }
+            window.dispatchEvent(new CustomEvent('axio:lyricsupdated'));
 
             if (offsetDisplay) {
                 const off = window._lyricsTimeOffset || 0;
@@ -12308,6 +12309,7 @@ window.AxioLivePoster = (function () {
       }
 
       window.closeTasteOnboarding();
+      window.dispatchEvent(new CustomEvent('axio:tasteupdated'));
       if (typeof window.populateHomeTopArtists === 'function') window.populateHomeTopArtists();
       if (typeof window.loadTrendingFeeds === 'function') window.loadTrendingFeeds(true);
       if (typeof showToast === 'function' && (prefsPayload.artists.length > 0 || prefsPayload.genres.length > 0)) {

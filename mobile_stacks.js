@@ -254,10 +254,13 @@
 
         if (!feed.length) {
             try {
-                const taste = JSON.parse(localStorage.getItem('axio_taste_profile_v1') || '{}');
+                const tasteA = JSON.parse(localStorage.getItem('axio_taste_prefs') || '{}');
+                const tasteB = JSON.parse(localStorage.getItem('axio_taste_profile_v1') || '{}');
+                const artists = Array.isArray(tasteA.artists) && tasteA.artists.length ? tasteA.artists : (Array.isArray(tasteB.artists) ? tasteB.artists : []);
+                const genres = Array.isArray(tasteA.genres) && tasteA.genres.length ? tasteA.genres : (Array.isArray(tasteB.genres) ? tasteB.genres : []);
                 const params = new URLSearchParams();
-                if (Array.isArray(taste.artists) && taste.artists.length) params.set('taste_artists', taste.artists.slice(0, 5).join(','));
-                if (Array.isArray(taste.genres) && taste.genres.length) params.set('taste_genres', taste.genres.slice(0, 4).join(','));
+                if (artists.length) params.set('taste_artists', artists.slice(0, 5).join(','));
+                if (genres.length) params.set('taste_genres', genres.slice(0, 4).join(','));
                 const res = await fetch(`/api/home${params.toString() ? '?' + params.toString() : ''}`);
                 if (res.ok) {
                     const data = await res.json();
@@ -527,13 +530,49 @@
         const liked = isTrackLiked(track);
         const key = regTrack(track);
 
+        if (pl.dataset.rendered === '1') {
+            const pa = $('m-pa');
+            if (pa) {
+                pa.classList.toggle('pz', !playing);
+                const img = pa.querySelector('img');
+                if (img && track.cover && img.getAttribute('src') !== track.cover) img.src = track.cover;
+            }
+            const tEl = $('m-pl-ti');
+            const aEl = $('m-pl-ar');
+            if (tEl) tEl.textContent = track.title || '';
+            if (aEl) aEl.textContent = track.artist || '';
+            const lkBtn = $('m-pl-like');
+            if (lkBtn) {
+                lkBtn.classList.toggle('liked', liked);
+                lkBtn.setAttribute('aria-label', liked ? 'Unlike' : 'Like');
+                lkBtn.innerHTML = ic('heart', 18, 2, liked);
+            }
+            const mkBtn = pl.querySelector('[data-mk]');
+            if (mkBtn) mkBtn.dataset.mk = key;
+            const ppBtn = pl.querySelector('.m-controls [data-a="pp"]');
+            if (ppBtn) {
+                ppBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+                ppBtn.innerHTML = ic(playing ? 'pause' : 'play', 42);
+            }
+            const lyHdrImg = pl.querySelector('.m-ly-hdr img');
+            if (lyHdrImg && track.cover && lyHdrImg.getAttribute('src') !== track.cover) lyHdrImg.src = track.cover;
+            const lyHdrT = pl.querySelector('.m-ly-hdr b');
+            const lyHdrA = pl.querySelector('.m-ly-hdr div > div');
+            if (lyHdrT) lyHdrT.textContent = track.title || '';
+            if (lyHdrA) lyHdrA.textContent = track.artist || '';
+            syncProgressUI(forceScrollReset);
+            return;
+        }
+
+        restorePcLyricsToDesktop();
+        pl.dataset.rendered = '1';
         pl.innerHTML = `
             <div class="m-gr" data-a="cl" role="button" aria-label="Close player"></div>
             <div id="m-pa" class="${playing ? '' : 'pz'}"><img src="${esc(track.cover || 'default_cover.jpg')}" alt="" onerror="this.onerror=null;this.src='default_cover.jpg';"></div>
             <div class="m-pl-meta">
                 <div style="flex:1;min-width:0;">
-                    <div style="font-size:22px;font-weight:700;line-height:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(track.title)}</div>
-                    <div style="font-size:18px;line-height:24px;color:rgba(255,255,255,0.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(track.artist)}</div>
+                    <div id="m-pl-ti" style="font-size:22px;font-weight:700;line-height:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(track.title)}</div>
+                    <div id="m-pl-ar" style="font-size:18px;line-height:24px;color:rgba(255,255,255,0.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(track.artist)}</div>
                 </div>
                 <button class="m-pl-like${liked ? ' liked' : ''}" id="m-pl-like" data-a="lk" aria-label="${liked ? 'Unlike' : 'Like'}">${ic('heart', 18, 2, liked)}</button>
                 <button class="m-ib" aria-label="More" data-mk="${esc(key)}" style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,0.16);">${ic('more', 19)}</button>
@@ -1035,26 +1074,27 @@
         const sp = $('m-sp');
         const pl = $('m-pl');
 
-        // Drag-down vertical minimize gesture on Full Player (#m-pl)
+        // Drag-down vertical minimize gesture on Full Player (#m-pl) — supports both touch & pointer
         if (pl) {
             let y0 = null;
             let dy = 0;
             let startT = 0;
-            pl.addEventListener('pointerdown', (e) => {
-                if (!pl.classList.contains('on') || state.lyricsOpen) return;
-                if (e.target.closest('button, input, #m-br, [role="slider"]')) return;
-                if (e.target.tagName === 'IMG') e.preventDefault();
-                y0 = e.clientY;
+            const startDrag = (clientY, target, e) => {
+                if (!pl.classList.contains('on') || state.lyricsOpen) return false;
+                if (target && target.closest && target.closest('button, input, #m-br, [role="slider"], #m-qs, #m-ly-sources-sheet')) return false;
+                if (target && target.tagName === 'IMG' && e && e.cancelable) e.preventDefault();
+                y0 = clientY;
                 dy = 0;
                 startT = Date.now();
                 pl.classList.add('drag');
-                try { pl.setPointerCapture(e.pointerId); } catch (err) {}
-            });
-            pl.addEventListener('pointermove', (e) => {
+                return true;
+            };
+            const moveDrag = (clientY, e) => {
                 if (y0 == null) return;
-                dy = Math.max(0, e.clientY - y0);
+                dy = Math.max(0, clientY - y0);
+                if (dy > 4 && e && e.cancelable) e.preventDefault();
                 pl.style.transform = `translateY(${dy}px)`;
-            });
+            };
             const endPlDrag = () => {
                 if (y0 == null) return;
                 const elapsed = Math.max(1, Date.now() - startT);
@@ -1062,13 +1102,31 @@
                 y0 = null;
                 pl.classList.remove('drag');
                 pl.style.transform = '';
-                if (dy > 110 || (dy > 45 && velocity > 0.45)) {
+                if (dy > 90 || (dy > 35 && velocity > 0.35)) {
                     pl.classList.remove('on');
                     $('m-mp').classList.remove('hide');
                 }
             };
-            pl.addEventListener('pointerup', endPlDrag);
-            pl.addEventListener('pointercancel', endPlDrag);
+            pl.addEventListener('touchstart', (e) => {
+                if (e.touches && e.touches.length === 1) startDrag(e.touches[0].clientY, e.target, null);
+            }, { passive: true });
+            pl.addEventListener('touchmove', (e) => {
+                if (e.touches && e.touches.length === 1) moveDrag(e.touches[0].clientY, e);
+            }, { passive: false });
+            pl.addEventListener('touchend', endPlDrag, { passive: true });
+            pl.addEventListener('touchcancel', endPlDrag, { passive: true });
+            pl.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'touch') return;
+                if (startDrag(e.clientY, e.target, e)) {
+                    try { pl.setPointerCapture(e.pointerId); } catch (err) {}
+                }
+            });
+            pl.addEventListener('pointermove', (e) => {
+                if (e.pointerType === 'touch') return;
+                moveDrag(e.clientY, e);
+            });
+            pl.addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch') endPlDrag(); });
+            pl.addEventListener('pointercancel', (e) => { if (e.pointerType !== 'touch') endPlDrag(); });
         }
 
         // Hardware / Browser Back button support for Mobile V2 layers
@@ -1198,7 +1256,7 @@
         activateMobileV2();
     }
 
-    // Refresh mobile player/library whenever app_v3 updates song or playlists
+    // Refresh mobile player/library whenever app_v3 updates song, lyrics, or taste profile
     window.addEventListener('axio:songchange', () => {
         if (window.__axioActiveTrack && window.__axioActiveTrack.title) {
             state.currentTrack = window.__axioActiveTrack;
@@ -1206,6 +1264,18 @@
         if (state.active) {
             renderMiniPlayer();
             renderFullPlayer(true);
+        }
+    });
+    window.addEventListener('axio:lyricsupdated', () => {
+        if (state.active && state.lyricsOpen) {
+            attachPcLyricsToMobile();
+        }
+    });
+    window.addEventListener('axio:tasteupdated', async () => {
+        try { localStorage.removeItem('axio_cached_home_v1'); } catch (e) {}
+        if (state.active) {
+            await loadHomeData();
+            renderHome();
         }
     });
 })();
