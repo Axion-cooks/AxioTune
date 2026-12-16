@@ -5187,6 +5187,7 @@ function onPlayerStateChange(event) {
         // Self-initialize Better-Lyrics dock listeners
         try { window.initBetterLyricsDock(); } catch(e) {}
 
+        window.__axioGetLyricsData = () => (Array.isArray(lyricsData) ? lyricsData : []);
         function normalizeLyricsApiLines(apiLines, isWordType) {
             if (!Array.isArray(apiLines)) return [];
             return apiLines.map((l, lineIdx, lineArr) => {
@@ -10578,11 +10579,12 @@ function updatePiPCurrentLyric() {
             clone.querySelectorAll('.blyrics-background-line, .lyric-sub-trans, .lyric-translation, .lyric-sub-roman').forEach(n => n.remove());
             txt = (clone.textContent || '').replace(/\s+/g, ' ').trim();
         }
-        if (!txt && typeof lyricsData !== 'undefined' && Array.isArray(lyricsData) && lyricsData.length > 0) {
+        const lyrList = typeof window.__axioGetLyricsData === 'function' ? window.__axioGetLyricsData() : [];
+        if (!txt && Array.isArray(lyrList) && lyrList.length > 0) {
             const t = (audioPlayer.currentTime || 0) + (window._lyricsTimeOffset || 0);
             let best = null;
-            for (let i = 0; i < lyricsData.length; i++) {
-                const line = lyricsData[i];
+            for (let i = 0; i < lyrList.length; i++) {
+                const line = lyrList[i];
                 if (line && typeof line.start === 'number' && line.start <= t) best = line;
                 else if (line && typeof line.start === 'number' && line.start > t) break;
             }
