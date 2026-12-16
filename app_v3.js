@@ -10334,8 +10334,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     .pip-current-lyric {
                         font-size: 15.5px; font-weight: 700; line-height: 1.32;
                         letter-spacing: -0.015em;
-                        color: rgba(255,255,255,0.95);
-                        text-shadow: 0 0 14px rgba(255,255,255,0.32);
+                        color: rgba(255,255,255,0.96);
                         display: -webkit-box;
                         -webkit-line-clamp: 2;
                         -webkit-box-orient: vertical;
@@ -10666,14 +10665,14 @@ function applyLyricsAnimationSettings(settings) {
     root.style.setProperty('--axio-lrc-wobble-settle', 'translateX(0) scaleX(1)');
     root.style.setProperty('--axio-lrc-wobble-to', 'scaleX(1)');
 
-    // BetterLyrics default radiant word & line glow (settings slider removed)
-    root.style.setProperty('--lrc-glow-radius', '8px');
-    root.style.setProperty('--lrc-glow-opacity', '0.45');
-    root.style.setProperty('--axio-lrc-animate-glow', '1');
-    root.style.setProperty('--axio-lrc-glow-radius', '0.65rem');
-    root.style.setProperty('--axio-lrc-glow-radius-to', '0.35rem');
-    root.style.setProperty('--axio-lrc-glow-color', 'color(display-p3 1 1 1 / 0.550)');
-    root.style.setProperty('--axio-lrc-glow-color-strong', 'color(display-p3 1 1 1 / 0.680)');
+    // BetterLyrics default: crisp white word brightening with no artificial halo glow
+    root.style.setProperty('--lrc-glow-radius', '0px');
+    root.style.setProperty('--lrc-glow-opacity', '0');
+    root.style.setProperty('--axio-lrc-animate-glow', '0');
+    root.style.setProperty('--axio-lrc-glow-radius', '0rem');
+    root.style.setProperty('--axio-lrc-glow-radius-to', '0rem');
+    root.style.setProperty('--axio-lrc-glow-color', 'transparent');
+    root.style.setProperty('--axio-lrc-glow-color-strong', 'transparent');
 
     // Fill Smoothness (20px full smoothness default)
     const smoothness = s.fillSmoothness !== undefined ? s.fillSmoothness : 20;
