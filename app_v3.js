@@ -3274,6 +3274,38 @@ function onPlayerStateChange(event) {
         window.goBack = goBack;
         globalBackBtn?.addEventListener('click', goBack);
 
+        // Global Escape key: close top overlay/popup first, otherwise navigate back
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape' || e.defaultPrevented) return;
+            if (suggestionsBox && suggestionsBox.classList.contains('visible')) {
+                hideSuggestions();
+                return;
+            }
+            const ctxMenu = document.getElementById('song-context-menu');
+            if (ctxMenu && !ctxMenu.classList.contains('hidden-context-menu')) {
+                ctxMenu.classList.add('hidden-context-menu');
+                return;
+            }
+            const lrcPopup = document.getElementById('lyrics-sources-popup');
+            if (lrcPopup && !lrcPopup.classList.contains('hidden')) {
+                lrcPopup.classList.add('hidden');
+                return;
+            }
+            const modalIds = ['create-playlist-modal', 'import-playlist-modal', 'add-to-playlist-popup', 'lyrics-sources-modal'];
+            for (const id of modalIds) {
+                const m = document.getElementById(id);
+                if (m && !m.classList.contains('hidden')) {
+                    m.classList.add('hidden');
+                    return;
+                }
+            }
+            if (document.fullscreenElement) {
+                document.exitFullscreen?.().catch(() => {});
+                return;
+            }
+            goBack();
+        });
+
         // Close suggestions on outside click
         document.addEventListener('click', (e) => {
             if (!e.target.closest('.pch-search-wrap') && !e.target.closest('#top-bar') && !e.target.closest('#top-bar-wrapper') && !e.target.closest('#search-suggestions')) {
