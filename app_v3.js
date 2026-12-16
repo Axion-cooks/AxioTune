@@ -10351,14 +10351,39 @@ document.addEventListener('DOMContentLoaded', () => {
                     .pip-current-lyric {
                         font-size: 15.5px; font-weight: 700; line-height: 1.32;
                         letter-spacing: -0.015em;
-                        color: rgba(255,255,255,0.96);
-                        display: -webkit-box;
-                        -webkit-line-clamp: 2;
-                        -webkit-box-orient: vertical;
-                        overflow: hidden;
-                        transition: opacity 0.25s ease;
+                        color: rgba(255,255,255,0.45);
+                        display: flex; flex-wrap: wrap; align-items: baseline; gap: 0;
+                        max-height: 44px; overflow: hidden;
                     }
-                    .pip-current-lyric.muted { color: rgba(255,255,255,0.45); font-weight: 600; text-shadow: none; }
+                    .pip-current-lyric.line-only { color: #ffffff; }
+                    .pip-w {
+                        display: inline-block;
+                        background: linear-gradient(to right, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.42) 100%);
+                        -webkit-background-clip: text;
+                        background-clip: text;
+                        -webkit-text-fill-color: transparent;
+                        color: transparent;
+                    }
+                    .pip-w.passed {
+                        background: linear-gradient(to right, #ffffff 0%, #ffffff 100%);
+                        -webkit-background-clip: text;
+                        background-clip: text;
+                        -webkit-text-fill-color: transparent;
+                        color: transparent;
+                    }
+                    .pip-w.active {
+                        background: linear-gradient(
+                            to right,
+                            #ffffff 0%,
+                            #ffffff calc(var(--p, 0%) - 14%),
+                            rgba(255,255,255,0.42) calc(var(--p, 0%) + 14%),
+                            rgba(255,255,255,0.42) 100%
+                        );
+                        -webkit-background-clip: text;
+                        background-clip: text;
+                        -webkit-text-fill-color: transparent;
+                        color: transparent;
+                    }
                     .pip-prog-wrap {
                         position: relative; z-index: 3;
                         height: 4px; width: 100%;
@@ -10461,7 +10486,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 lyrBtn.addEventListener('click', () => {
                     window._pipShowLyrics = !window._pipShowLyrics;
                     lyrBtn.classList.toggle('active', window._pipShowLyrics);
-                    updatePiPCurrentLyric();
+                    _pipRenderedLineKey = '';
+                _pipWordEls = [];
+                updatePiPCurrentLyric();
                 });
 
                 const qBtn = pipDoc.getElementById('pip-toggle-queue');
@@ -10494,6 +10521,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (audioPlayer.duration) audioPlayer.currentTime = pos * audioPlayer.duration;
                 });
 
+                _pipRenderedLineKey = '';
+                _pipWordEls = [];
                 updatePiPCurrentLyric();
                 updatePiPProgress();
 
@@ -10501,7 +10530,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 window._pipSyncTimer = setInterval(() => {
                     if (!window.pipWindow) { clearInterval(window._pipSyncTimer); window._pipSyncTimer = null; return; }
                     updatePiPProgress();
-                }, 250);
+                }, 50);
 
                 pipWindow.addEventListener("pagehide", () => {
                     if (window._pipSyncTimer) { clearInterval(window._pipSyncTimer); window._pipSyncTimer = null; }
@@ -10563,6 +10592,9 @@ function renderPiPQueue() {
     });
 }
 
+let _pipRenderedLineKey = '';
+let _pipWordEls = [];
+
 function updatePiPCurrentLyric() {
     if (!window.pipWindow) return;
     const pipDoc = window.pipWindow.document;
@@ -10571,35 +10603,67 @@ function updatePiPCurrentLyric() {
     const inlineCtrl = pipDoc.getElementById('pip-inline-controls');
     if (!el || !lyrBox) return;
 
-    let txt = '';
-    if (window._pipShowLyrics !== false) {
-        const activeDom = document.querySelector('#braccato-desktop-lyrics .blyrics--line.blyrics--active, #braccato-desktop-lyrics .axio--line-current, #lyrics-container .lyric-line.active-line');
-        if (activeDom) {
-            const clone = activeDom.cloneNode(true);
-            clone.querySelectorAll('.blyrics-background-line, .lyric-sub-trans, .lyric-translation, .lyric-sub-roman').forEach(n => n.remove());
-            txt = (clone.textContent || '').replace(/\s+/g, ' ').trim();
-        }
-        const lyrList = typeof window.__axioGetLyricsData === 'function' ? window.__axioGetLyricsData() : [];
-        if (!txt && Array.isArray(lyrList) && lyrList.length > 0) {
-            const t = (audioPlayer.currentTime || 0) + (window._lyricsTimeOffset || 0);
-            let best = null;
-            for (let i = 0; i < lyrList.length; i++) {
-                const line = lyrList[i];
-                if (line && typeof line.start === 'number' && line.start <= t) best = line;
-                else if (line && typeof line.start === 'number' && line.start > t) break;
-            }
-            if (best && !best.isInstrumental) {
-                txt = (best.text || (Array.isArray(best.words) ? best.words.map(w => w.word || w.text || '').join(' ') : '')).replace(/\s+/g, ' ').trim();
+    const lyrList = typeof window.__axioGetLyricsData === 'function' ? window.__axioGetLyricsData() : [];
+    const t = (audioPlayer.currentTime || 0) + (window._lyricsTimeOffset || 0);
+    let bestIdx = -1;
+    let best = null;
+
+    if (window._pipShowLyrics !== false && Array.isArray(lyrList) && lyrList.length > 0) {
+        for (let i = 0; i < lyrList.length; i++) {
+            const line = lyrList[i];
+            if (line && typeof line.start === 'number' && line.start <= t) {
+                bestIdx = i;
+                best = line;
+            } else if (line && typeof line.start === 'number' && line.start > t) {
+                break;
             }
         }
     }
 
-    const showLyric = Boolean(window._pipShowLyrics !== false && txt);
-    lyrBox.classList.toggle('hidden', !showLyric);
-    if (inlineCtrl) inlineCtrl.classList.toggle('visible', !showLyric);
-    if (showLyric && el.textContent !== txt) {
-        el.textContent = txt;
-        el.classList.remove('muted');
+    const hasLyric = Boolean(window._pipShowLyrics !== false && best && !best.isInstrumental);
+    lyrBox.classList.toggle('hidden', !hasLyric);
+    if (inlineCtrl) inlineCtrl.classList.toggle('visible', !hasLyric);
+    if (!hasLyric) return;
+
+    const words = Array.isArray(best.words) && best.words.length > 0 ? best.words.filter(w => !w.isBackground) : null;
+    const lineKey = `${bestIdx}:${best.start}:${words ? words.length : 0}:${best.text || ''}`;
+
+    if (_pipRenderedLineKey !== lineKey) {
+        _pipRenderedLineKey = lineKey;
+        _pipWordEls = [];
+        el.innerHTML = '';
+        if (words && words.length > 0) {
+            el.classList.remove('line-only');
+            words.forEach((w, idx) => {
+                const sp = pipDoc.createElement('span');
+                sp.className = 'pip-w';
+                sp.textContent = (w.text || w.word || '') + (w.spaceAfter !== false && idx < words.length - 1 ? '\u00A0' : '');
+                el.appendChild(sp);
+                _pipWordEls.push({ el: sp, start: w.start ?? w.time ?? 0, end: w.end ?? ((w.start ?? w.time ?? 0) + 0.45) });
+            });
+        } else {
+            el.classList.add('line-only');
+            el.textContent = (best.text || '').replace(/\s+/g, ' ').trim();
+        }
+    }
+
+    if (_pipWordEls.length > 0) {
+        for (let i = 0; i < _pipWordEls.length; i++) {
+            const w = _pipWordEls[i];
+            if (t >= w.end) {
+                if (!w.el.classList.contains('passed')) {
+                    w.el.className = 'pip-w passed';
+                    w.el.style.setProperty('--p', '100%');
+                }
+            } else if (t >= w.start) {
+                const pct = Math.max(0, Math.min(100, ((t - w.start) / Math.max(0.08, w.end - w.start)) * 100));
+                if (!w.el.classList.contains('active')) w.el.className = 'pip-w active';
+                w.el.style.setProperty('--p', `${pct.toFixed(1)}%`);
+            } else if (w.el.className !== 'pip-w') {
+                w.el.className = 'pip-w';
+                w.el.style.setProperty('--p', '0%');
+            }
+        }
     }
 }
 
