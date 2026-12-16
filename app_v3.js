@@ -10245,13 +10245,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     .pip-main {
                         position: relative; z-index: 2;
-                        display: flex; align-items: center; gap: 16px;
-                        padding: 18px 18px 14px;
+                        display: flex; align-items: center; gap: clamp(10px, 3vw, 16px);
+                        padding: clamp(10px, 3vw, 18px) clamp(10px, 3vw, 18px) clamp(8px, 2.5vw, 14px);
                         flex-shrink: 0;
                     }
                     .pip-poster-wrap {
                         position: relative;
-                        width: 122px; height: 122px;
+                        width: clamp(68px, 28vw, 122px); height: clamp(68px, 28vw, 122px);
                         border-radius: 12px;
                         overflow: hidden;
                         flex-shrink: 0;
@@ -10291,8 +10291,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     .pip-pbtn.play svg { width: 20px; height: 20px; }
                     .pip-right {
                         flex: 1; min-width: 0;
-                        display: flex; flex-direction: column; justify-content: center;
-                        height: 122px;
+                        display: flex; flex-direction: column; justify-content: space-between;
+                        height: clamp(68px, 28vw, 122px);
                     }
                     .pip-top-row {
                         display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
@@ -10326,11 +10326,27 @@ document.addEventListener('DOMContentLoaded', () => {
                     .pip-icon-btn svg { width: 15px; height: 15px; }
                     .pip-lyric-box {
                         margin-top: auto;
-                        padding-top: 10px;
-                        min-height: 48px;
+                        padding-top: 8px;
+                        min-height: 36px;
                         display: flex; align-items: flex-end;
                     }
                     .pip-lyric-box.hidden { display: none; }
+                    .pip-inline-controls {
+                        margin-top: auto;
+                        padding-top: 8px;
+                        display: none;
+                        align-items: center;
+                        gap: 8px;
+                    }
+                    .pip-inline-controls.visible { display: flex; }
+                    .pip-inline-controls .pip-pbtn {
+                        background: rgba(255,255,255,0.1);
+                        width: 32px; height: 32px;
+                    }
+                    .pip-inline-controls .pip-pbtn.play {
+                        width: 36px; height: 36px;
+                        background: rgba(255,255,255,0.22);
+                    }
                     .pip-current-lyric {
                         font-size: 15.5px; font-weight: 700; line-height: 1.32;
                         letter-spacing: -0.015em;
@@ -10416,7 +10432,12 @@ document.addEventListener('DOMContentLoaded', () => {
                                     </div>
                                 </div>
                                 <div class="pip-lyric-box ${window._pipShowLyrics ? '' : 'hidden'}" id="pip-lyric-box">
-                                    <div class="pip-current-lyric muted" id="pip-current-lyric">...</div>
+                                    <div class="pip-current-lyric muted" id="pip-current-lyric"></div>
+                                </div>
+                                <div class="pip-inline-controls ${window._pipShowLyrics ? '' : 'visible'}" id="pip-inline-controls">
+                                    <button class="pip-pbtn" id="pip-prev-inline" title="Previous"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></button>
+                                    <button class="pip-pbtn play" id="pip-play-inline" title="Play/Pause">${audioPlayer.paused ? '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>'}</button>
+                                    <button class="pip-pbtn" id="pip-next-inline" title="Next"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
                                 </div>
                             </div>
                         </div>
@@ -10431,13 +10452,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 pipDoc.getElementById('pip-play').addEventListener('click', () => document.getElementById('play-pause-btn').click());
                 pipDoc.getElementById('pip-prev').addEventListener('click', () => document.getElementById('prev-btn').click());
                 pipDoc.getElementById('pip-next').addEventListener('click', () => document.getElementById('next-btn').click());
+                pipDoc.getElementById('pip-play-inline').addEventListener('click', () => document.getElementById('play-pause-btn').click());
+                pipDoc.getElementById('pip-prev-inline').addEventListener('click', () => document.getElementById('prev-btn').click());
+                pipDoc.getElementById('pip-next-inline').addEventListener('click', () => document.getElementById('next-btn').click());
 
                 const lyrBtn = pipDoc.getElementById('pip-toggle-lyrics');
-                const lyrBox = pipDoc.getElementById('pip-lyric-box');
                 lyrBtn.addEventListener('click', () => {
                     window._pipShowLyrics = !window._pipShowLyrics;
                     lyrBtn.classList.toggle('active', window._pipShowLyrics);
-                    lyrBox.classList.toggle('hidden', !window._pipShowLyrics);
+                    updatePiPCurrentLyric();
                 });
 
                 const qBtn = pipDoc.getElementById('pip-toggle-queue');
@@ -10446,8 +10469,21 @@ document.addEventListener('DOMContentLoaded', () => {
                     window._pipQueueOpen = !window._pipQueueOpen;
                     qBtn.classList.toggle('active', window._pipQueueOpen);
                     qPanel.classList.toggle('open', window._pipQueueOpen);
-                    try { pipWindow.resizeTo(440, window._pipQueueOpen ? 360 : 185); } catch (_) {}
+                    try { pipWindow.resizeTo(Math.min(pipWindow.innerWidth || 440, 480), window._pipQueueOpen ? 360 : 185); } catch (_) {}
                     if (window._pipQueueOpen) renderPiPQueue();
+                });
+
+                // Cap maximum PiP size while allowing shrinking as small as desired
+                let pipResizeLock = false;
+                pipWindow.addEventListener('resize', () => {
+                    if (pipResizeLock) return;
+                    const maxW = 480;
+                    const maxH = window._pipQueueOpen ? 380 : 205;
+                    if (pipWindow.innerWidth > maxW || pipWindow.innerHeight > maxH) {
+                        pipResizeLock = true;
+                        try { pipWindow.resizeTo(Math.min(pipWindow.innerWidth, maxW), Math.min(pipWindow.innerHeight, maxH)); } catch (_) {}
+                        setTimeout(() => { pipResizeLock = false; }, 60);
+                    }
                 });
 
                 const pipProgBg = pipDoc.getElementById('pip-prog-bg');
@@ -10460,7 +10496,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 updatePiPCurrentLyric();
                 updatePiPProgress();
 
+                if (window._pipSyncTimer) clearInterval(window._pipSyncTimer);
+                window._pipSyncTimer = setInterval(() => {
+                    if (!window.pipWindow) { clearInterval(window._pipSyncTimer); window._pipSyncTimer = null; return; }
+                    updatePiPProgress();
+                }, 250);
+
                 pipWindow.addEventListener("pagehide", () => {
+                    if (window._pipSyncTimer) { clearInterval(window._pipSyncTimer); window._pipSyncTimer = null; }
                     window.pipWindow = null;
                 });
                 
@@ -10523,17 +10566,36 @@ function updatePiPCurrentLyric() {
     if (!window.pipWindow) return;
     const pipDoc = window.pipWindow.document;
     const el = pipDoc.getElementById('pip-current-lyric');
-    if (!el) return;
-    const activeDom = document.querySelector('#lyrics-container .lyric-line.active-line, #braccato-desktop-lyrics .active-line, #braccato-desktop-lyrics [data-active="true"]');
+    const lyrBox = pipDoc.getElementById('pip-lyric-box');
+    const inlineCtrl = pipDoc.getElementById('pip-inline-controls');
+    if (!el || !lyrBox) return;
+
     let txt = '';
-    if (activeDom) {
-        const words = activeDom.querySelectorAll('.lyric-word');
-        txt = words.length ? Array.from(words).map(w => w.textContent).join(' ').replace(/\s+/g, ' ').trim() : (activeDom.textContent || '').trim();
+    if (window._pipShowLyrics !== false) {
+        const activeDom = document.querySelector('#braccato-desktop-lyrics .blyrics--line.blyrics--active, #braccato-desktop-lyrics .axio--line-current, #lyrics-container .lyric-line.active-line');
+        if (activeDom) {
+            const clone = activeDom.cloneNode(true);
+            clone.querySelectorAll('.blyrics-background-line, .lyric-sub-trans, .lyric-translation, .lyric-sub-roman').forEach(n => n.remove());
+            txt = (clone.textContent || '').replace(/\s+/g, ' ').trim();
+        }
+        if (!txt && typeof lyricsData !== 'undefined' && Array.isArray(lyricsData) && lyricsData.length > 0) {
+            const t = (audioPlayer.currentTime || 0) + (window._lyricsTimeOffset || 0);
+            let best = null;
+            for (let i = 0; i < lyricsData.length; i++) {
+                const line = lyricsData[i];
+                if (line && typeof line.start === 'number' && line.start <= t) best = line;
+                else if (line && typeof line.start === 'number' && line.start > t) break;
+            }
+            if (best && !best.isInstrumental) {
+                txt = (best.text || (Array.isArray(best.words) ? best.words.map(w => w.word || w.text || '').join(' ') : '')).replace(/\s+/g, ' ').trim();
+            }
+        }
     }
-    if (!txt) {
-        el.textContent = '...';
-        el.classList.add('muted');
-    } else if (el.textContent !== txt) {
+
+    const showLyric = Boolean(window._pipShowLyrics !== false && txt);
+    lyrBox.classList.toggle('hidden', !showLyric);
+    if (inlineCtrl) inlineCtrl.classList.toggle('visible', !showLyric);
+    if (showLyric && el.textContent !== txt) {
         el.textContent = txt;
         el.classList.remove('muted');
     }
@@ -10559,12 +10621,13 @@ function updatePiPPlayback() {
     if (!window.pipWindow) return;
     const pipDoc = window.pipWindow.document;
     const ap = audioPlayer;
+    const icon = ap.paused ? 
+        '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>' : 
+        '<svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
     const btn = pipDoc.getElementById('pip-play');
-    if (btn) {
-        btn.innerHTML = ap.paused ? 
-            '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>' : 
-            '<svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
-    }
+    const inlineBtn = pipDoc.getElementById('pip-play-inline');
+    if (btn) btn.innerHTML = icon;
+    if (inlineBtn) inlineBtn.innerHTML = icon;
 }
 
 function updatePiPProgress() {
