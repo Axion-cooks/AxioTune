@@ -68,54 +68,66 @@
 
 <br />
 
-### 3. Curated Mood Collections & Thematic Discovery
+### 3. Picked for Now, Artists & Mood Radio
 
 <p align="center">
-  <img src="assets/recordings/axiotune-curated-discovery.png" alt="AxioTune Curated Mood Collections & Throwbacks" width="100%" style="border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);" />
+  <img src="assets/recordings/axiotune-curated-discovery.png" alt="AxioTune Picked for Now, Artists & Mood Radio" width="100%" style="border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);" />
   <br />
-  <sub><em>Mood, era, and genre carousels with instant playback and dynamic album-art backdrop matching.</em></sub>
+  <sub><em>Multi-column Picked for Now track shelf, Followed & Favorite Artists, and Mood Radio pills.</em></sub>
 </p>
 
 <br />
 
-### 4. Personal Music Library & Playlists
+### 4. Word-by-Word Lyrics, AutoPlay Queue & Full-Screen Player
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/recordings/axiotune-lyrics-sync.png" alt="Word-by-Word Synced Lyrics" width="100%" style="border-radius: 10px;" />
+      <br />
+      <sub><em>BetterLyrics-style word-by-word wipe with adaptive cover backdrop.</em></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/recordings/axiotune-player-queue.png" alt="AutoPlay Queue View" width="100%" style="border-radius: 10px;" />
+      <br />
+      <sub><em>Live AutoPlay queue with instant track reordering and skipping.</em></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/recordings/axiotune-fullscreen-player.png" alt="Minimal Full-Screen Player" width="100%" style="border-radius: 10px;" />
+      <br />
+      <sub><em>Distraction-free full-screen player with hover-reveal controls.</em></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/recordings/axiotune-miniplayer-queue.png" alt="Liquid Glass Mini Player & Floating Queue" width="100%" style="border-radius: 10px;" />
+      <br />
+      <sub><em>Liquid Glass mini player with floating Up Next queue popover.</em></sub>
+    </td>
+  </tr>
+</table>
+
+<br />
+
+### 5. Personal Music Library & Playlists
 
 <p align="center">
   <img src="assets/recordings/axiotune-library-playlists.png" alt="AxioTune Personal Library & Playlists" width="100%" style="border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);" />
   <br />
-  <sub><em>Personal library with custom playlists, liked songs, IndexedDB offline downloads, and optional YouTube Music playlist sync.</em></sub>
+  <sub><em>Personal library with custom playlists, Spotify/Apple/YT playlist import, liked songs, and artists.</em></sub>
 </p>
 
 <br />
 
 ### Live Demonstrations
 
-<table>
-  <thead>
-    <tr>
-      <th width="50%" align="center"><b>Interface Navigation & Quick Picks</b></th>
-      <th width="50%" align="center"><b>Syllable-Level Lyrics & Hover Dock</b></th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center">
-        <a href="https://raw.githubusercontent.com/Axion-Builds/AxioTune/main/assets/recordings/axiotune-navigation-demo.mp4">
-          <img src="assets/recordings/axiotune-navigation-demo.gif" alt="Interface Navigation & Quick Picks Demo" width="100%" style="border-radius: 8px;" />
-        </a>
-        <br />
-        <sub><em>Browsing carousels, responsive layout, and track playback. (<a href="https://raw.githubusercontent.com/Axion-Builds/AxioTune/main/assets/recordings/axiotune-navigation-demo.mp4">View Full MP4</a>)</em></sub>
-      </td>
-      <td align="center">
-        <a href="https://raw.githubusercontent.com/Axion-Builds/AxioTune/main/assets/recordings/axiotune-lyrics-sync-demo.mp4">
-          <img src="assets/recordings/axiotune-lyrics-sync-demo.gif" alt="Syllable-Level Lyrics & Hover Dock Demo" width="100%" style="border-radius: 8px;" />
-        </a>
-        <br />
-        <sub><em>Word-by-word karaoke sweep and floating Liquid Glass control dock. (<a href="https://raw.githubusercontent.com/Axion-Builds/AxioTune/main/assets/recordings/axiotune-lyrics-sync-demo.mp4">View Full MP4</a>)</em></sub>
-      </td>
-    </tr>
-  </tbody>
-</table>
+<p align="center">
+  <a href="https://raw.githubusercontent.com/Axion-Builds/AxioTune/main/assets/recordings/axiotune-full-demo.mp4">
+    <img src="assets/recordings/axiotune-full-demo.gif" alt="AxioTune Full Walkthrough Demo" width="100%" style="border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.12);" />
+  </a>
+  <br />
+  <sub><em>Full AxioTune walkthrough: Home, Quick Picks, Lyrics, Queue, Full-Screen Player & Library. (<a href="https://raw.githubusercontent.com/Axion-Builds/AxioTune/main/assets/recordings/axiotune-full-demo.mp4">Watch Full HD MP4 with Audio</a>)</em></sub>
+</p>
 
 ---
 
