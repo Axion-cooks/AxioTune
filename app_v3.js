@@ -12232,7 +12232,7 @@ window.AxioLivePoster = (function () {
     video.muted = true;
     video.loop = true;
     video.playsInline = true;
-    video.crossOrigin = 'anonymous';
+    video.removeAttribute('crossorigin');
     video.src = mp4Url;
 
     const reveal = () => {

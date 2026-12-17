@@ -57,8 +57,9 @@
     function upgradeCoverUrl(cover) {
         const s = cover && String(cover).trim() ? String(cover).trim() : '';
         if (!s) return 'default_cover.jpg';
-        if (/i\.ytimg\.com\/vi\/|img\.youtube\.com\/vi\//.test(s)) {
-            return s.replace(/\/(hqdefault|mqdefault|default|sddefault)\.jpg(\?.*)?$/i, '/maxresdefault.jpg$2');
+        const ytMatch = s.match(/^https?:\/\/(?:i\.ytimg\.com|img\.youtube\.com)\/vi\/([a-zA-Z0-9_-]{11})\/(hqdefault|mqdefault|default|sddefault)\.jpg/i);
+        if (ytMatch) {
+            return `https://i.ytimg.com/vi/${ytMatch[1]}/maxresdefault.jpg`;
         }
         if (/googleusercontent\.com|ggpht\.com/.test(s)) {
             return s.replace(/=w\d+-h\d+[^&\s]*/i, '=w544-h544-p-l90-rj').replace(/=s\d+[^&\s]*/i, '=s544-c-k-c0x00ffffff-no-rj');
@@ -71,7 +72,7 @@
         const src = upgradeCoverUrl(raw);
         const r = radius == null ? 8 : radius;
         const fb = raw !== src ? raw : 'default_cover.jpg';
-        return `<div class="m-art" style="width:${size}px;height:${size}px;border-radius:${r}px;"><img src="${esc(src)}" alt="" decoding="async" onerror="if(!this.dataset.fb&&this.src!=='${esc(fb)}'){this.dataset.fb='1';this.src='${esc(fb)}';}else{this.onerror=null;this.src='default_cover.jpg';}"></div>`;
+        return `<div class="m-art" style="width:${size}px;height:${size}px;border-radius:${r}px;"><img src="${esc(src)}" data-fb="${esc(fb)}" alt="" decoding="async" onerror="if(!this.dataset.fbUsed&&this.dataset.fb){this.dataset.fbUsed='1';this.src=this.dataset.fb;}else{this.onerror=null;this.src='default_cover.jpg';}"></div>`;
     }
 
     function fmt(sec) {
@@ -587,7 +588,7 @@
         const hdCover = upgradeCoverUrl(track.cover);
         const rawCover = track.cover || 'default_cover.jpg';
         pl.innerHTML = `
-            <div id="m-pa" class="${playing ? '' : 'pz'}"><img src="${esc(hdCover)}" alt="" onerror="if(!this.dataset.fb&&this.src!=='${esc(rawCover)}'){this.dataset.fb='1';this.src='${esc(rawCover)}';}else{this.onerror=null;this.src='default_cover.jpg';}"></div>
+            <div id="m-pa" class="${playing ? '' : 'pz'}"><img src="${esc(hdCover)}" data-fb="${esc(rawCover)}" alt="" onerror="if(!this.dataset.fbUsed&&this.dataset.fb){this.dataset.fbUsed='1';this.src=this.dataset.fb;}else{this.onerror=null;this.src='default_cover.jpg';}"></div>
             <div class="m-pl-meta">
                 <div style="flex:1;min-width:0;">
                     <div id="m-pl-ti" style="font-size:22px;font-weight:700;line-height:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(track.title)}</div>
