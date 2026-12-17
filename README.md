@@ -28,6 +28,9 @@
     <a href="#deployment-notes">Deployment</a>
   </p>
 
+  <br />
+  <img src="assets/recordings/axiotune_ad_desktop.png" alt="AxioTune Desktop Showcase" width="100%" style="border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);" />
+
 </div>
 
 ---
