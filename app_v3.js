@@ -2694,6 +2694,18 @@ function onPlayerStateChange(event) {
             }
         }, true);
 
+        // Detect YouTube's 120x90 grey "[...]" placeholder (which returns HTTP 200) and upgrade to /api/cover
+        document.addEventListener('load', (e) => {
+            const img = e.target;
+            if (!img || img.tagName !== 'IMG' || img.dataset.ytPhChecked) return;
+            if (/i\.ytimg\.com|img\.youtube\.com/.test(img.src) && img.naturalWidth === 120 && img.naturalHeight === 90) {
+                img.dataset.ytPhChecked = '1';
+                const card = img.closest('[data-query], [data-title], .song-card, .history-card, .recent-card, .dense-track-item');
+                const q = img.dataset.query || card?.getAttribute('data-query') || card?.querySelector('.title, .song-title, b')?.textContent?.trim() || img.alt || '';
+                img.src = q ? `/api/cover?q=${encodeURIComponent(q)}&hd=true` : 'default_cover.jpg';
+            }
+        }, true);
+
         function setupLazyCovers(root = document) {
             const images = root.querySelectorAll('img[data-src]');
             if (!images.length) return;
@@ -5435,6 +5447,19 @@ function onPlayerStateChange(event) {
                     
                     const bgLayer = document.getElementById('background-layer');
                     if (bgLayer) bgLayer.style.backgroundImage = `url(${hdImg.src})`;
+                    if (window.__axioActiveTrack && window.__axioActiveTrack.videoId === videoId) {
+                        window.__axioActiveTrack.cover = hdImg.src;
+                        window.dispatchEvent(new CustomEvent('axio:songchange'));
+                    }
+                    try {
+                        const hist = getHistoryList();
+                        const idx = hist.findIndex(h => h && h.videoId === videoId);
+                        if (idx !== -1 && hist[idx].cover !== hdImg.src) {
+                            hist[idx].cover = hdImg.src;
+                            localStorage.setItem('music_history_full', JSON.stringify(hist));
+                            refreshHomePersonalization();
+                        }
+                    } catch (_) {}
                 }
             }).catch(e => console.warn("Failed to decode HD cover for queue", e));
         }
