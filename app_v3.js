@@ -2677,6 +2677,14 @@ function onPlayerStateChange(event) {
                 img.src = img.src.replace(/\/maxresdefault\.jpg|\/hq720\.jpg|\/sddefault\.jpg/g, '/hqdefault.jpg');
                 return;
             }
+
+            // 1b. If a Google/YTMusic video thumbnail failed (e.g. 400/404 on =w540-h540), fall back to YouTube hqdefault by data-vid
+            const vidFallback = img.dataset.vid;
+            if (vidFallback && !img.dataset.vidFallbackTried && !img.src.includes(`/vi/${vidFallback}/hqdefault.jpg`)) {
+                img.dataset.vidFallbackTried = '1';
+                img.src = `https://i.ytimg.com/vi/${vidFallback}/hqdefault.jpg`;
+                return;
+            }
             
             // 2. Only allow HD Apple Music lookup for the actual player cover screen (#cover-art)
             const isPlayerArt = img.id === 'cover-art' || img.id === 'player-bg-art' || img.classList.contains('player-cover-target');
@@ -8601,10 +8609,12 @@ function onPlayerStateChange(event) {
                     videos.slice(0, 4).forEach((v) => {
                         const card = document.createElement('div');
                         card.className = 'sr-video-card';
-                        const vThumb = getCoverUrl(`${v.title} ${v.artist}`, v.cover, v.videoId);
+                        const vThumb = v.videoId && (!v.cover || v.cover.includes('googleusercontent.com'))
+                            ? (v.cover || `https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`)
+                            : getCoverUrl(`${v.title} ${v.artist}`, v.cover, v.videoId);
                         card.innerHTML = `
                             <div class="sr-video-thumb">
-                                <img src="${vThumb}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='default_cover.jpg'">
+                                <img src="${escapeHtml(vThumb)}" data-vid="${escapeHtml(v.videoId || '')}" data-query="${escapeHtml(`${v.title} ${v.artist}`)}" alt="" loading="lazy" decoding="async">
                             </div>
                             <div class="sr-card-name"></div>
                             <div class="sr-card-sub"></div>
