@@ -2319,11 +2319,33 @@
             </button>
             </div>
             <!-- Profile & Settings -->
-            <button class="pch-action-btn pch-profile-btn" id="pch-profile-btn" title="Profile / Sign In" onclick="if(typeof openLoginPortal === 'function') openLoginPortal(); else if(typeof openProfileModal === 'function') openProfileModal();">
+            <button class="pch-action-btn pch-profile-btn" id="pch-profile-btn" title="Profile" onclick="if(typeof window.openProfileOverlay === 'function') window.openProfileOverlay();">
                 <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
             </button>
         </div>
     </header>
+    <script>
+        (function(){
+            let ov = null;
+            window.openProfileOverlay = function() {
+                if (!ov) {
+                    ov = document.createElement('div');
+                    ov.id = 'axio-profile-overlay';
+                    ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;opacity:0;pointer-events:none;transition:opacity 220ms ease;';
+                    ov.innerHTML = '<iframe src="profile.html?v=1" title="AxioTune Profile" style="width:100%;height:100%;border:0;display:block;"></iframe>';
+                    document.body.appendChild(ov);
+                }
+                requestAnimationFrame(() => { ov.style.opacity = '1'; ov.style.pointerEvents = 'auto'; });
+            };
+            window.closeProfileOverlay = function() {
+                if (!ov) return;
+                ov.style.opacity = '0';
+                ov.style.pointerEvents = 'none';
+            };
+            window.addEventListener('message', function(e) { if (e.data === 'axio-close-profile') window.closeProfileOverlay(); });
+            window.addEventListener('keydown', function(e) { if (e.key === 'Escape' && ov && ov.style.pointerEvents === 'auto') window.closeProfileOverlay(); });
+        })();
+    </script>
 
     <!-- Top Search Bar + Filter Button + Suggestions (still used for logic) -->
     <div id="top-bar-wrapper">
