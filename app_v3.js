@@ -9040,72 +9040,178 @@ function onPlayerStateChange(event) {
             showScreenExcept('album-screen');
             const content = document.getElementById('album-content');
             content.innerHTML = '<div class="empty-state loading-state-wrapper" style="margin-top:100px;">' + TERMINAL_LOADER_HTML + '</div>';
-            
+
             try {
                 const res = await fetch(`/api/album?id=${encodeURIComponent(browseId)}`);
                 const data = await res.json();
-                
+
                 if (data.status === 'success' && data.album) {
                     const album = data.album;
-                    const thumb = album.thumbnails && album.thumbnails.length > 0 ? getCoverUrl(album.title, album.thumbnails[album.thumbnails.length-1].url, browseId) : 'default_cover.jpg';
-                    const artistName = album.artists && album.artists.length > 0 ? album.artists[0].name : 'Unknown Artist';
-                    
+                    const thumb = album.thumbnails && album.thumbnails.length > 0
+                        ? getCoverUrl(album.title, album.thumbnails[album.thumbnails.length - 1].url, browseId)
+                        : 'default_cover.jpg';
+                    const primaryArtist = album.artists && album.artists.length > 0 ? album.artists[0] : null;
+                    const artistName = primaryArtist ? primaryArtist.name : 'Unknown Artist';
+                    const artistId = primaryArtist && primaryArtist.id ? primaryArtist.id : '';
+                    const albumType = (album.type || 'Album').toUpperCase();
+                    const tracks = Array.isArray(album.tracks) ? album.tracks : [];
+                    const trackCount = album.trackCount || tracks.length || 0;
+
+                    const normalizedTracks = tracks.map((t, i) => {
+                        const tArtist = (t.artists && t.artists.length > 0)
+                            ? t.artists.map(a => a.name).join(', ')
+                            : artistName;
+                        const vid = t.videoId || '';
+                        return {
+                            id: vid || `alb-${browseId}-${i}`,
+                            videoId: vid,
+                            title: t.title || 'Untitled',
+                            artist: tArtist,
+                            thumbnail: thumb,
+                            cover: thumb,
+                            duration: t.duration || '',
+                            duration_seconds: t.duration_seconds || 0,
+                            isExplicit: Boolean(t.isExplicit)
+                        };
+                    });
+
+                    window._currentAlbumTracks = normalizedTracks;
+                    window._albumPlayAt = (idx) => {
+                        if (!normalizedTracks.length) return;
+                        const safeIdx = Math.max(0, Math.min(idx, normalizedTracks.length - 1));
+                        const target = normalizedTracks[safeIdx];
+                        if (target.videoId) {
+                            queueList = normalizedTracks.map(t => ({ ...t }));
+                            currentQueueIndex = safeIdx;
+                            window._preserveQueue = true;
+                            renderQueue();
+                            playQueueIndex(currentQueueIndex);
+                        } else {
+                            playTrackFromList(JSON.stringify({ title: target.title, artist: target.artist, cover: thumb }));
+                        }
+                    };
+                    window._albumPlayShuffle = () => {
+                        if (!normalizedTracks.length) return;
+                        const shuffled = [...normalizedTracks];
+                        for (let i = shuffled.length - 1; i > 0; i--) {
+                            const j = Math.floor(Math.random() * (i + 1));
+                            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+                        }
+                        if (shuffled[0].videoId) {
+                            queueList = shuffled;
+                            currentQueueIndex = 0;
+                            window._preserveQueue = true;
+                            renderQueue();
+                            playQueueIndex(0);
+                        } else {
+                            playTrackFromList(JSON.stringify({ title: shuffled[0].title, artist: shuffled[0].artist, cover: thumb }));
+                        }
+                    };
+                    window._albumAddToQueue = () => {
+                        if (!normalizedTracks.length) return;
+                        const valid = normalizedTracks.filter(t => t.videoId);
+                        if (!valid.length) return;
+                        queueList = Array.isArray(queueList) ? [...queueList, ...valid] : [...valid];
+                        renderQueue();
+                        if (typeof showToast === 'function') showToast(`Added ${valid.length} tracks to queue`);
+                    };
+
+                    const metaParts = [];
+                    if (album.year) metaParts.push(escapeHtml(String(album.year)));
+                    if (trackCount) metaParts.push(`${trackCount} ${trackCount === 1 ? 'track' : 'tracks'}`);
+                    if (album.duration) metaParts.push(escapeHtml(String(album.duration)));
+
+                    const artistMarkup = artistId
+                        ? `<button type="button" class="am-album-artist-link" onclick="showArtistPage('${escapeHtml(artistId)}')">${escapeHtml(artistName)}</button>`
+                        : `<span class="am-album-artist-text">${escapeHtml(artistName)}</span>`;
+
                     let html = `
-                        <div class="hero-banner">
-                            <button class="screen-back-btn hero-back-btn" title="Back" onclick="window.goBack()">
-                                <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-                            </button>
-                            <div class="hero-bg" style="background-image: url('${thumb}')"></div>
-                            <div class="hero-content">
-                                <img src="${thumb}" alt="${album.title}" class="hero-album-cover anim-pop">
-                                <div class="hero-info">
-                                    <h1 class="anim-slide-up" style="animation-delay: 0.1s">${album.title}</h1>
-                                    <p class="anim-slide-up" style="animation-delay: 0.2s">${artistName} • ${album.year || ''} • ${album.trackCount || 0} tracks</p>
-                                    <div class="apple-btn-row anim-slide-up" style="animation-delay: 0.3s">
-                                        <button class="apple-btn apple-play-btn" onclick="playFirstTrack()"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Play</button>
-                                        <button class="apple-btn apple-shuffle-btn" onclick="playFirstTrack()"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M10.59,9.17L5.41,4,4,5.41l5.17,5.17,1.42-1.41zM14.5,4l2.04,2.04L4,18.59,5.41,20l12.55-12.55L20,9.5V4h-5.5zm.33,9.41l-1.41,1.41,3.13,3.13L14.5,20H20v-5.5l-2.04,2.04-3.13-3.13z"/></svg> Shuffle</button>
+                        <div class="am-album-page">
+                            <section class="am-album-hero">
+                                <button type="button" class="screen-back-btn am-album-back-btn" title="Back" onclick="window.goBack()">
+                                    <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+                                </button>
+                                <div class="am-album-hero-bg" style="background-image: url('${thumb}')"></div>
+                                <div class="am-album-hero-scrim"></div>
+                                <div class="am-album-hero-inner">
+                                    <div class="am-album-cover-wrap">
+                                        <img src="${thumb}" alt="${escapeHtml(album.title)}" class="am-album-cover">
+                                    </div>
+                                    <div class="am-album-meta">
+                                        <span class="am-album-eyebrow">${escapeHtml(albumType)}</span>
+                                        <h1 class="am-album-title">${escapeHtml(album.title)}</h1>
+                                        <div class="am-album-subtitle">
+                                            ${artistMarkup}${metaParts.length ? `<span class="am-album-dot">•</span><span>${metaParts.join(' • ')}</span>` : ''}
+                                        </div>
+                                        <div class="am-album-actions">
+                                            <button type="button" class="am-btn am-btn-primary" onclick="window._albumPlayAt(0)">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                                                <span>Play</span>
+                                            </button>
+                                            <button type="button" class="am-btn am-btn-secondary" onclick="window._albumPlayShuffle()">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M10.59,9.17L5.41,4,4,5.41l5.17,5.17,1.42-1.41zM14.5,4l2.04,2.04L4,18.59,5.41,20l12.55-12.55L20,9.5V4h-5.5zm.33,9.41l-1.41,1.41,3.13,3.13L14.5,20H20v-5.5l-2.04,2.04-3.13-3.13z"/></svg>
+                                                <span>Shuffle</span>
+                                            </button>
+                                            <button type="button" class="am-album-icon-btn" title="Add album to queue" aria-label="Add album to queue" onclick="window._albumAddToQueue()">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="15" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="19" y1="15" x2="19" y2="21"/><line x1="16" y1="18" x2="22" y2="18"/></svg>
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        </div>
+                            </section>
                     `;
-                    
-                    let firstSongJson = '';
 
-                    if (album.tracks && album.tracks.length > 0) {
-                        html += `<div class="page-section"><h2 class="anim-slide-up" style="animation-delay: 0.4s">Tracklist</h2><div class="tracklist-container">`;
-                        album.tracks.forEach((track, idx) => {
-                            const trackArtist = track.artists ? track.artists[0].name : artistName;
-                            const songJson = JSON.stringify({title: track.title, artist: trackArtist}).replace(/"/g, '&quot;');
-                            if(idx === 0) firstSongJson = songJson;
-                            const delay = 0.4 + (idx * 0.05);
+                    if (normalizedTracks.length > 0) {
+                        html += `
+                            <section class="am-album-body">
+                                <div class="am-album-sec-head">
+                                    <h2>Tracks</h2>
+                                    <span class="am-album-sec-meta">${normalizedTracks.length} ${normalizedTracks.length === 1 ? 'song' : 'songs'}${album.duration ? ' • ' + escapeHtml(String(album.duration)) : ''}</span>
+                                </div>
+                                <div class="am-album-tracklist">
+                        `;
+                        normalizedTracks.forEach((track, idx) => {
+                            const safeQuery = `${track.title} ${track.artist}`.replace(/'/g, "\\'").replace(/"/g, '&quot;');
                             html += `
-                                <div class="tracklist-item anim-slide-up" style="animation-delay: ${delay}s" onclick="playTrackFromList('${songJson}')">
-                                    <div class="tracklist-index">${idx+1}</div>
-                                    <div class="tracklist-info" style="padding-left:10px;">
-                                        <div class="tracklist-title">${track.title}</div>
-                                        <div class="tracklist-artist">${trackArtist}</div>
+                                <div class="am-album-track-row" onclick="window._albumPlayAt(${idx})">
+                                    <div class="am-album-track-num-col">
+                                        <span class="am-album-track-num">${idx + 1}</span>
+                                        <span class="am-album-track-play" aria-hidden="true">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                                        </span>
                                     </div>
-                                    <button class="song-options-btn" onclick="event.stopPropagation(); openSongContextMenu(event, '${track.title.replace(/'/g, "\\'").replace(/"/g, '&quot;')} ${track.artists && track.artists[0] ? track.artists[0].name.replace(/'/g, "\\'").replace(/"/g, '&quot;') : ''}')">
-                                        <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+                                    <div class="am-album-track-main">
+                                        <div class="am-album-track-title-wrap">
+                                            <span class="am-album-track-title">${escapeHtml(track.title)}</span>
+                                            ${track.isExplicit ? '<span class="am-explicit-badge" title="Explicit">E</span>' : ''}
+                                        </div>
+                                        <div class="am-album-track-artist">${escapeHtml(track.artist)}</div>
+                                    </div>
+                                    <div class="am-album-track-dur">${escapeHtml(track.duration || '')}</div>
+                                    <button type="button" class="am-album-track-more" title="More options" aria-label="More options" onclick="event.stopPropagation(); openSongContextMenu(event, '${safeQuery}')">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
                                     </button>
-                                    <button class="premium-play-btn"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
                                 </div>
                             `;
                         });
-                        html += `</div></div>`;
+                        html += `</div></section>`;
                     }
-                    
-                    // Attach the first song to window so Play button works
-                    window.playFirstTrack = () => {
-                        if(firstSongJson) playTrackFromList(firstSongJson);
-                    };
 
+                    if (album.description) {
+                        html += `
+                            <section class="am-album-body am-album-about">
+                                <div class="am-album-sec-head"><h2>About this ${escapeHtml((album.type || 'album').toLowerCase())}</h2></div>
+                                <p class="am-album-about-copy">${escapeHtml(album.description)}</p>
+                            </section>
+                        `;
+                    }
+
+                    html += `</div>`;
                     content.innerHTML = html;
                 } else {
                     content.innerHTML = '<div class="empty-state">Could not load album.</div>';
                 }
-            } catch(e) {
+            } catch (e) {
                 content.innerHTML = '<div class="empty-state">Error connecting to server.</div>';
             }
         }
