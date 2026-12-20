@@ -559,6 +559,8 @@
                     img.dataset.fb = track.cover || 'default_cover.jpg';
                     img.src = hdCover;
                 }
+                const bgEl = pl.querySelector('.m-pl-bg');
+                if (bgEl && hdCover) bgEl.style.backgroundImage = `url('${hdCover.replace(/'/g, "%27")}')`;
             }
             const tEl = $('m-pl-ti');
             const aEl = $('m-pl-ar');
@@ -575,7 +577,7 @@
             const ppBtn = pl.querySelector('.m-controls [data-a="pp"]');
             if (ppBtn) {
                 ppBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
-                ppBtn.innerHTML = ic(playing ? 'pause' : 'play', 42);
+                ppBtn.innerHTML = ic(playing ? 'pause' : 'play', 44);
             }
             const lyHdrImg = pl.querySelector('.m-ly-hdr img');
             const lyHdrCover = upgradeCoverUrl(track.cover);
@@ -599,33 +601,38 @@
         pl.dataset.rendered = '1';
         const hdCover = upgradeCoverUrl(track.cover);
         const rawCover = track.cover || 'default_cover.jpg';
+        const safeBg = hdCover.replace(/'/g, '%27');
         pl.innerHTML = `
+            <div class="m-pl-bg" style="background-image:url('${safeBg}');"></div>
+            <div class="m-pl-scrim"></div>
+            <div class="m-gr" data-a="cl" aria-label="Minimize player"></div>
             <div id="m-pa" class="${playing ? '' : 'pz'}"><img src="${esc(hdCover)}" data-fb="${esc(rawCover)}" alt="" onerror="if(!this.dataset.fbUsed&&this.dataset.fb){this.dataset.fbUsed='1';this.src=this.dataset.fb;}else{this.onerror=null;this.src='default_cover.jpg';}"></div>
             <div class="m-pl-meta">
                 <div style="flex:1;min-width:0;">
-                    <div id="m-pl-ti" style="font-size:22px;font-weight:700;line-height:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(track.title)}</div>
-                    <div id="m-pl-ar" style="font-size:18px;line-height:24px;color:rgba(255,255,255,0.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(track.artist)}</div>
+                    <div id="m-pl-ti" class="m-pl-title-fade" style="font-size:22px;font-weight:700;letter-spacing:-0.02em;line-height:28px;">${esc(track.title)}</div>
+                    <div id="m-pl-ar" class="m-pl-title-fade" style="font-size:17px;line-height:23px;color:rgba(255,255,255,0.68);">${esc(track.artist)}</div>
                 </div>
                 <button class="m-pl-like${liked ? ' liked' : ''}" id="m-pl-like" data-a="lk" aria-label="${liked ? 'Unlike' : 'Like'}">${ic('heart', 18, 2, liked)}</button>
-                <button class="m-ib" aria-label="More" data-mk="${esc(key)}" style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,0.16);">${ic('more', 19)}</button>
+                <button class="m-ib" aria-label="More" data-mk="${esc(key)}" style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,0.14);backdrop-filter:blur(12px);">${ic('more', 19)}</button>
             </div>
-            <div class="m-bar-wrap">
-                <div class="m-bar" id="m-br" role="slider" aria-label="Seek"><i id="m-bf"></i></div>
-                <div style="display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,0.6);margin-top:8px;">
+            <div class="m-bar-wrap" id="m-bar-wrap">
+                <div class="m-bar-hit" id="m-bar-hit"><div class="m-bar" id="m-br" role="slider" aria-label="Seek"><i id="m-bf"></i></div></div>
+                <div class="m-time-row">
                     <span id="m-t1">0:00</span><span id="m-t2">-0:00</span>
                 </div>
             </div>
             <div class="m-controls">
-                ${ib('shuf', 'Shuffle', 24, `data-a="sh" class="m-ib${state.shuffle ? ' is-active' : ''}"`)}
-                ${ib('prev', 'Previous', 38, 'data-a="pv"')}
-                <button class="m-ib" aria-label="${playing ? 'Pause' : 'Play'}" data-a="pp" style="width:72px;height:72px;">${ic(playing ? 'pause' : 'play', 42)}</button>
-                ${ib('next', 'Next', 38, 'data-a="nx"')}
-                ${ib('rep', 'Repeat', 24, `data-a="rp" class="m-ib${state.repeatMode > 0 ? ' is-active' : ''}"`)}
+                ${ib('prev', 'Previous', 40, 'data-a="pv"')}
+                <button class="m-ib" aria-label="${playing ? 'Pause' : 'Play'}" data-a="pp" style="width:76px;height:76px;">${ic(playing ? 'pause' : 'play', 44)}</button>
+                ${ib('next', 'Next', 40, 'data-a="nx"')}
             </div>
             <div class="m-pl-bottom">
-                ${ib('quote', 'Lyrics', 26, `data-a="ly" class="m-ib${state.lyricsOpen ? ' is-active' : ''}"`)}
-                <span style="width:44px;"></span>
-                ${ib('list', 'Queue', 26, 'data-a="qu"')}
+                ${ib('quote', 'Lyrics', 24, `data-a="ly" class="m-ib${state.lyricsOpen ? ' is-active' : ''}"`)}
+                <div class="m-pl-mode-pill">
+                    ${ib('shuf', 'Shuffle', 19, `data-a="sh" class="m-ib${state.shuffle ? ' is-active' : ''}"`)}
+                    ${ib('rep', 'Repeat', 19, `data-a="rp" class="m-ib${state.repeatMode > 0 ? ' is-active' : ''}"`)}
+                </div>
+                ${ib('list', 'Queue', 24, 'data-a="qu"')}
             </div>
             <div id="m-ly" class="${state.lyricsOpen ? 'on' : ''}">
                 <div class="m-ly-hdr">
@@ -1105,10 +1112,11 @@
                 pushNavState('pl');
                 return;
             }
-            if (T.closest('#m-br')) {
+            if (T.closest('#m-bar-hit') || T.closest('#m-br')) {
                 const audio = getAudioEl();
-                if (audio && Number.isFinite(audio.duration) && audio.duration > 0) {
-                    const r = $('m-br').getBoundingClientRect();
+                const barEl = $('m-br');
+                if (audio && barEl && Number.isFinite(audio.duration) && audio.duration > 0) {
+                    const r = barEl.getBoundingClientRect();
                     audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * audio.duration;
                     syncProgressUI();
                 }
@@ -1120,6 +1128,52 @@
         const sp = $('m-sp');
         const pl = $('m-pl');
 
+        // Live pointer/touch scrubbing on BitChord ThinSlider (#m-bar-hit)
+        if (pl && !pl.dataset.scrubBound) {
+            pl.dataset.scrubBound = '1';
+            let scrubbing = false;
+            const applyScrub = (clientX) => {
+                const barEl = $('m-br');
+                const audio = getAudioEl();
+                if (!barEl || !audio || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+                const r = barEl.getBoundingClientRect();
+                const pct = Math.max(0, Math.min(1, (clientX - r.left) / Math.max(1, r.width)));
+                const fill = $('m-bf');
+                if (fill) fill.style.width = `${(pct * 100).toFixed(2)}%`;
+                const t1 = $('m-t1');
+                const t2 = $('m-t2');
+                if (t1) t1.textContent = fmt(pct * audio.duration);
+                if (t2) t2.textContent = '-' + fmt(Math.max(0, audio.duration - pct * audio.duration));
+                return pct;
+            };
+            pl.addEventListener('pointerdown', (e) => {
+                const hit = e.target.closest('#m-bar-hit');
+                if (!hit) return;
+                e.stopPropagation();
+                scrubbing = true;
+                $('m-bar-wrap')?.classList.add('scrubbing');
+                try { hit.setPointerCapture(e.pointerId); } catch (_) {}
+                applyScrub(e.clientX);
+            });
+            pl.addEventListener('pointermove', (e) => {
+                if (!scrubbing) return;
+                e.stopPropagation();
+                applyScrub(e.clientX);
+            });
+            const endScrub = (e) => {
+                if (!scrubbing) return;
+                scrubbing = false;
+                $('m-bar-wrap')?.classList.remove('scrubbing');
+                const pct = applyScrub(e.clientX);
+                const audio = getAudioEl();
+                if (pct !== undefined && audio && Number.isFinite(audio.duration) && audio.duration > 0) {
+                    audio.currentTime = pct * audio.duration;
+                }
+            };
+            pl.addEventListener('pointerup', endScrub);
+            pl.addEventListener('pointercancel', endScrub);
+        }
+
         // Drag-down vertical minimize gesture on Full Player (#m-pl) — supports both touch & pointer
         if (pl) {
             let y0 = null;
@@ -1127,7 +1181,7 @@
             let startT = 0;
             const startDrag = (clientY, target, e) => {
                 if (!pl.classList.contains('on') || state.lyricsOpen) return false;
-                if (target && target.closest && target.closest('button, input, #m-br, [role="slider"], #m-qs, #m-ly-sources-sheet')) return false;
+                if (target && target.closest && target.closest('button, input, #m-br, #m-bar-hit, [role="slider"], #m-qs, #m-ly-sources-sheet')) return false;
                 if (target && target.tagName === 'IMG' && e && e.cancelable) e.preventDefault();
                 y0 = clientY;
                 dy = 0;
