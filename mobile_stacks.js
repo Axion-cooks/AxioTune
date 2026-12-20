@@ -720,10 +720,10 @@
                 <div class="m-ly-hdr">
                     <img id="m-ly-hdr-art" src="${esc(hdCover)}" data-fb="${esc(rawCover)}" alt="" width="48" height="48" onerror="if(!this.dataset.fbUsed&&this.dataset.fb){this.dataset.fbUsed='1';this.src=this.dataset.fb;}else{this.onerror=null;this.src='default_cover.jpg';}">
                     <div style="flex:1;min-width:0;">
-                        <b class="m-pl-title-fade" style="font-size:16px;font-weight:700;display:block;">${esc(track.title)}</b>
-                        <div class="m-pl-title-fade" style="font-size:13.5px;color:rgba(255,255,255,0.62);">${esc(track.artist)}</div>
+                        <b class="m-pl-title-fade" style="font-size:15.5px;font-weight:700;display:block;line-height:20px;">${esc(track.title)}</b>
+                        <div class="m-pl-title-fade" style="font-size:13px;color:rgba(255,255,255,0.62);line-height:17px;">${esc(track.artist)}</div>
                     </div>
-                    ${ib('down', 'Close lyrics', 22, 'data-a="ly" class="m-ib m-ly-close-btn"')}
+                    ${ib('next', 'Next song', 20, 'data-a="nx" class="m-ib m-ly-nx-btn"')}
                 </div>
                 <div id="m-ly-viewport"></div>
                 <div id="m-ly-sources-sheet" class="m-ly-popover"></div>
@@ -737,13 +737,29 @@
                         <button type="button" class="m-sync-btn" data-a="of+5">+0.5</button>
                     </div>
                 </div>
-                <div class="m-ly-fab-row">
-                    <button type="button" class="m-ly-fab" id="m-ly-src" data-a="lsrc" aria-label="Lyrics source" title="Lyrics source">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-                    </button>
-                    <button type="button" class="m-ly-fab" id="m-ly-sync" data-a="lsync" aria-label="Lyrics timing" title="Lyrics timing">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
-                    </button>
+                <div class="m-ly-bottom-dock">
+                    <div class="m-ly-bar-wrap" id="m-ly-bar-wrap">
+                        <div class="m-ly-bar-hit" id="m-ly-bar-hit">
+                            <div class="m-ly-bar" id="m-ly-br" role="slider" aria-label="Seek">
+                                <i id="m-ly-bf"></i>
+                            </div>
+                        </div>
+                        <div class="m-ly-time-row">
+                            <span id="m-ly-t1">0:00</span>
+                            <span id="m-ly-t2">-0:00</span>
+                        </div>
+                    </div>
+                    <div class="m-ly-fab-row">
+                        <button type="button" class="m-ly-fab" id="m-ly-src" data-a="lsrc" aria-label="Lyrics source" title="Lyrics source">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                        </button>
+                        <button type="button" class="m-ly-fab" id="m-ly-sync" data-a="lsync" aria-label="Lyrics timing" title="Lyrics timing">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+                        </button>
+                        <button type="button" class="m-ly-fab" id="m-ly-back" data-a="ly" aria-label="Close lyrics" title="Back">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg>
+                        </button>
+                    </div>
                 </div>
             </div>
         `;
@@ -799,6 +815,7 @@
             plEl.classList.add('lyrics-active');
             lyEl.classList.add('on');
             document.querySelectorAll('#m-pl [data-a="ly"]').forEach(b => b.classList.add('is-active'));
+            syncProgressUI(true);
         } else {
             $('m-ly-sources-sheet')?.classList.remove('on');
             $('m-ly-sync-sheet')?.classList.remove('on');
@@ -930,15 +947,39 @@
         if (br && br.parentElement !== rp) rp.insertBefore(br, rp.firstChild);
     }
 
+    let _lastProgSec = -1;
+    let _lastProgDur = -1;
+
     function syncProgressUI(force) {
-        if (state.lyricsOpen && !force) return;
         const audio = getAudioEl();
         if (!audio) return;
         const d = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
         const c = audio.currentTime || 0;
-        if ($('m-bf')) $('m-bf').style.width = d > 0 ? `${Math.min(100, (c / d) * 100)}%` : '0%';
-        if ($('m-t1')) $('m-t1').textContent = fmt(c);
-        if ($('m-t2')) $('m-t2').textContent = d > 0 ? `-${fmt(d - c)}` : '-0:00';
+        const ratio = d > 0 ? Math.max(0, Math.min(1, c / d)) : 0;
+        const cSec = c | 0;
+        const dSec = d | 0;
+        const secChanged = force || cSec !== _lastProgSec || dSec !== _lastProgDur;
+        if (secChanged) {
+            _lastProgSec = cSec;
+            _lastProgDur = dSec;
+        }
+
+        if (state.lyricsOpen) {
+            // GPU-only scaleX on visible lyrics bar; skip hidden main player bar
+            const lbf = $('m-ly-bf');
+            if (lbf) lbf.style.transform = `scaleX(${ratio.toFixed(4)})`;
+            if (secChanged) {
+                if ($('m-ly-t1')) $('m-ly-t1').textContent = fmt(c);
+                if ($('m-ly-t2')) $('m-ly-t2').textContent = d > 0 ? `-${fmt(d - c)}` : '-0:00';
+            }
+            if (!force) return;
+        }
+
+        if ($('m-bf')) $('m-bf').style.width = `${(ratio * 100).toFixed(2)}%`;
+        if (secChanged) {
+            if ($('m-t1')) $('m-t1').textContent = fmt(c);
+            if ($('m-t2')) $('m-t2').textContent = d > 0 ? `-${fmt(d - c)}` : '-0:00';
+        }
         const playing = !audio.paused;
         const mpPp = document.querySelector('#m-mp [data-a="pp"]');
         const plPp = document.querySelector('#m-pl [data-a="pp"]');
@@ -1381,46 +1422,56 @@
         const sp = $('m-sp');
         const pl = $('m-pl');
 
-        // Live pointer/touch scrubbing on BitChord ThinSlider (#m-bar-hit)
+        // Live pointer/touch scrubbing on both Main Player (#m-bar-hit) & Lyrics Dock (#m-ly-bar-hit)
         if (pl && !pl.dataset.scrubBound) {
             pl.dataset.scrubBound = '1';
-            let scrubbing = false;
-            const applyScrub = (clientX) => {
-                const barEl = $('m-br');
+            let activeScrub = null; // 'main' | 'lyrics' | null
+            const applyScrub = (clientX, mode) => {
+                const isLy = mode === 'lyrics';
+                const barEl = $(isLy ? 'm-ly-br' : 'm-br');
                 const audio = getAudioEl();
                 if (!barEl || !audio || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
                 const r = barEl.getBoundingClientRect();
                 const pct = Math.max(0, Math.min(1, (clientX - r.left) / Math.max(1, r.width)));
-                const fill = $('m-bf');
-                if (fill) fill.style.width = `${(pct * 100).toFixed(2)}%`;
-                const t1 = $('m-t1');
-                const t2 = $('m-t2');
-                if (t1) t1.textContent = fmt(pct * audio.duration);
-                if (t2) t2.textContent = '-' + fmt(Math.max(0, audio.duration - pct * audio.duration));
+                if (isLy) {
+                    const fill = $('m-ly-bf');
+                    if (fill) fill.style.transform = `scaleX(${pct.toFixed(4)})`;
+                    if ($('m-ly-t1')) $('m-ly-t1').textContent = fmt(pct * audio.duration);
+                    if ($('m-ly-t2')) $('m-ly-t2').textContent = '-' + fmt(Math.max(0, audio.duration - pct * audio.duration));
+                } else {
+                    const fill = $('m-bf');
+                    if (fill) fill.style.width = `${(pct * 100).toFixed(2)}%`;
+                    if ($('m-t1')) $('m-t1').textContent = fmt(pct * audio.duration);
+                    if ($('m-t2')) $('m-t2').textContent = '-' + fmt(Math.max(0, audio.duration - pct * audio.duration));
+                }
                 return pct;
             };
             pl.addEventListener('pointerdown', (e) => {
-                const hit = e.target.closest('#m-bar-hit');
+                const lyHit = e.target.closest('#m-ly-bar-hit');
+                const mainHit = !lyHit ? e.target.closest('#m-bar-hit') : null;
+                const hit = lyHit || mainHit;
                 if (!hit) return;
                 e.stopPropagation();
-                scrubbing = true;
-                $('m-bar-wrap')?.classList.add('scrubbing');
+                activeScrub = lyHit ? 'lyrics' : 'main';
+                $(lyHit ? 'm-ly-bar-wrap' : 'm-bar-wrap')?.classList.add('scrubbing');
                 try { hit.setPointerCapture(e.pointerId); } catch (_) {}
-                applyScrub(e.clientX);
+                applyScrub(e.clientX, activeScrub);
             });
             pl.addEventListener('pointermove', (e) => {
-                if (!scrubbing) return;
+                if (!activeScrub) return;
                 e.stopPropagation();
-                applyScrub(e.clientX);
+                applyScrub(e.clientX, activeScrub);
             });
             const endScrub = (e) => {
-                if (!scrubbing) return;
-                scrubbing = false;
-                $('m-bar-wrap')?.classList.remove('scrubbing');
-                const pct = applyScrub(e.clientX);
+                if (!activeScrub) return;
+                const mode = activeScrub;
+                activeScrub = null;
+                $(mode === 'lyrics' ? 'm-ly-bar-wrap' : 'm-bar-wrap')?.classList.remove('scrubbing');
+                const pct = applyScrub(e.clientX, mode);
                 const audio = getAudioEl();
                 if (pct !== undefined && audio && Number.isFinite(audio.duration) && audio.duration > 0) {
                     audio.currentTime = pct * audio.duration;
+                    _lastProgSec = -1;
                 }
             };
             pl.addEventListener('pointerup', endScrub);

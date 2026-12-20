@@ -773,7 +773,7 @@
         color: rgba(255, 255, 255, 0.73);
     }
 
-    /* Mobile Lyrics Overlay — single crisp opacity fade over static canvas backdrop */
+    /* Mobile Lyrics Overlay — tight top spacing, single opacity fade over static canvas backdrop */
     #m-ly {
         position: absolute;
         inset: 0;
@@ -784,7 +784,7 @@
         z-index: 42;
         display: flex;
         flex-direction: column;
-        padding: calc(14px + env(safe-area-inset-top, 0px)) 0 calc(16px + env(safe-area-inset-bottom, 0px));
+        padding: calc(4px + env(safe-area-inset-top, 0px)) 0 0;
     }
     #m-ly.on {
         opacity: 1;
@@ -792,12 +792,26 @@
         pointer-events: auto;
     }
     .m-ly-hdr {
-        padding: 8px 18px 14px 20px;
+        padding: 4px 16px 8px 18px;
         display: flex;
         align-items: center;
         gap: 12px;
         flex-shrink: 0;
-        background: linear-gradient(180deg, rgba(0, 0, 0, 0.34) 0%, rgba(0, 0, 0, 0.1) 78%, rgba(0, 0, 0, 0) 100%);
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0.32) 0%, rgba(0, 0, 0, 0.08) 76%, rgba(0, 0, 0, 0) 100%);
+    }
+    .m-ly-nx-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.12);
+        border: 0.5px solid rgba(255, 255, 255, 0.18);
+        display: grid;
+        place-items: center;
+        color: rgba(255, 255, 255, 0.94);
+        flex-shrink: 0;
+    }
+    .m-ly-nx-btn svg {
+        transform: scaleY(0.85);
     }
     #m-ly-hdr-art {
         width: 48px;
@@ -850,8 +864,8 @@
         --blyrics-line-scroll-duration: 420ms !important;
         --blyrics-line-scroll-above-duration: 380ms !important;
         --blyrics-line-scroll-below-duration: 440ms !important;
-        padding-top: 16vh !important;
-        padding-bottom: 34vh !important;
+        padding-top: 10vh !important;
+        padding-bottom: 20vh !important;
         padding-inline: 22px 24px !important;
         text-align: left !important;
     }
@@ -1008,34 +1022,82 @@
         color: rgba(255, 255, 255, 0.78);
         flex-shrink: 0;
     }
-    /* Floating bottom-right minimal lyrics controls (2 small frosted buttons + compact popovers) */
-    .m-ly-fab-row {
-        position: absolute;
-        right: 18px;
-        bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    /* Lyrics Bottom Dock: long GPU progress bar (left) + 3 compact buttons (right) */
+    .m-ly-bottom-dock {
+        flex-shrink: 0;
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
+        padding: 6px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+        background: linear-gradient(0deg, rgba(0, 0, 0, 0.34) 0%, rgba(0, 0, 0, 0.1) 72%, rgba(0, 0, 0, 0) 100%);
         z-index: 48;
     }
+    .m-ly-bar-wrap {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    .m-ly-bar-hit {
+        padding: 8px 0 4px;
+        cursor: pointer;
+        touch-action: none;
+    }
+    .m-ly-bar {
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.24);
+        overflow: hidden;
+        transition: height 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .m-ly-bar-wrap.scrubbing .m-ly-bar {
+        height: 7px;
+    }
+    .m-ly-bar i {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.94);
+        transform: scaleX(0);
+        transform-origin: left center;
+        will-change: transform;
+    }
+    .m-ly-time-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10.5px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        color: rgba(255, 255, 255, 0.56);
+        line-height: 12px;
+        margin-top: 1px;
+    }
+    .m-ly-fab-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
     .m-ly-fab {
-        width: 40px;
-        height: 40px;
+        width: 36px;
+        height: 36px;
         border-radius: 50%;
         background: rgba(24, 24, 28, 0.56);
         border: 0.5px solid rgba(255, 255, 255, 0.22);
         color: rgba(255, 255, 255, 0.92);
         display: grid;
         place-items: center;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
         cursor: pointer;
-        transition: transform 160ms cubic-bezier(0.22, 1.35, 0.36, 1), background 160ms ease;
+        transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background 140ms ease;
     }
     .m-ly-fab:active { transform: scale(0.88); background: rgba(255, 255, 255, 0.24); }
     .m-ly-popover {
         position: absolute;
-        right: 18px;
-        bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+        right: 16px;
+        bottom: calc(64px + env(safe-area-inset-bottom, 0px));
         width: min(260px, calc(100vw - 36px));
         max-height: 44vh;
         overflow-y: auto;
