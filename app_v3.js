@@ -9393,26 +9393,98 @@ function onPlayerStateChange(event) {
             } catch(e) { console.error('playSong error:', e); }
         };
 
-        // ── COVER ART FLOAT ANIMATION & PLAYBACK REPORTING ──
+        // ── COVER ART FLOAT ANIMATION & ACCURATE PLAYBACK REPORTING ──
         const coverWrapper = document.getElementById('cover-wrapper');
         let lastReportedVideoId = null;
+        let activeListenEventId = null;
+        let listenTickStartedAt = 0;
+        let listenHeartbeatTimer = null;
+
+        function getLocalIsoDate() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function flushListenHeartbeat(useBeacon = false) {
+            if (!activeListenEventId || !listenTickStartedAt) return;
+            const delta = Math.floor((Date.now() - listenTickStartedAt) / 1000);
+            if (delta < 2) return;
+            listenTickStartedAt = Date.now();
+            const payload = JSON.stringify({ event_id: activeListenEventId, delta_seconds: Math.min(delta, 300) });
+            if (useBeacon && typeof navigator.sendBeacon === 'function') {
+                try {
+                    navigator.sendBeacon('/api/playback/heartbeat', new Blob([payload], { type: 'application/json' }));
+                    return;
+                } catch (_) {}
+            }
+            fetch('/api/playback/heartbeat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: payload,
+                keepalive: true
+            }).catch(() => {});
+        }
+
+        function startListenHeartbeat() {
+            if (listenHeartbeatTimer) clearInterval(listenHeartbeatTimer);
+            listenTickStartedAt = Date.now();
+            listenHeartbeatTimer = setInterval(() => {
+                if (!audioPlayer.paused && !audioPlayer.ended) flushListenHeartbeat(false);
+            }, 30000);
+        }
+
+        function stopListenHeartbeat(useBeacon = false) {
+            flushListenHeartbeat(useBeacon);
+            listenTickStartedAt = 0;
+            if (listenHeartbeatTimer) {
+                clearInterval(listenHeartbeatTimer);
+                listenHeartbeatTimer = null;
+            }
+        }
+
         audioPlayer.addEventListener('play', () => {
             if (coverWrapper) coverWrapper.classList.add('now-playing-active');
+            startListenHeartbeat();
             if (currentVideoId && currentVideoId !== lastReportedVideoId) {
                 lastReportedVideoId = currentVideoId;
+                activeListenEventId = null;
+                const meta = (typeof currentSongMeta === 'object' && currentSongMeta) ? currentSongMeta : (window.__axioActiveTrack || {});
+                const dur = Number.isFinite(audioPlayer.duration) && audioPlayer.duration > 0 ? Math.round(audioPlayer.duration) : 0;
                 fetch('/api/playback/report', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ id: currentVideoId })
-                }).catch(() => {});
+                    body: JSON.stringify({
+                        id: currentVideoId,
+                        title: meta.title || document.getElementById('track-title')?.textContent?.trim() || '',
+                        artist: meta.artist || meta.uploader || document.getElementById('track-artist')?.textContent?.trim() || '',
+                        cover: meta.cover || meta.thumbnail || document.getElementById('album-art')?.src || '',
+                        genre: meta.genre || '',
+                        duration_seconds: dur,
+                        play_date: getLocalIsoDate()
+                    })
+                })
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                    if (data && data.event_id && lastReportedVideoId === currentVideoId) {
+                        activeListenEventId = data.event_id;
+                    }
+                })
+                .catch(() => {});
             }
         });
         audioPlayer.addEventListener('pause', () => {
             if (coverWrapper) coverWrapper.classList.remove('now-playing-active');
+            stopListenHeartbeat(false);
         });
         audioPlayer.addEventListener('ended', () => {
             if (coverWrapper) coverWrapper.classList.remove('now-playing-active');
+            stopListenHeartbeat(false);
+            lastReportedVideoId = null;
         });
+        window.addEventListener('pagehide', () => stopListenHeartbeat(true));
 
         // ── MOOD RADIO SYSTEM ──
         let activeMoodChip = null;

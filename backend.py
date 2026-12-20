@@ -33,6 +33,7 @@ import gc
 import sqlite3
 import random
 import socket
+from datetime import date, datetime, timedelta
 
 # --- Memory-Safe LRU Caching & Concurrency (Tuned for Render 512MB RAM) ---
 class LRUCacheDict(OrderedDict):
@@ -117,6 +118,37 @@ def init_db():
         color TEXT DEFAULT '#85A958',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )''')
+    # ── Profile & Listening Analytics Tables ──
+    c.execute('''CREATE TABLE IF NOT EXISTS user_profile (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        name TEXT DEFAULT 'Listener',
+        handle TEXT DEFAULT 'axio.listener',
+        bio TEXT DEFAULT 'Lyrics first. Genres never.',
+        theme TEXT DEFAULT 'dark',
+        accent_hue INTEGER DEFAULT 211,
+        avatar_style TEXT DEFAULT 'mono',
+        card_radius INTEGER DEFAULT 28,
+        goal_hours REAL DEFAULT 17.0,
+        goal_artists INTEGER DEFAULT 20,
+        goal_streak INTEGER DEFAULT 50,
+        genres_json TEXT DEFAULT '[]',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )''')
+    c.execute('''INSERT OR IGNORE INTO user_profile (id) VALUES (1)''')
+    c.execute('''CREATE TABLE IF NOT EXISTS listening_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        video_id TEXT NOT NULL,
+        title TEXT DEFAULT '',
+        artist TEXT DEFAULT '',
+        cover TEXT DEFAULT '',
+        genre TEXT DEFAULT '',
+        duration_seconds INTEGER DEFAULT 0,
+        listened_seconds INTEGER DEFAULT 0,
+        play_date TEXT NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )''')
+    c.execute('''CREATE INDEX IF NOT EXISTS idx_listen_date ON listening_events (play_date)''')
+    c.execute('''CREATE INDEX IF NOT EXISTS idx_listen_vid ON listening_events (video_id)''')
     conn.commit()
     conn.close()
 
@@ -3533,24 +3565,414 @@ async def get_history_feed():
 
 class PlaybackReportRequest(BaseModel):
     id: str
+    title: Optional[str] = ""
+    artist: Optional[str] = ""
+    cover: Optional[str] = ""
+    genre: Optional[str] = ""
+    duration_seconds: Optional[int] = 0
+    play_date: Optional[str] = ""
+
+class PlaybackHeartbeatRequest(BaseModel):
+    event_id: int
+    delta_seconds: int
+
+class ProfileUpdateRequest(BaseModel):
+    name: Optional[str] = None
+    handle: Optional[str] = None
+    bio: Optional[str] = None
+    theme: Optional[str] = None
+    accent_hue: Optional[int] = None
+    avatar_style: Optional[str] = None
+    card_radius: Optional[int] = None
+    goal_hours: Optional[float] = None
+    goal_artists: Optional[int] = None
+    goal_streak: Optional[int] = None
+    genres: Optional[List[str]] = None
+
+class HistorySyncItem(BaseModel):
+    videoId: Optional[str] = ""
+    id: Optional[str] = ""
+    title: Optional[str] = ""
+    artist: Optional[str] = ""
+    cover: Optional[str] = ""
+    thumbnail: Optional[str] = ""
+    duration_seconds: Optional[int] = 0
+    timestamp: Optional[Any] = None
+
+class ProfileSyncHistoryRequest(BaseModel):
+    items: List[HistorySyncItem] = []
+    genres: Optional[List[str]] = None
+
+def _parse_iso_date(raw: Optional[str]) -> date:
+    if raw:
+        try:
+            return datetime.strptime(raw.strip()[:10], "%Y-%m-%d").date()
+        except Exception:
+            pass
+    return date.today()
+
+def _primary_artist(raw_artist: str) -> str:
+    txt = (raw_artist or "").strip()
+    if not txt:
+        return "Unknown Artist"
+    # Split common multi-artist delimiters so Top Artists stay clean
+    parts = re.split(r"\s*(?:,|&|\bfeat\.?\b|\bft\.?\b|×)\s*", txt, maxsplit=1, flags=re.IGNORECASE)
+    return parts[0].strip() or txt
+
+def _serialize_profile_row(row: sqlite3.Row) -> Dict[str, Any]:
+    try:
+        genres = json.loads(row["genres_json"] or "[]")
+        if not isinstance(genres, list):
+            genres = []
+    except Exception:
+        genres = []
+    return {
+        "name": row["name"] or "Listener",
+        "handle": (row["handle"] or "axio.listener").lstrip("@"),
+        "bio": row["bio"] if row["bio"] is not None else "",
+        "theme": row["theme"] if row["theme"] in ("auto", "light", "dark") else "dark",
+        "accent_hue": int(row["accent_hue"] if row["accent_hue"] is not None else 211),
+        "avatar_style": row["avatar_style"] if row["avatar_style"] in ("mono", "rings") else "mono",
+        "card_radius": int(row["card_radius"] if row["card_radius"] is not None else 28),
+        "goal_hours": float(row["goal_hours"] if row["goal_hours"] is not None else 17.0),
+        "goal_artists": int(row["goal_artists"] if row["goal_artists"] is not None else 20),
+        "goal_streak": int(row["goal_streak"] if row["goal_streak"] is not None else 50),
+        "genres": [str(g).strip() for g in genres if str(g).strip()][:12],
+    }
+
+def _compute_streaks(active_dates: List[date], today_dt: date) -> Dict[str, int]:
+    if not active_dates:
+        return {"current": 0, "longest": 0}
+    uniq = sorted(set(active_dates))
+    date_set = set(uniq)
+    longest = 0
+    run = 0
+    prev = None
+    for d in uniq:
+        if prev is not None and (d - prev).days == 1:
+            run += 1
+        else:
+            run = 1
+        if run > longest:
+            longest = run
+        prev = d
+    # Current streak stays alive if user played today OR yesterday
+    anchor = today_dt if today_dt in date_set else (today_dt - timedelta(days=1) if (today_dt - timedelta(days=1)) in date_set else None)
+    current = 0
+    if anchor:
+        cur = anchor
+        while cur in date_set:
+            current += 1
+            cur -= timedelta(days=1)
+    return {"current": current, "longest": longest}
+
+def _compute_profile_stats(conn: sqlite3.Connection, profile: Dict[str, Any], today_dt: date) -> Dict[str, Any]:
+    cur = conn.cursor()
+    rows = cur.execute(
+        "SELECT video_id, title, artist, cover, genre, duration_seconds, listened_seconds, play_date FROM listening_events"
+    ).fetchall()
+
+    total_plays = len(rows)
+    total_seconds = 0
+    week_seconds = 0
+    year_seconds = 0
+    week_start = today_dt - timedelta(days=today_dt.weekday())  # Monday of current week
+    rolling_7_start = today_dt - timedelta(days=6)
+    year_start = today_dt - timedelta(days=364)
+
+    all_artists: Dict[str, Dict[str, Any]] = {}
+    week_artists_set = set()
+    track_counts: Dict[str, Dict[str, Any]] = {}
+    date_seconds: Dict[str, int] = {}
+    active_dates: List[date] = []
+    genre_counts: Dict[str, int] = {}
+
+    for r in rows:
+        vid = (r["video_id"] or "").strip()
+        title = (r["title"] or "").strip()
+        raw_artist = (r["artist"] or "").strip()
+        cover = (r["cover"] or "").strip()
+        genre = (r["genre"] or "").strip()
+        secs = int(r["listened_seconds"] or 0)
+        # Fallback: if a play has no heartbeat seconds yet, don't fake hours beyond 0
+        # unless duration was explicitly recorded for history imports.
+        pdate = _parse_iso_date(r["play_date"])
+        pdate_str = pdate.isoformat()
+
+        total_seconds += secs
+        date_seconds[pdate_str] = date_seconds.get(pdate_str, 0) + secs
+        active_dates.append(pdate)
+
+        if pdate >= rolling_7_start and pdate <= today_dt:
+            week_seconds += secs
+        if pdate >= year_start and pdate <= today_dt:
+            year_seconds += secs
+
+        p_artist = _primary_artist(raw_artist)
+        a_key = p_artist.lower()
+        if p_artist and a_key != "unknown artist":
+            entry = all_artists.get(a_key)
+            if not entry:
+                entry = {"name": p_artist, "plays": 0, "seconds": 0}
+                all_artists[a_key] = entry
+            entry["plays"] += 1
+            entry["seconds"] += secs
+            if pdate >= rolling_7_start and pdate <= today_dt:
+                week_artists_set.add(a_key)
+
+        if vid or title:
+            t_key = vid or f"{title.lower()}::{a_key}"
+            t_entry = track_counts.get(t_key)
+            if not t_entry:
+                t_entry = {
+                    "video_id": vid,
+                    "title": title or "Untitled",
+                    "artist": raw_artist or p_artist,
+                    "cover": cover,
+                    "plays": 0,
+                    "seconds": 0,
+                }
+                track_counts[t_key] = t_entry
+            t_entry["plays"] += 1
+            t_entry["seconds"] += secs
+            if not t_entry["cover"] and cover:
+                t_entry["cover"] = cover
+            if (not t_entry["title"] or t_entry["title"] == "Untitled") and title:
+                t_entry["title"] = title
+
+        if genre:
+            g_label = genre.strip()
+            genre_counts[g_label] = genre_counts.get(g_label, 0) + 1
+
+    streaks = _compute_streaks(active_dates, today_dt)
+    top_artists = sorted(
+        all_artists.values(),
+        key=lambda x: (x["plays"], x["seconds"]),
+        reverse=True
+    )[:6]
+    most_played = max(
+        track_counts.values(),
+        key=lambda x: (x["plays"], x["seconds"]),
+        default=None
+    )
+
+    # Daily bars for Mon..Sun of current week
+    day_labels = ["M", "T", "W", "T", "F", "S", "S"]
+    daily_raw = []
+    for i in range(7):
+        d = week_start + timedelta(days=i)
+        ds = d.isoformat()
+        daily_raw.append({"label": day_labels[i], "date": ds, "seconds": date_seconds.get(ds, 0)})
+    max_day_secs = max((item["seconds"] for item in daily_raw), default=0)
+    daily_bars = []
+    for item in daily_raw:
+        pct = round((item["seconds"] / max_day_secs) * 100) if max_day_secs > 0 else 0
+        daily_bars.append({
+            "label": item["label"],
+            "date": item["date"],
+            "seconds": item["seconds"],
+            "minutes": round(item["seconds"] / 60, 1),
+            "pct": pct,
+            "is_max": max_day_secs > 0 and item["seconds"] == max_day_secs,
+        })
+
+    heatmap = {k: round(v / 3600, 2) for k, v in date_seconds.items() if v > 0}
+    sound_tags = [k for k, _ in sorted(genre_counts.items(), key=lambda kv: kv[1], reverse=True)[:8]]
+    if not sound_tags:
+        sound_tags = list(profile.get("genres") or [])
+
+    return {
+        "total_plays": total_plays,
+        "unique_artists": len(all_artists),
+        "total_hours": round(total_seconds / 3600, 1),
+        "week_hours": round(week_seconds / 3600, 1),
+        "week_artists": len(week_artists_set),
+        "year_hours": round(year_seconds / 3600, 1),
+        "current_streak": streaks["current"],
+        "longest_streak": streaks["longest"],
+        "most_played": most_played,
+        "top_artists": top_artists,
+        "daily_bars": daily_bars,
+        "heatmap": heatmap,
+        "sound_tags": sound_tags,
+    }
 
 @app.post("/api/playback/report")
 async def report_playback(req: PlaybackReportRequest):
-    if not ytmusic or not os.path.exists(AUTH_FILE):
-        return {"status": "guest_ignored"}
-    
-    def do_report():
+    event_id = None
+    vid = (req.id or "").strip()
+    if vid:
+        pdate = _parse_iso_date(req.play_date).isoformat()
         try:
-            song = ytmusic.get_song(req.id)
-            if song and "playbackTracking" in song:
-                ytmusic.add_history_item(song)
-                return True
-        except Exception as e:
-            pass
-        return False
+            conn = get_db()
+            c = conn.cursor()
+            c.execute(
+                '''INSERT INTO listening_events (video_id, title, artist, cover, genre, duration_seconds, listened_seconds, play_date)
+                   VALUES (?, ?, ?, ?, ?, ?, 0, ?)''',
+                (
+                    vid,
+                    (req.title or "")[:200],
+                    (req.artist or "")[:200],
+                    (req.cover or "")[:500],
+                    (req.genre or "")[:60],
+                    max(0, min(int(req.duration_seconds or 0), 7200)),
+                    pdate,
+                ),
+            )
+            event_id = c.lastrowid
+            conn.commit()
+            conn.close()
+        except Exception:
+            event_id = None
 
-    asyncio.create_task(asyncio.to_thread(do_report))
-    return {"status": "reported"}
+    if ytmusic and os.path.exists(AUTH_FILE):
+        def do_report():
+            try:
+                song = ytmusic.get_song(vid)
+                if song and "playbackTracking" in song:
+                    ytmusic.add_history_item(song)
+                    return True
+            except Exception:
+                pass
+            return False
+        asyncio.create_task(asyncio.to_thread(do_report))
+
+    return {"status": "reported", "event_id": event_id}
+
+@app.post("/api/playback/heartbeat")
+async def playback_heartbeat(req: PlaybackHeartbeatRequest):
+    delta = max(0, min(int(req.delta_seconds or 0), 300))
+    if not req.event_id or delta <= 0:
+        return {"status": "ignored"}
+    try:
+        conn = get_db()
+        conn.execute(
+            "UPDATE listening_events SET listened_seconds = listened_seconds + ? WHERE id = ?",
+            (delta, int(req.event_id)),
+        )
+        conn.commit()
+        conn.close()
+        return {"status": "ok", "added": delta}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+@app.get("/api/profile")
+async def get_profile_data(tz_date: str = ""):
+    today_dt = _parse_iso_date(tz_date)
+    conn = get_db()
+    try:
+        row = conn.execute("SELECT * FROM user_profile WHERE id = 1").fetchone()
+        if not row:
+            conn.execute("INSERT OR IGNORE INTO user_profile (id) VALUES (1)")
+            conn.commit()
+            row = conn.execute("SELECT * FROM user_profile WHERE id = 1").fetchone()
+        profile = _serialize_profile_row(row)
+        stats = _compute_profile_stats(conn, profile, today_dt)
+        return {"status": "success", "profile": profile, "stats": stats}
+    finally:
+        conn.close()
+
+@app.put("/api/profile")
+async def update_profile_data(req: ProfileUpdateRequest):
+    conn = get_db()
+    try:
+        row = conn.execute("SELECT * FROM user_profile WHERE id = 1").fetchone()
+        current = _serialize_profile_row(row) if row else {
+            "name": "Listener", "handle": "axio.listener", "bio": "Lyrics first. Genres never.",
+            "theme": "dark", "accent_hue": 211, "avatar_style": "mono", "card_radius": 28,
+            "goal_hours": 17.0, "goal_artists": 20, "goal_streak": 50, "genres": [],
+        }
+        name = (req.name if req.name is not None else current["name"]).strip()[:60] or "Listener"
+        handle = (req.handle if req.handle is not None else current["handle"]).strip().lstrip("@")[:40] or "axio.listener"
+        bio = (req.bio if req.bio is not None else current["bio"]).strip()[:180]
+        theme = req.theme if req.theme in ("auto", "light", "dark") else current["theme"]
+        accent_hue = max(0, min(360, int(req.accent_hue if req.accent_hue is not None else current["accent_hue"])))
+        avatar_style = req.avatar_style if req.avatar_style in ("mono", "rings") else current["avatar_style"]
+        card_radius = max(8, min(44, int(req.card_radius if req.card_radius is not None else current["card_radius"])))
+        goal_hours = max(1.0, min(168.0, float(req.goal_hours if req.goal_hours is not None else current["goal_hours"])))
+        goal_artists = max(1, min(500, int(req.goal_artists if req.goal_artists is not None else current["goal_artists"])))
+        goal_streak = max(1, min(365, int(req.goal_streak if req.goal_streak is not None else current["goal_streak"])))
+        genres_list = (
+            [str(g).strip()[:32] for g in req.genres if str(g).strip()][:12]
+            if req.genres is not None
+            else current["genres"]
+        )
+        conn.execute(
+            '''UPDATE user_profile
+               SET name=?, handle=?, bio=?, theme=?, accent_hue=?, avatar_style=?, card_radius=?,
+                   goal_hours=?, goal_artists=?, goal_streak=?, genres_json=?, updated_at=CURRENT_TIMESTAMP
+               WHERE id = 1''',
+            (
+                name, handle, bio, theme, accent_hue, avatar_style, card_radius,
+                goal_hours, goal_artists, goal_streak, json.dumps(genres_list),
+            ),
+        )
+        conn.commit()
+        updated_row = conn.execute("SELECT * FROM user_profile WHERE id = 1").fetchone()
+        profile = _serialize_profile_row(updated_row)
+        stats = _compute_profile_stats(conn, profile, date.today())
+        return {"status": "success", "profile": profile, "stats": stats}
+    finally:
+        conn.close()
+
+@app.post("/api/profile/sync-history")
+async def sync_profile_history(req: ProfileSyncHistoryRequest):
+    conn = get_db()
+    inserted = 0
+    try:
+        cur = conn.cursor()
+        existing_pairs = set(
+            (r[0], r[1]) for r in cur.execute("SELECT video_id, play_date FROM listening_events").fetchall()
+        )
+        for item in (req.items or [])[:250]:
+            vid = (item.videoId or item.id or "").strip()
+            title = (item.title or "").strip()
+            if not vid and not title:
+                continue
+            vid_key = vid or hashlib.md5(title.encode("utf-8", "ignore")).hexdigest()[:11]
+            # Parse optional timestamp (ms or s epoch or ISO date)
+            pdate_obj = date.today()
+            ts = item.timestamp
+            if ts:
+                try:
+                    if isinstance(ts, (int, float)):
+                        sec_ts = ts / 1000.0 if ts > 1e12 else float(ts)
+                        pdate_obj = datetime.fromtimestamp(sec_ts).date()
+                    elif isinstance(ts, str):
+                        pdate_obj = _parse_iso_date(ts)
+                except Exception:
+                    pdate_obj = date.today()
+            pdate_str = pdate_obj.isoformat()
+            if (vid_key, pdate_str) in existing_pairs:
+                continue
+            existing_pairs.add((vid_key, pdate_str))
+            est_dur = max(0, min(int(item.duration_seconds or 0), 3600))
+            cur.execute(
+                '''INSERT INTO listening_events (video_id, title, artist, cover, genre, duration_seconds, listened_seconds, play_date)
+                   VALUES (?, ?, ?, ?, '', ?, ?, ?)''',
+                (
+                    vid_key,
+                    title[:200],
+                    (item.artist or "")[:200],
+                    (item.cover or item.thumbnail or "")[:500],
+                    est_dur,
+                    est_dur,
+                    pdate_str,
+                ),
+            )
+            inserted += 1
+
+        if req.genres:
+            row = cur.execute("SELECT genres_json FROM user_profile WHERE id = 1").fetchone()
+            existing_genres = json.loads((row[0] if row else "[]") or "[]")
+            if not existing_genres:
+                cleaned = [str(g).strip()[:32] for g in req.genres if str(g).strip()][:12]
+                cur.execute("UPDATE user_profile SET genres_json = ? WHERE id = 1", (json.dumps(cleaned),))
+
+        conn.commit()
+        return {"status": "success", "inserted": inserted}
+    finally:
+        conn.close()
 
 @app.get("/api/library/yt_playlists")
 async def get_yt_playlists():
