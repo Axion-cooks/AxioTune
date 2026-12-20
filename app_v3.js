@@ -11007,14 +11007,16 @@ function applyLyricsAnimationSettings(settings) {
     root.style.setProperty('--axio-lrc-wobble-settle', 'translateX(0) scaleX(1)');
     root.style.setProperty('--axio-lrc-wobble-to', 'scaleX(1)');
 
-    // BetterLyrics native highlight & long-word glow defaults (matches braccato_unison_bundle.js)
-    root.style.setProperty('--lrc-glow-radius', '12px');
-    root.style.setProperty('--lrc-glow-opacity', '0.65');
+    // BetterLyrics native per-word glow:
+    // Keep container & normal-word --blyrics-glow-color transparent so Braccato's Qs() suppresses glow on regular words.
+    // Only [data-long-word] (duration > 1500ms) pulses with a soft white glow decaying cleanly from 0.8rem -> 0rem.
+    root.style.setProperty('--lrc-glow-radius', '0px');
+    root.style.setProperty('--lrc-glow-opacity', '0');
     root.style.setProperty('--axio-lrc-animate-glow', '1');
-    root.style.setProperty('--axio-lrc-glow-radius', '0.72rem');
-    root.style.setProperty('--axio-lrc-glow-radius-to', '0.36rem');
-    root.style.setProperty('--axio-lrc-glow-color', 'color(display-p3 1 1 1 / 0.65)');
-    root.style.setProperty('--axio-lrc-glow-color-strong', 'color(display-p3 1 1 1 / 0.95)');
+    root.style.setProperty('--axio-lrc-glow-radius', '0.8rem');
+    root.style.setProperty('--axio-lrc-glow-radius-to', '0rem');
+    root.style.setProperty('--axio-lrc-glow-color', 'transparent');
+    root.style.setProperty('--axio-lrc-glow-color-strong', 'color(display-p3 1 1 1 / 0.72)');
 
     // Fill Smoothness (20px full smoothness default)
     const smoothness = s.fillSmoothness !== undefined ? s.fillSmoothness : 20;
