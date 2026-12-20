@@ -98,11 +98,11 @@
         background: none;
         cursor: pointer;
         padding: 0;
-        transition: transform 0.15s ease, opacity 0.15s ease;
+        transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s ease;
     }
     #m-app button:active {
-        transform: scale(0.94);
-        opacity: 0.72;
+        transform: scale(0.95);
+        opacity: 0.78;
     }
     #m-app button:focus:not(:focus-visible) {
         outline: none;
@@ -113,9 +113,9 @@
     .m-tl:active,
     .m-bn:active,
     .m-row:active {
-        transform: scale(0.97);
-        opacity: 0.78;
-        transition: transform 0.15s ease, opacity 0.15s ease;
+        transform: scale(0.98);
+        opacity: 0.85;
+        transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.12s ease;
     }
 
     .m-v {
@@ -126,20 +126,20 @@
         padding: calc(18px + env(safe-area-inset-top, 0px)) 20px calc(168px + env(safe-area-inset-bottom, 0px));
         opacity: 0;
         pointer-events: none;
-        transform: translateX(0) translateY(8px);
-        transition: opacity 0.28s ease, transform 0.52s cubic-bezier(0.32, 0.72, 0, 1), filter 0.52s cubic-bezier(0.32, 0.72, 0, 1);
+        transform: translate3d(0, 6px, 0);
+        transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
         scrollbar-width: none;
     }
     .m-v::-webkit-scrollbar { display: none; }
     .m-v.on {
         opacity: 1;
         pointer-events: auto;
-        transform: none;
+        transform: translate3d(0, 0, 0);
     }
 
     #m-app.pu .m-v.on {
-        transform: translateX(calc(-28% + var(--p, 0) * 28%));
-        filter: brightness(calc(0.5 + var(--p, 0) * 0.5));
+        transform: translate3d(calc(-24% + var(--p, 0) * 24%), 0, 0);
+        opacity: calc(0.45 + var(--p, 0) * 0.55);
     }
     #m-app.dg .m-v {
         transition: none;
@@ -476,29 +476,29 @@
         mask-image: linear-gradient(90deg, #000 84%, transparent 100%);
     }
 
-    /* Full-Screen Player & Settings Sheets */
+    /* Full-Screen Player & Settings Sheets — unified crisp spring */
     .m-sh {
         position: absolute;
         inset: 0;
         z-index: 40;
-        transform: translateY(102%);
-        transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1);
+        transform: translate3d(0, 102%, 0);
+        transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
         overflow: hidden;
     }
     .m-sh.on {
-        transform: none;
+        transform: translate3d(0, 0, 0);
     }
     #m-pl.drag {
         transition: none !important;
     }
     #m-set {
-        transform: translateX(102%);
+        transform: translate3d(102%, 0, 0);
         background: #000000;
         padding: calc(18px + env(safe-area-inset-top, 0px)) 20px calc(40px + env(safe-area-inset-bottom, 0px));
         overflow-y: auto;
     }
     #m-set.on {
-        transform: none;
+        transform: translate3d(0, 0, 0);
     }
     #m-pl {
         background: #0d0d10;
@@ -563,7 +563,7 @@
     #m-pa.pz {
         transform: scale(0.88);
     }
-    /* Clean FLIP poster handoff: smooth fade without fighting the GPU poster clone */
+    /* Clean FLIP poster handoff: single unified cross-fade, zero staggered jumps */
     #m-pl.lyrics-active .m-gr,
     #m-pl.lyrics-active #m-pa,
     #m-pl.lyrics-active .m-pl-meta,
@@ -572,10 +572,10 @@
     #m-pl.lyrics-active .m-pl-bottom {
         opacity: 0;
         pointer-events: none;
-        transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        transition: opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .m-gr, #m-pa, .m-pl-meta, .m-bar-wrap, .m-controls, .m-pl-bottom {
-        transition: transform 0.42s cubic-bezier(0.215, 0.61, 0.355, 1), opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
+        transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.06s;
     }
     #m-pa img {
         width: 100%;
@@ -779,14 +779,14 @@
         color: rgba(255, 255, 255, 0.73);
     }
 
-    /* Mobile Lyrics Overlay — transparent over blurred album-cover .m-pl-bg (no black screen) */
+    /* Mobile Lyrics Overlay — single crisp opacity fade over static canvas backdrop */
     #m-ly {
         position: absolute;
         inset: 0;
         background: transparent;
         opacity: 0;
         pointer-events: none;
-        transition: opacity 0.22s ease;
+        transition: opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1);
         z-index: 42;
         display: flex;
         flex-direction: column;
@@ -794,7 +794,7 @@
     }
     #m-ly.on {
         opacity: 1;
-        transition: opacity 0.26s ease 0.06s;
+        transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.04s;
         pointer-events: auto;
     }
     .m-ly-hdr {
@@ -819,18 +819,13 @@
         position: relative;
         overflow: hidden;
         padding: 0;
-        opacity: 0;
-        transform: translate3d(0, 14px, 0);
         -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 7%, #000 86%, transparent 100%);
         mask-image: linear-gradient(to bottom, transparent 0%, #000 7%, #000 86%, transparent 100%);
-        transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
     }
     #m-ly.on #m-ly-viewport {
         opacity: 1;
-        transform: translate3d(0, 0, 0);
-        transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1) 0.1s, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
     }
-    /* Exact Desktop Braccato / Better Lyrics Engine on Mobile — zero GPU thrash, silky 60fps */
+    /* Exact Desktop Braccato / Better Lyrics Engine on Mobile — calm, zero-clutter 60fps */
     #m-ly-viewport #braccato-desktop-lyrics {
         display: block !important;
         position: relative !important;
@@ -849,31 +844,36 @@
     #m-ly-viewport #braccato-desktop-lyrics::-webkit-scrollbar { display: none; }
     #m-ly-viewport #braccato-desktop-lyrics .blyrics-container {
         --blyrics-font-size: clamp(1.42rem, 6.2vw, 1.92rem) !important;
-        --blyrics-line-height: 1.3 !important;
+        --blyrics-line-height: 1.32 !important;
         --blyrics-translated-font-size: clamp(0.95rem, 3.8vw, 1.12rem) !important;
+        --blyrics-scale: 1 !important;
+        --blyrics-active-scale: 1 !important;
+        --blyrics-animate-line-scale: 0 !important;
         --blyrics-animate-word-wobble: 0 !important;
         --blyrics-animate-highlight-glow: 0 !important;
         --blyrics-animate-decoration-entry: 0 !important;
         --blyrics-lyric-scroll-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
-        --blyrics-line-scroll-duration: 500ms !important;
-        --blyrics-line-scroll-above-duration: 440ms !important;
-        --blyrics-line-scroll-below-duration: 520ms !important;
+        --blyrics-line-scroll-duration: 420ms !important;
+        --blyrics-line-scroll-above-duration: 380ms !important;
+        --blyrics-line-scroll-below-duration: 440ms !important;
         padding-top: 16vh !important;
         padding-bottom: 34vh !important;
         padding-inline: 22px 24px !important;
         text-align: left !important;
     }
-    /* NEVER transition transform on mobile — Braccato animates translate via WAAPI! Only fade opacity smoothly. */
+    /* One calm motion channel: WAAPI translate for scroll + crisp opacity focus (zero scale/blur fighting) */
     #m-ly-viewport #braccato-desktop-lyrics .blyrics-container > div {
         filter: none !important;
-        transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
+        transform: none !important;
+        transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
     }
     #m-ly-viewport #braccato-desktop-lyrics .blyrics-container > div:not(.axio--line-current):not(.blyrics--active) {
-        opacity: 0.42 !important;
+        opacity: 0.38 !important;
     }
     #m-ly-viewport #braccato-desktop-lyrics .blyrics-container > div:is(.axio--line-current, .blyrics--active) {
         opacity: 1 !important;
         filter: none !important;
+        transform: none !important;
     }
     #m-ly-viewport #braccato-desktop-lyrics .blyrics--translated {
         display: none !important;
@@ -1160,17 +1160,17 @@
         -webkit-overflow-scrolling: touch;
         overscroll-behavior: contain;
         z-index: 47;
-        transform: translateY(125%);
+        transform: translate3d(0, 108%, 0);
         visibility: hidden;
         pointer-events: none;
-        transition: transform 0.44s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.44s;
+        transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.34s;
         scrollbar-width: none;
     }
     #m-qs.on {
-        transform: none;
+        transform: translate3d(0, 0, 0);
         visibility: visible;
         pointer-events: auto;
-        transition: transform 0.44s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
+        transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
     }
     #m-qs::-webkit-scrollbar { display: none; }
 
@@ -1272,11 +1272,11 @@
         inset: 0;
         z-index: 15;
         background: #000000;
-        transform: translateX(102%);
-        transition: transform 0.55s cubic-bezier(0.32, 0.72, 0, 1);
-        box-shadow: -14px 0 40px rgba(0, 0, 0, 0.6);
+        transform: translate3d(102%, 0, 0);
+        transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+        box-shadow: -12px 0 32px rgba(0, 0, 0, 0.5);
     }
-    #m-sp.on { transform: none; }
+    #m-sp.on { transform: translate3d(0, 0, 0); }
     #m-sp.drag { transition: none; }
     #m-sa {
         position: absolute;
@@ -1333,13 +1333,13 @@
     }
     .m-si {
         opacity: 0;
-        transform: translateY(24px) scale(0.97);
-        transition: opacity 0.5s, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-        transition-delay: calc(var(--d, 0) * 45ms + 140ms);
+        transform: translate3d(0, 12px, 0);
+        transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        transition-delay: calc(min(var(--d, 0), 6) * 28ms + 60ms);
     }
     #m-sp.go .m-si {
         opacity: 1;
-        transform: none;
+        transform: translate3d(0, 0, 0);
     }
     #m-sp.rdy .m-si {
         transition: transform 0.2s;

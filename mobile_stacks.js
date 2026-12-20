@@ -829,7 +829,8 @@
         const flyer = document.createElement('img');
         flyer.src = imgUrl;
         flyer.alt = '';
-        flyer.style.cssText = `position:fixed;left:${fromRect.left.toFixed(1)}px;top:${fromRect.top.toFixed(1)}px;width:${fromRect.width.toFixed(1)}px;height:${fromRect.height.toFixed(1)}px;border-radius:${opening ? 14 : 8}px;object-fit:cover;z-index:100020;pointer-events:none;box-shadow:0 16px 38px rgba(0,0,0,0.44);transform-origin:top left;will-change:transform,border-radius;`;
+        // Pure GPU transform flight — no animated border-radius or scaling box-shadow
+        flyer.style.cssText = `position:fixed;left:${fromRect.left.toFixed(1)}px;top:${fromRect.top.toFixed(1)}px;width:${fromRect.width.toFixed(1)}px;height:${fromRect.height.toFixed(1)}px;border-radius:10px;object-fit:cover;z-index:100020;pointer-events:none;transform-origin:top left;will-change:transform;`;
         document.body.appendChild(flyer);
 
         const dx = toRect.left - fromRect.left;
@@ -841,10 +842,10 @@
         hdrArt.style.visibility = 'hidden';
 
         const anim = flyer.animate([
-            { transform: 'translate3d(0,0,0) scale(1,1)', borderRadius: opening ? '14px' : '8px' },
-            { transform: `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(${sx.toFixed(4)},${sy.toFixed(4)})`, borderRadius: opening ? '8px' : '14px' }
+            { transform: 'translate3d(0,0,0) scale(1,1)' },
+            { transform: `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(${sx.toFixed(4)},${sy.toFixed(4)})` }
         ], {
-            duration: 360,
+            duration: 320,
             easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
             fill: 'forwards'
         });
@@ -856,14 +857,18 @@
             pa.style.visibility = '';
             hdrArt.style.visibility = '';
             flyer.remove();
-            // Render/sync heavy Braccato lyrics ONLY AFTER the flight animation finishes!
+            // Render lyrics only if not already rendered for this song (zero pop/jump!)
             if (opening && token === _flipToken && state.lyricsOpen) {
-                requestAnimationFrame(() => attachPcLyricsToMobile(false));
+                const vp = $('m-ly-viewport');
+                const brNow = document.getElementById('braccato-desktop-lyrics');
+                if (!brNow || !brNow.querySelector('.blyrics--line') || vp?.dataset.axioSig !== getLyricsSignature()) {
+                    requestAnimationFrame(() => attachPcLyricsToMobile(false));
+                }
             }
         };
         anim.onfinish = finish;
         anim.oncancel = finish;
-        setTimeout(finish, 420);
+        setTimeout(finish, 380);
     }
 
     function mountExistingLyricsHost() {
