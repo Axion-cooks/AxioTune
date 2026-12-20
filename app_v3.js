@@ -5553,6 +5553,26 @@ function onPlayerStateChange(event) {
         // ── Reliable queue navigation & Mobile V2 bridge ──
         window.__axioGetQueue = () => ({ list: Array.isArray(queueList) ? queueList : [], index: currentQueueIndex });
         window.__axioPlayQueueIndex = (idx) => playQueueIndex(idx, true);
+        window.__axioAddToQueue = (track, playNext = false) => {
+            if (!track) return false;
+            const item = {
+                id: track.videoId || track.id || '',
+                videoId: track.videoId || track.id || '',
+                title: track.title || 'Unknown Title',
+                artist: track.artist || track.uploader || 'Unknown Artist',
+                thumbnail: track.cover || track.thumbnail || 'default_cover.jpg',
+                cover: track.cover || track.thumbnail || 'default_cover.jpg'
+            };
+            if (!Array.isArray(queueList)) queueList = [];
+            if (playNext && currentQueueIndex >= 0 && currentQueueIndex < queueList.length) {
+                queueList.splice(currentQueueIndex + 1, 0, item);
+            } else {
+                queueList.push(item);
+            }
+            renderQueue();
+            window.dispatchEvent(new CustomEvent('axio:queuechange'));
+            return true;
+        };
         window.__axioClearQueue = () => {
             queueList = [];
             currentQueueIndex = -1;
@@ -9035,6 +9055,7 @@ function onPlayerStateChange(event) {
                 content.innerHTML = '<div class="empty-state">Error connecting to server.</div>';
             }
         }
+        window.showArtistPage = showArtistPage;
 
         async function showAlbumPage(browseId) {
             showScreenExcept('album-screen');

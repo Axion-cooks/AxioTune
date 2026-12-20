@@ -149,13 +149,18 @@ def init_db():
     )''')
     c.execute('''CREATE INDEX IF NOT EXISTS idx_listen_date ON listening_events (play_date)''')
     c.execute('''CREATE INDEX IF NOT EXISTS idx_listen_vid ON listening_events (video_id)''')
+    # Deduplicate any existing duplicate playlist tracks and enforce uniqueness going forward
+    c.execute('''DELETE FROM playlist_tracks WHERE rowid NOT IN (SELECT MIN(rowid) FROM playlist_tracks GROUP BY playlist_id, video_id)''')
+    c.execute('''CREATE UNIQUE INDEX IF NOT EXISTS idx_pl_tracks_uniq ON playlist_tracks (playlist_id, video_id)''')
+    c.execute('''PRAGMA journal_mode=WAL''')
     conn.commit()
     conn.close()
 
 init_db()
 
 def get_db():
-    conn = sqlite3.connect("music_db.sqlite")
+    conn = sqlite3.connect("music_db.sqlite", timeout=10.0)
+    conn.execute("PRAGMA busy_timeout=5000")
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -379,71 +384,104 @@ def sitemap_xml():
     )
     return Response(content=xml, media_type="application/xml")
 
+def _safe_static_path(filename: str, ext: str, subdir: str = "") -> Optional[str]:
+    if not filename or "/" in filename or "\\" in filename or ".." in filename or "\x00" in filename:
+        return None
+    root = os.path.realpath(subdir if subdir else ".")
+    candidate = os.path.realpath(os.path.join(root, f"{filename}.{ext}"))
+    if not candidate.startswith(root + os.sep):
+        return None
+    return candidate if os.path.isfile(candidate) else None
+
+_PUBLIC_JSON_ALLOWLIST = {"manifest"}
+
+def _static_cache_headers(request: Request, is_html: bool = False) -> Dict[str, str]:
+    if is_html:
+        return {"Cache-Control": "no-cache, must-revalidate"}
+    if request.query_params.get("v"):
+        return {"Cache-Control": "public, max-age=31536000, immutable"}
+    return {"Cache-Control": "public, max-age=3600, must-revalidate"}
+
 @app.get("/{filename}.jpg")
-def get_jpg(filename: str):
-    if os.path.exists(f"{filename}.jpg"):
-        return FileResponse(f"{filename}.jpg")
+def get_jpg(filename: str, request: Request):
+    p = _safe_static_path(filename, "jpg")
+    if p:
+        return FileResponse(p, headers=_static_cache_headers(request))
     raise HTTPException(status_code=404, detail="File not found")
 
 @app.get("/{filename}.svg")
-def get_svg(filename: str):
-    if os.path.exists(f"{filename}.svg"):
-        return FileResponse(f"{filename}.svg", media_type="image/svg+xml")
-    return {"error": "Not found"}
+def get_svg(filename: str, request: Request):
+    p = _safe_static_path(filename, "svg")
+    if p:
+        return FileResponse(p, media_type="image/svg+xml", headers=_static_cache_headers(request))
+    raise HTTPException(status_code=404, detail="File not found")
 
 @app.get("/{filename}.png")
-def get_png(filename: str):
-    if os.path.exists(f"{filename}.png"):
-        return FileResponse(f"{filename}.png")
+def get_png(filename: str, request: Request):
+    p = _safe_static_path(filename, "png")
+    if p:
+        return FileResponse(p, headers=_static_cache_headers(request))
     raise HTTPException(status_code=404, detail="File not found")
 
 @app.get("/{filename}.gif")
-def get_gif(filename: str):
-    if os.path.exists(f"{filename}.gif"):
-        return FileResponse(f"{filename}.gif")
+def get_gif(filename: str, request: Request):
+    p = _safe_static_path(filename, "gif")
+    if p:
+        return FileResponse(p, headers=_static_cache_headers(request))
     raise HTTPException(status_code=404, detail="File not found")
 
 @app.get("/{filename}.mp4")
-def get_mp4(filename: str):
-    if os.path.exists(f"{filename}.mp4"):
-        return FileResponse(f"{filename}.mp4", media_type="video/mp4")
-    return {"error": "Not found"}
+def get_mp4(filename: str, request: Request):
+    p = _safe_static_path(filename, "mp4")
+    if p:
+        return FileResponse(p, media_type="video/mp4", headers=_static_cache_headers(request))
+    raise HTTPException(status_code=404, detail="File not found")
 
 @app.get("/{filename}.css")
-def get_css(filename: str):
-    if os.path.exists(f"{filename}.css"):
-        return FileResponse(f"{filename}.css", headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"})
+def get_css(filename: str, request: Request):
+    p = _safe_static_path(filename, "css")
+    if p:
+        return FileResponse(p, headers=_static_cache_headers(request))
     raise HTTPException(status_code=404, detail="File not found")
 
 @app.get("/{filename}.js")
-def get_js(filename: str):
-    if os.path.exists(f"{filename}.js"):
-        return FileResponse(f"{filename}.js", headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"})
+def get_js(filename: str, request: Request):
+    p = _safe_static_path(filename, "js")
+    if p:
+        # Keep service-worker.js uncached so updates propagate immediately
+        hdrs = {"Cache-Control": "no-cache, must-revalidate"} if filename == "service-worker" else _static_cache_headers(request)
+        return FileResponse(p, headers=hdrs)
     raise HTTPException(status_code=404, detail="File not found")
 
 @app.get("/vendor/{filename}.js")
-def get_vendor_js(filename: str):
-    path = os.path.join("vendor", f"{filename}.js")
-    if os.path.exists(path):
-        return FileResponse(path, media_type="application/javascript", headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"})
+def get_vendor_js(filename: str, request: Request):
+    p = _safe_static_path(filename, "js", "vendor")
+    if p:
+        return FileResponse(p, media_type="application/javascript", headers=_static_cache_headers(request))
     raise HTTPException(status_code=404, detail="File not found")
 
 @app.get("/{filename}.json")
-def get_json(filename: str):
-    if os.path.exists(f"{filename}.json"):
-        return FileResponse(f"{filename}.json", media_type="application/json")
+def get_json(filename: str, request: Request):
+    # Strictly allowlist public JSON files so headers_auth.json / login_state.json are NEVER exposed
+    if filename not in _PUBLIC_JSON_ALLOWLIST:
+        raise HTTPException(status_code=404, detail="File not found")
+    p = _safe_static_path(filename, "json")
+    if p:
+        return FileResponse(p, media_type="application/json", headers=_static_cache_headers(request))
     raise HTTPException(status_code=404, detail="File not found")
 
 @app.get("/{filename}.webp")
-def get_webp(filename: str):
-    if os.path.exists(f"{filename}.webp"):
-        return FileResponse(f"{filename}.webp", media_type="image/webp")
+def get_webp(filename: str, request: Request):
+    p = _safe_static_path(filename, "webp")
+    if p:
+        return FileResponse(p, media_type="image/webp", headers=_static_cache_headers(request))
     raise HTTPException(status_code=404, detail="File not found")
 
 @app.get("/{filename}.html")
-def get_html(filename: str):
-    if os.path.exists(f"{filename}.html"):
-        return FileResponse(f"{filename}.html", media_type="text/html")
+def get_html(filename: str, request: Request):
+    p = _safe_static_path(filename, "html")
+    if p:
+        return FileResponse(p, media_type="text/html", headers=_static_cache_headers(request, is_html=True))
     raise HTTPException(status_code=404, detail="File not found")
 
 def clean_cover_search_term(q: str) -> str:
@@ -1108,7 +1146,8 @@ async def get_trending():
     cache_key = f"trending_v1_{_AUTH_EPOCH}"
     now = time.time()
     if cache_key in API_CACHE:
-        cached_val, cached_ts = API_CACHE[cache_key]
+        entry = API_CACHE[cache_key]
+        cached_val, cached_ts = (entry.get("data"), entry.get("time", 0)) if isinstance(entry, dict) else entry
         if now - cached_ts < API_CACHE_TTL:
             return cached_val
     try:
@@ -1141,7 +1180,7 @@ async def get_trending():
             trending.append({"title": title, "artist": artist_name, "cover": thumbnail, "videoId": vid, "id": vid})
 
         res_payload = {"status": "success", "top_songs": top_songs, "trending": trending, "results": top_songs + trending}
-        API_CACHE[cache_key] = (res_payload, now)
+        API_CACHE[cache_key] = {"time": now, "data": res_payload}
         return res_payload
     except Exception as e:
         return {"status": "error", "message": str(e)}
@@ -1802,10 +1841,12 @@ async def get_quick_picks(seeds: str = "", history: str = "", taste_artists: str
 
 @app.get("/api/home")
 async def get_home(seeds: str = "", history: str = "", taste_artists: str = "", taste_genres: str = "", refresh: bool = False):
-    cache_key = f"home_v2_{_AUTH_EPOCH}_{seeds}_{history[:120]}_{taste_artists[:120]}_{taste_genres[:100]}"
+    raw_key = f"{_AUTH_EPOCH}|{seeds}|{history}|{taste_artists}|{taste_genres}"
+    cache_key = f"home_v2_{hashlib.sha256(raw_key.encode('utf-8', 'ignore')).hexdigest()[:16]}"
     now = time.time()
     if not refresh and cache_key in API_CACHE:
-        cached_val, cached_ts = API_CACHE[cache_key]
+        entry = API_CACHE[cache_key]
+        cached_val, cached_ts = (entry.get("data"), entry.get("time", 0)) if isinstance(entry, dict) else entry
         if now - cached_ts < 180:
             return cached_val
     try:
@@ -1904,7 +1945,7 @@ async def get_home(seeds: str = "", history: str = "", taste_artists: str = "", 
             
         res_payload = {"status": "success", "feed": clean_feed}
         if clean_feed:
-            API_CACHE[cache_key] = (res_payload, now)
+            API_CACHE[cache_key] = {"time": now, "data": res_payload}
         return res_payload
     except Exception as e:
         return {"status": "error", "message": str(e)}
@@ -3142,7 +3183,10 @@ async def get_lyrics(
         if not w_lines:
             return False
         if track_dur and track_dur > 60:
-            last_end = max(float(l.get("end") or l.get("start") or 0) for l in w_lines if isinstance(l, dict))
+            last_end = max(
+                (float(l.get("end") or l.get("time") or l.get("start") or 0) for l in w_lines if isinstance(l, dict)),
+                default=0.0,
+            )
             if last_end > track_dur + 45 or (last_end > 0 and last_end < track_dur * 0.25):
                 return False
         if ref_src:
@@ -3825,7 +3869,7 @@ async def report_playback(req: PlaybackReportRequest):
         except Exception:
             event_id = None
 
-    if ytmusic and os.path.exists(AUTH_FILE):
+    if vid and ytmusic and os.path.exists(AUTH_FILE):
         def do_report():
             try:
                 song = ytmusic.get_song(vid)
@@ -4006,12 +4050,13 @@ async def get_yt_playlists():
 
 @app.get("/api/library/yt_playlist/{playlist_id}")
 async def get_yt_playlist_tracks(playlist_id: str):
-    if not ytmusic:
+    if not ytmusic or not os.path.exists(AUTH_FILE):
         return {"status": "error", "message": "Not authenticated", "tracks": []}
-    
+    clean_pl_id = playlist_id[2:] if playlist_id.startswith("VL") else playlist_id
+
     def fetch():
         try:
-            pl_data = ytmusic.get_playlist(playlist_id, limit=300)
+            pl_data = ytmusic.get_playlist(clean_pl_id, limit=300)
             tracks = []
             for t in pl_data.get("tracks", []):
                 vid = t.get("videoId")
@@ -4240,14 +4285,8 @@ def add_playlist_track(pl_id: int, song: DBSong):
     conn = get_db()
     pl = conn.execute("SELECT id FROM playlists WHERE id = ?", (pl_id,)).fetchone()
     if not pl:
-        existing = conn.execute("SELECT id FROM playlists ORDER BY id DESC LIMIT 1").fetchone()
-        if existing:
-            pl_id = existing['id']
-        else:
-            cursor = conn.cursor()
-            cursor.execute("INSERT INTO playlists (name) VALUES (?)", ("My Playlist",))
-            conn.commit()
-            pl_id = cursor.lastrowid
+        conn.close()
+        raise HTTPException(status_code=404, detail="Playlist not found")
 
     vid = song.video_id or ""
     title = song.title or "Unknown Title"
@@ -5374,9 +5413,11 @@ async def start_memory_manager():
             await asyncio.sleep(180)  # Every 3 minutes
             try:
                 now = time.time()
-                # Prune expired API cache entries
+                # Prune expired API cache entries (safely handles dict or legacy tuple entries)
                 for k in list(API_CACHE.keys()):
-                    if now - API_CACHE[k].get('time', 0) > API_CACHE_TTL:
+                    val = API_CACHE.get(k)
+                    ts = val.get('time', 0) if isinstance(val, dict) else (val[1] if isinstance(val, tuple) and len(val) > 1 else 0)
+                    if now - ts > API_CACHE_TTL:
                         API_CACHE.pop(k, None)
                 # Prune expired Stream cache entries
                 for k in list(STREAM_CACHE.keys()):
