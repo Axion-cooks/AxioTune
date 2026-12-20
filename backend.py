@@ -152,8 +152,11 @@ def init_db():
     # Deduplicate any existing duplicate playlist tracks and enforce uniqueness going forward
     c.execute('''DELETE FROM playlist_tracks WHERE rowid NOT IN (SELECT MIN(rowid) FROM playlist_tracks GROUP BY playlist_id, video_id)''')
     c.execute('''CREATE UNIQUE INDEX IF NOT EXISTS idx_pl_tracks_uniq ON playlist_tracks (playlist_id, video_id)''')
-    c.execute('''PRAGMA journal_mode=WAL''')
     conn.commit()
+    try:
+        conn.execute('PRAGMA journal_mode=WAL')
+    except Exception:
+        pass
     conn.close()
 
 init_db()
