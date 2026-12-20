@@ -688,7 +688,6 @@
         pl.innerHTML = `
             <div class="m-pl-bg"></div>
             <div class="m-pl-scrim"></div>
-            <div class="m-gr" data-a="cl" aria-label="Minimize player"></div>
             <div id="m-pa" class="${playing ? '' : 'pz'}"><img src="${esc(hdCover)}" data-fb="${esc(rawCover)}" alt="" onerror="if(!this.dataset.fbUsed&&this.dataset.fb){this.dataset.fbUsed='1';this.src=this.dataset.fb;}else{this.onerror=null;this.src='default_cover.jpg';}"></div>
             <div class="m-pl-meta">
                 <div style="flex:1;min-width:0;">
@@ -829,8 +828,9 @@
         const flyer = document.createElement('img');
         flyer.src = imgUrl;
         flyer.alt = '';
-        // Pure GPU transform flight — no animated border-radius or scaling box-shadow
-        flyer.style.cssText = `position:fixed;left:${fromRect.left.toFixed(1)}px;top:${fromRect.top.toFixed(1)}px;width:${fromRect.width.toFixed(1)}px;height:${fromRect.height.toFixed(1)}px;border-radius:10px;object-fit:cover;z-index:100020;pointer-events:none;transform-origin:top left;will-change:transform;`;
+        // Match exact scaled corner radius of #m-pa (14px @ 342px -> ~2px @ 48px) with zero pop
+        const flyerRadius = opening ? '14px' : '2px';
+        flyer.style.cssText = `position:fixed;left:${fromRect.left.toFixed(1)}px;top:${fromRect.top.toFixed(1)}px;width:${fromRect.width.toFixed(1)}px;height:${fromRect.height.toFixed(1)}px;border-radius:${flyerRadius};object-fit:cover;z-index:100020;pointer-events:none;transform-origin:top left;will-change:transform;`;
         document.body.appendChild(flyer);
 
         const dx = toRect.left - fromRect.left;
