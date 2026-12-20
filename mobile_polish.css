@@ -1120,6 +1120,11 @@
         transform: translateY(0) scale(1);
         pointer-events: auto;
     }
+    .m-lopt-div {
+        height: 0.5px;
+        background: rgba(255, 255, 255, 0.14);
+        margin: 8px 4px 10px;
+    }
     .m-sync-controls {
         display: flex;
         align-items: center;

@@ -220,7 +220,7 @@
             state.lyricsOpen = false;
             $('m-pl')?.classList.remove('lyrics-active');
             $('m-ly').classList.remove('on');
-            $('m-ly-sources-sheet')?.classList.remove('on');
+            $('m-ly-opts-sheet')?.classList.remove('on');
             return true;
         }
         if ($('m-pl')?.classList.contains('on')) {
@@ -726,8 +726,7 @@
                     ${ib('next', 'Next song', 20, 'data-a="nx" class="m-ib m-ly-nx-btn"')}
                 </div>
                 <div id="m-ly-viewport"></div>
-                <div id="m-ly-sources-sheet" class="m-ly-popover"></div>
-                <div id="m-ly-sync-sheet" class="m-ly-popover m-ly-sync-pop">
+                <div id="m-ly-opts-sheet" class="m-ly-popover">
                     <div class="m-lsrc-hdr">LYRICS TIMING</div>
                     <div class="m-sync-controls">
                         <button type="button" class="m-sync-btn" data-a="of-5">-0.5</button>
@@ -736,6 +735,8 @@
                         <button type="button" class="m-sync-btn" data-a="of+">+0.1</button>
                         <button type="button" class="m-sync-btn" data-a="of+5">+0.5</button>
                     </div>
+                    <div class="m-lopt-div"></div>
+                    <div id="m-ly-sources-list"></div>
                 </div>
                 <div class="m-ly-bottom-dock">
                     <div class="m-ly-bar-wrap" id="m-ly-bar-wrap">
@@ -750,11 +751,11 @@
                         </div>
                     </div>
                     <div class="m-ly-fab-row">
-                        <button type="button" class="m-ly-fab" id="m-ly-src" data-a="lsrc" aria-label="Lyrics source" title="Lyrics source">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                        <button type="button" class="m-ly-fab" id="m-ly-qu" data-a="qu" aria-label="Queue" title="Queue">
+                            ${ic('list', 17, 2)}
                         </button>
-                        <button type="button" class="m-ly-fab" id="m-ly-sync" data-a="lsync" aria-label="Lyrics timing" title="Lyrics timing">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+                        <button type="button" class="m-ly-fab" id="m-ly-opts" data-a="lopt" aria-label="Lyrics options" title="Lyrics options">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
                         </button>
                         <button type="button" class="m-ly-fab" id="m-ly-back" data-a="ly" aria-label="Close lyrics" title="Back">
                             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg>
@@ -770,20 +771,20 @@
     }
 
     function renderMobileLyricsSources() {
-        const sheet = $('m-ly-sources-sheet');
-        const btn = $('m-ly-src');
+        const listEl = $('m-ly-sources-list');
+        const btn = $('m-ly-opts');
         const sources = Array.isArray(window._availableLyricsSources) ? window._availableLyricsSources : [];
         const idx = Number(window._currentLyricsSourceIndex || 0);
         if (btn) {
             btn.classList.toggle('has-multi', sources.length > 1);
-            btn.setAttribute('title', sources.length > 1 ? `Lyrics source (${idx + 1}/${sources.length})` : 'Lyrics source');
+            btn.setAttribute('title', sources.length > 1 ? `Lyrics options (${idx + 1}/${sources.length})` : 'Lyrics options');
         }
-        if (!sheet) return;
+        if (!listEl) return;
         if (!sources.length) {
-            sheet.innerHTML = `<div class="m-lsrc-hdr">LYRICS PROVIDER</div><div class="m-lsrc-empty">No alternate sources for this track</div>`;
+            listEl.innerHTML = `<div class="m-lsrc-hdr">LYRICS PROVIDER</div><div class="m-lsrc-empty">No alternate sources for this track</div>`;
             return;
         }
-        sheet.innerHTML = `<div class="m-lsrc-hdr">LYRICS PROVIDER (${idx + 1}/${sources.length})</div>` + sources.map((src, sIdx) => {
+        listEl.innerHTML = `<div class="m-lsrc-hdr">LYRICS PROVIDER (${idx + 1}/${sources.length})</div>` + sources.map((src, sIdx) => {
             const name = src.name || src.provider || src.provider_badge || 'Lyrics';
             const tag = src.type === 'word_synced' ? 'Word' : (src.type === 'plain_text' ? 'Plain' : 'Line');
             return `<button type="button" class="m-lsrc-row${sIdx === idx ? ' active' : ''}" data-lsrc="${sIdx}">
@@ -817,8 +818,7 @@
             document.querySelectorAll('#m-pl [data-a="ly"]').forEach(b => b.classList.add('is-active'));
             syncProgressUI(true);
         } else {
-            $('m-ly-sources-sheet')?.classList.remove('on');
-            $('m-ly-sync-sheet')?.classList.remove('on');
+            $('m-ly-opts-sheet')?.classList.remove('on');
             plEl.classList.remove('lyrics-active');
             lyEl.classList.remove('on');
             document.querySelectorAll('#m-pl [data-a="ly"]').forEach(b => b.classList.remove('is-active'));
@@ -1185,8 +1185,7 @@
             }
 
             if (T.closest('#m-ly-viewport') || (T.closest('#m-ly') && !T.closest('.m-ly-popover') && !T.closest('.m-ly-fab-row'))) {
-                $('m-ly-sources-sheet')?.classList.remove('on');
-                $('m-ly-sync-sheet')?.classList.remove('on');
+                $('m-ly-opts-sheet')?.classList.remove('on');
             }
 
             if ((x = T.closest('[data-mk]'))) {
@@ -1236,7 +1235,7 @@
                     $('m-pl').classList.remove('on');
                     $('m-pl').classList.remove('lyrics-active');
                     $('m-ly').classList.remove('on');
-                    $('m-ly-sources-sheet')?.classList.remove('on');
+                    $('m-ly-opts-sheet')?.classList.remove('on');
                     state.lyricsOpen = false;
                     $('m-mp').classList.remove('hide');
                 } else if (a === 'ly') {
@@ -1262,18 +1261,14 @@
                     closeSeeAll();
                 } else if (a === 'sx') {
                     $('m-set').classList.remove('on');
-                } else if (a === 'lsrc') {
+                } else if (a === 'lopt') {
                     renderMobileLyricsSources();
-                    $('m-ly-sync-sheet')?.classList.remove('on');
-                    $('m-ly-sources-sheet')?.classList.toggle('on');
-                } else if (a === 'lsync') {
-                    $('m-ly-sources-sheet')?.classList.remove('on');
                     const ofEl = $('m-of');
                     if (ofEl) {
                         const cur = Number(window._lyricsTimeOffset || 0);
                         ofEl.textContent = `${cur > 0 ? '+' : ''}${cur.toFixed(1)}s`;
                     }
-                    $('m-ly-sync-sheet')?.classList.toggle('on');
+                    $('m-ly-opts-sheet')?.classList.toggle('on');
                 } else if (a === 'of-' || a === 'of+' || a === 'of-5' || a === 'of+5' || a === 'of0') {
                     const deltaMap = { 'of-': -0.1, 'of+': 0.1, 'of-5': -0.5, 'of+5': 0.5 };
                     if (a === 'of0') {
@@ -1304,7 +1299,7 @@
                         renderMobileLyricsSources();
                     });
                 }
-                $('m-ly-sources-sheet')?.classList.remove('on');
+                $('m-ly-opts-sheet')?.classList.remove('on');
                 return;
             }
 
@@ -1485,7 +1480,7 @@
             let startT = 0;
             const startDrag = (clientY, target, e) => {
                 if (!pl.classList.contains('on') || state.lyricsOpen) return false;
-                if (target && target.closest && target.closest('button, input, #m-br, #m-bar-hit, [role="slider"], #m-qs, #m-ly-sources-sheet')) return false;
+                if (target && target.closest && target.closest('button, input, #m-br, #m-bar-hit, [role="slider"], #m-qs, #m-ly-opts-sheet')) return false;
                 if (target && target.tagName === 'IMG' && e && e.cancelable) e.preventDefault();
                 y0 = clientY;
                 dy = 0;
