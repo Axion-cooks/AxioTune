@@ -511,14 +511,15 @@
     }
     .m-pl-bg {
         position: absolute;
-        inset: -48px;
+        inset: -32px;
         background-size: cover;
         background-position: center;
-        filter: blur(68px) saturate(1.75) brightness(0.56);
-        transform: scale(1.18);
+        filter: blur(36px) saturate(1.65) brightness(0.54);
+        transform: translate3d(0, 0, 0) scale(1.18);
+        will-change: transform;
         z-index: -2;
         pointer-events: none;
-        transition: background-image 0.6s ease;
+        transition: background-image 0.5s ease;
     }
     .m-pl-scrim {
         position: absolute;
@@ -551,7 +552,7 @@
     #m-pa.pz {
         transform: scale(0.88);
     }
-    /* Clean FLIP poster handoff: fade main sleeve cleanly without shifting its rect mid-flight */
+    /* Clean FLIP poster handoff: smooth fade without fighting the GPU poster clone */
     #m-pl.lyrics-active .m-gr,
     #m-pl.lyrics-active #m-pa,
     #m-pl.lyrics-active .m-pl-meta,
@@ -560,10 +561,10 @@
     #m-pl.lyrics-active .m-pl-bottom {
         opacity: 0;
         pointer-events: none;
-        transition: opacity 0.16s ease;
+        transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .m-gr, #m-pa, .m-pl-meta, .m-bar-wrap, .m-controls, .m-pl-bottom {
-        transition: transform 0.5s cubic-bezier(0.215, 0.61, 0.355, 1), opacity 0.24s ease 0.08s;
+        transition: transform 0.42s cubic-bezier(0.215, 0.61, 0.355, 1), opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
     }
     #m-pa img {
         width: 100%;
@@ -792,9 +793,9 @@
         gap: 12px;
         border-bottom: 0.5px solid rgba(255, 255, 255, 0.12);
         flex-shrink: 0;
-        background: rgba(0, 0, 0, 0.14);
-        backdrop-filter: blur(20px) saturate(160%);
-        -webkit-backdrop-filter: blur(20px) saturate(160%);
+        background: rgba(0, 0, 0, 0.18);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
     }
     #m-ly-hdr-art {
         width: 48px;
@@ -819,7 +820,7 @@
         transform: translateY(0);
         transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0.12s, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
     }
-    /* Exact Desktop Braccato / Better Lyrics Engine on Mobile with crisp geometry */
+    /* Exact Desktop Braccato / Better Lyrics Engine on Mobile — GPU-tuned for silky scroll */
     #m-ly-viewport #braccato-desktop-lyrics {
         display: block !important;
         position: relative !important;
@@ -827,10 +828,13 @@
         width: 100% !important;
         height: 100% !important;
         overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        overscroll-behavior: contain !important;
         touch-action: pan-y !important;
         scrollbar-width: none !important;
-        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 84%, transparent 100%);
-        mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 84%, transparent 100%);
+        contain: layout style;
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 8%, #000 86%, transparent 100%);
+        mask-image: linear-gradient(to bottom, transparent 0%, #000 8%, #000 86%, transparent 100%);
     }
     #m-ly-viewport #braccato-desktop-lyrics::-webkit-scrollbar { display: none; }
     #m-ly-viewport #braccato-desktop-lyrics .blyrics-container {
@@ -841,6 +845,21 @@
         padding-bottom: 34vh !important;
         padding-inline: 22px 24px !important;
         text-align: left !important;
+    }
+    /* Remove per-line Gaussian blur on mobile GPUs — crisp opacity + transform stays 60fps */
+    #m-ly-viewport #braccato-desktop-lyrics .blyrics-container > div {
+        filter: none !important;
+        transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+    #m-ly-viewport #braccato-desktop-lyrics .blyrics-container > div:not(.axio--line-current):not(.blyrics--active) {
+        opacity: 0.42 !important;
+    }
+    #m-ly-viewport #braccato-desktop-lyrics .blyrics-container > div:is(.axio--line-current, .blyrics--active) {
+        opacity: 1 !important;
+        filter: none !important;
+    }
+    #m-ly-viewport #braccato-desktop-lyrics .blyrics--translated {
+        display: none !important;
     }
     #m-ly-viewport #lyrics-container {
         position: relative !important;
@@ -1118,25 +1137,26 @@
         left: 8px;
         right: 8px;
         top: calc(18px + env(safe-area-inset-top, 0px));
-        bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
         border-radius: 28px;
         background: rgba(28, 28, 30, 0.97);
-        padding: 12px 20px 18px;
+        padding: 12px 20px calc(22px + env(safe-area-inset-bottom, 0px));
         overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
         z-index: 47;
         transform: translateY(125%);
         visibility: hidden;
         pointer-events: none;
-        transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.5s;
+        transition: transform 0.44s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.44s;
         scrollbar-width: none;
     }
     #m-qs.on {
         transform: none;
         visibility: visible;
         pointer-events: auto;
-        transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
+        transition: transform 0.44s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
     }
-    #m-qs.on { transform: none; }
     #m-qs::-webkit-scrollbar { display: none; }
 
     .m-eq {

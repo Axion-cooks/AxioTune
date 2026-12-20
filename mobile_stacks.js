@@ -717,6 +717,8 @@
         }).join('');
     }
 
+    let _flipToken = 0;
+
     function toggleLyricsWithFlip(opening) {
         const plEl = $('m-pl');
         const lyEl = $('m-ly');
@@ -724,14 +726,16 @@
         const hdrArt = $('m-ly-hdr-art');
         if (!plEl || !lyEl) return;
 
-        // 1. Measure source slot BEFORE toggling any classes
+        const token = ++_flipToken;
+
+        // 1. Measure source slot BEFORE toggling any classes (zero DOM rebuilds!)
         const srcEl = opening ? pa : hdrArt;
         const fromRect = srcEl ? srcEl.getBoundingClientRect() : null;
         const imgUrl = (pa && pa.querySelector('img')?.src) || (hdrArt && hdrArt.src) || '';
 
-        // 2. Apply target state classes cleanly so destination sits at exact final coords
+        // 2. Move existing lyrics host into viewport cheaply (NO renderLyrics yet!)
         if (opening) {
-            attachPcLyricsToMobile();
+            mountExistingLyricsHost();
             plEl.classList.add('lyrics-active');
             lyEl.classList.add('on');
             document.querySelectorAll('#m-pl [data-a="ly"]').forEach(b => b.classList.add('is-active'));
@@ -743,9 +747,12 @@
             document.querySelectorAll('#m-pl [data-a="ly"]').forEach(b => b.classList.remove('is-active'));
         }
 
-        // 3. Measure destination slot AFTER layout flush and fly single smooth clone
+        // 3. Measure destination slot AFTER layout flush and fly single GPU clone
         const dstEl = opening ? hdrArt : pa;
-        if (!pa || !hdrArt || !fromRect || !dstEl || !imgUrl || fromRect.width < 10) return;
+        if (!pa || !hdrArt || !fromRect || !dstEl || !imgUrl || fromRect.width < 10) {
+            if (opening) setTimeout(() => { if (token === _flipToken && state.lyricsOpen) attachPcLyricsToMobile(false); }, 60);
+            return;
+        }
 
         const prevPaTrans = pa.style.transition;
         pa.style.transition = 'none';
@@ -753,11 +760,14 @@
         const toRect = dstEl.getBoundingClientRect();
         pa.style.transition = prevPaTrans;
 
-        if (toRect.width < 10) return;
+        if (toRect.width < 10) {
+            if (opening) setTimeout(() => { if (token === _flipToken && state.lyricsOpen) attachPcLyricsToMobile(false); }, 60);
+            return;
+        }
         const flyer = document.createElement('img');
         flyer.src = imgUrl;
         flyer.alt = '';
-        flyer.style.cssText = `position:fixed;left:${fromRect.left.toFixed(1)}px;top:${fromRect.top.toFixed(1)}px;width:${fromRect.width.toFixed(1)}px;height:${fromRect.height.toFixed(1)}px;border-radius:${opening ? 14 : 8}px;object-fit:cover;z-index:100020;pointer-events:none;box-shadow:0 18px 44px rgba(0,0,0,0.48);transform-origin:top left;will-change:transform,border-radius;`;
+        flyer.style.cssText = `position:fixed;left:${fromRect.left.toFixed(1)}px;top:${fromRect.top.toFixed(1)}px;width:${fromRect.width.toFixed(1)}px;height:${fromRect.height.toFixed(1)}px;border-radius:${opening ? 14 : 8}px;object-fit:cover;z-index:100020;pointer-events:none;box-shadow:0 16px 38px rgba(0,0,0,0.44);transform-origin:top left;will-change:transform,border-radius;`;
         document.body.appendChild(flyer);
 
         const dx = toRect.left - fromRect.left;
@@ -772,7 +782,7 @@
             { transform: 'translate3d(0,0,0) scale(1,1)', borderRadius: opening ? '14px' : '8px' },
             { transform: `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(${sx.toFixed(4)},${sy.toFixed(4)})`, borderRadius: opening ? '8px' : '14px' }
         ], {
-            duration: 380,
+            duration: 360,
             easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
             fill: 'forwards'
         });
@@ -784,28 +794,58 @@
             pa.style.visibility = '';
             hdrArt.style.visibility = '';
             flyer.remove();
+            // Render/sync heavy Braccato lyrics ONLY AFTER the flight animation finishes!
+            if (opening && token === _flipToken && state.lyricsOpen) {
+                requestAnimationFrame(() => attachPcLyricsToMobile(false));
+            }
         };
         anim.onfinish = finish;
         anim.oncancel = finish;
-        setTimeout(finish, 460);
+        setTimeout(finish, 420);
     }
 
-    function attachPcLyricsToMobile() {
+    function mountExistingLyricsHost() {
         const vp = $('m-ly-viewport');
         if (!vp) return;
         const br = document.getElementById('braccato-desktop-lyrics');
         const lc = document.getElementById('lyrics-container');
         if (br && br.parentElement !== vp) vp.appendChild(br);
         if (lc && lc.parentElement !== vp) vp.appendChild(lc);
+        if (br) br.style.display = '';
+    }
+
+    function getLyricsSignature() {
+        const cur = getCurrentTrack();
+        const vid = cur?.videoId || cur?.title || '';
+        const srcIdx = Number(window._currentLyricsSourceIndex || 0);
+        const lyrList = typeof window.__axioGetLyricsData === 'function' ? window.__axioGetLyricsData() : [];
+        const lyrType = window._currentLyricsType || '';
+        return `${vid}|${srcIdx}|${lyrType}|${lyrList.length}`;
+    }
+
+    function attachPcLyricsToMobile(forceRender) {
+        const vp = $('m-ly-viewport');
+        if (!vp) return;
+        mountExistingLyricsHost();
         if (!document.documentElement.dataset.lyricsTransition) {
             document.documentElement.dataset.lyricsTransition = 'cinematic';
         }
-        if (typeof window.renderLyrics === 'function') {
+        const sig = getLyricsSignature();
+        const brBefore = document.getElementById('braccato-desktop-lyrics');
+        const hasRenderedLines = !!(brBefore && brBefore.querySelector('.blyrics--line'));
+        if (typeof window.renderLyrics === 'function' && (forceRender || !hasRenderedLines || vp.dataset.axioSig !== sig)) {
+            vp.dataset.axioSig = sig;
             try { window.renderLyrics(); } catch (e) {}
         }
+        mountExistingLyricsHost();
+        // Relayout & nudge Braccato clock so active line & scroll snap cleanly once visible
         const brAfter = document.getElementById('braccato-desktop-lyrics');
-        if (brAfter && brAfter.parentElement !== vp) vp.appendChild(brAfter);
-        if (brAfter) brAfter.style.display = '';
+        if (brAfter && brAfter.renderer) {
+            try {
+                brAfter.renderer.relayout?.(true);
+                brAfter.renderer.resumeAutoscroll?.();
+            } catch (e) {}
+        }
         renderMobileLyricsSources();
         const ofEl = $('m-of');
         if (ofEl) {
@@ -855,21 +895,27 @@
         const curIdx = qInfo && typeof qInfo.index === 'number' ? qInfo.index : -1;
         const upNext = rawList
             .map((item, idx) => ({ item, idx }))
-            .filter(({ idx }) => (curIdx >= 0 ? idx > curIdx : true));
+            .filter(({ idx, item }) => item && (curIdx >= 0 ? idx > curIdx : true));
+        if (!upNext.length && !window._isQueueLoading && (cur?.videoId || cur?.title) && typeof window.__axioEnsureQueue === 'function') {
+            if (!renderQueueSheet._ensuringFor || renderQueueSheet._ensuringFor !== (cur.videoId || cur.title)) {
+                renderQueueSheet._ensuringFor = cur.videoId || cur.title;
+                window.__axioEnsureQueue();
+            }
+        }
         let html = `
-            <div class="m-hr" style="height:44px;">
+            <div class="m-hr" style="height:44px;position:sticky;top:-12px;background:rgba(28,28,30,0.96);z-index:2;padding:4px 0;">
                 <b style="flex:1;font-size:22px;">Queue</b>
                 <button data-a="qc" style="color:#fa243c;font-size:17px;margin-right:6px;">Clear</button>
                 ${ib('down', 'Close queue', 22, 'data-a="qx"')}
             </div>
             <div class="m-m" style="font-size:13px;font-weight:600;margin:14px 0 4px;">NOW PLAYING</div>
             <div class="m-row" style="cursor:default;">${artHtml(cur.cover, 48, 6)}<div class="m-tx"><b>${esc(cur.title)}</b><span>${esc(cur.artist)}</span></div><span class="m-eq${playing ? '' : ' paused'}"><i></i><i></i><i></i></span></div>
-            <div class="m-m" style="font-size:13px;font-weight:600;margin:16px 0 4px;">UP NEXT</div>
+            <div class="m-m" style="font-size:13px;font-weight:600;margin:16px 0 4px;">UP NEXT${upNext.length ? ` (${upNext.length})` : ''}</div>
         `;
         if (!upNext.length) {
-            html += `<p class="m-m" style="padding:24px 0;text-align:center;">Nothing up next</p>`;
+            html += `<p class="m-m" style="padding:24px 0;text-align:center;">${window._isQueueLoading ? 'Loading recommendations...' : 'Nothing up next'}</p>`;
         } else {
-            html += upNext.map(({ item, idx }) => `<div class="m-row" data-qi="${idx}">${artHtml(item.cover || item.thumbnail || 'default_cover.jpg', 48, 6)}<div class="m-tx"><b>${esc(item.title)}</b><span>${esc(item.artist || item.uploader || 'Unknown Artist')}</span></div>${ic('drag', 22)}</div>`).join('');
+            html += upNext.map(({ item, idx }) => `<div class="m-row" data-qi="${idx}">${artHtml(item.cover || item.thumbnail || 'default_cover.jpg', 48, 6)}<div class="m-tx"><b>${esc(item.title)}</b><span>${esc(item.artist || item.uploader || 'Unknown Artist')}</span></div>${ic('drag', 20)}</div>`).join('');
         }
         qs.innerHTML = html;
     }
@@ -919,7 +965,6 @@
             </div>
             <div class="m-gh">Lyrics</div>
             <div class="m-gp">
-                <div><span>Auto-translate lyrics</span>${tg('translate', !!window._lyricsTranslationEnabled)}</div>
                 <div><span>Romanization</span>${tg('romanize', !!window._lyricsRomanizationEnabled)}</div>
                 <div><span>Animation style</span>${ch(state.animNames[state.animIdx], 'anim')}</div>
             </div>
@@ -1217,19 +1262,6 @@
             }
             if ((x = T.closest('[data-set-tg]'))) {
                 const key = x.dataset.setTg;
-                if (key === 'translate') {
-                    const btn = document.getElementById('lyrics-translate-btn');
-                    if (btn) btn.click();
-                    else {
-                        window._lyricsTranslationEnabled = !window._lyricsTranslationEnabled;
-                        localStorage.setItem('axio_lyrics_translate', window._lyricsTranslationEnabled ? 'true' : 'false');
-                        if (typeof window.renderLyrics === 'function') window.renderLyrics();
-                    }
-                    x.classList.toggle('on', !!window._lyricsTranslationEnabled);
-                    x.setAttribute('aria-checked', String(!!window._lyricsTranslationEnabled));
-                    toast(window._lyricsTranslationEnabled ? 'Auto-translate On' : 'Auto-translate Off');
-                    return;
-                }
                 if (key === 'romanize') {
                     const btn = document.getElementById('lyrics-romanize-btn');
                     if (btn) btn.click();
@@ -1521,17 +1553,23 @@
 
     // Refresh mobile player/library whenever app_v3 updates song, lyrics, or taste profile
     window.addEventListener('axio:songchange', () => {
+        renderQueueSheet._ensuringFor = '';
         if (window.__axioActiveTrack && window.__axioActiveTrack.title) {
             state.currentTrack = window.__axioActiveTrack;
         }
         if (state.active) {
             renderMiniPlayer();
             renderFullPlayer(true);
+            if ($('m-qs')?.classList.contains('on')) renderQueueSheet();
         }
     });
     window.addEventListener('axio:lyricsupdated', () => {
         if (state.active && state.lyricsOpen) {
-            attachPcLyricsToMobile();
+            renderMobileLyricsSources();
+            const vp = $('m-ly-viewport');
+            if (vp && vp.dataset.axioSig !== getLyricsSignature()) {
+                attachPcLyricsToMobile(false);
+            }
         }
     });
     window.addEventListener('axio:tasteupdated', async () => {

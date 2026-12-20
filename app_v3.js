@@ -398,11 +398,16 @@ const audioPlayer = {
 window.audioPlayer = audioPlayer;
 
 async function handleIframePlaybackError(vid, errorCode) {
-    console.warn(`[YouTube IFrame] Error ${errorCode} on video ${vid}. Attempting high-speed stream fallback.`);
+    console.warn(`[YouTube IFrame] Error ${errorCode} on video ${vid}. Attempting stream fallback.`);
     if (!vid) return;
     const savedTime = audioPlayer.currentTime || 0;
+    const qTitle = (typeof currentSongMeta === 'object' && currentSongMeta?.title) || window.__axioActiveTrack?.title || '';
+    const qArtist = (typeof currentSongMeta === 'object' && currentSongMeta?.artist) || window.__axioActiveTrack?.artist || '';
     try {
-        const res = await fetch(`/api/stream?id=${encodeURIComponent(vid)}&refresh=true`);
+        const sp = new URLSearchParams({ id: vid, refresh: 'true' });
+        if (qTitle) sp.set('title', qTitle);
+        if (qArtist) sp.set('artist', qArtist);
+        const res = await fetch(`/api/stream?${sp.toString()}`);
         if (res.ok) {
             const streamData = await res.json();
             if (streamData && streamData.url) {
@@ -419,6 +424,23 @@ async function handleIframePlaybackError(vid, errorCode) {
                 audioPlayer.src = targetUrl;
                 audioPlayer.play().catch(e => console.warn("Fallback play error:", e));
                 return;
+            }
+        }
+        // Secondary recovery for unavailable/non-embeddable videos: search alternate official videoId for IFrame playback
+        if (qTitle && !window._altYtRecoveryTried?.[vid]) {
+            window._altYtRecoveryTried = window._altYtRecoveryTried || {};
+            window._altYtRecoveryTried[vid] = true;
+            const sRes = await fetch(`/api/search?q=${encodeURIComponent(`${qTitle} ${qArtist} official audio`.trim())}`);
+            if (sRes.ok) {
+                const sData = await sRes.json();
+                const altVid = sData && (sData.id || sData.videoId);
+                if (altVid && altVid !== vid && ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
+                    currentVideoId = altVid;
+                    audioPlayer._mode = 'yt';
+                    audioPlayer.src = altVid;
+                    audioPlayer.play().catch(() => {});
+                    return;
+                }
             }
         }
     } catch (e) {
@@ -4535,7 +4557,9 @@ function onPlayerStateChange(event) {
         window._availableLyricsSources = [];
         window._currentLyricsSourceIndex = 0;
         window._lyricsTimeOffset = 0.0;
-        window._lyricsTranslationEnabled = localStorage.getItem('axio_lyrics_translate') === 'true';
+        // Auto-translation permanently disabled per user preference
+        window._lyricsTranslationEnabled = false;
+        try { localStorage.removeItem('axio_lyrics_translate'); } catch (_) {}
         window._lyricsRomanizationEnabled = localStorage.getItem('axio_lyrics_romanize') === 'true';
         window._lyricsTargetLang = localStorage.getItem('axio_lyrics_target_lang') || 'en';
 
@@ -5002,7 +5026,7 @@ function onPlayerStateChange(event) {
                 const isWordType = src.type === 'word_synced';
                 lyricsData = normalizeLyricsApiLines(src.lines, isWordType);
 
-                if ((window._lyricsTranslationEnabled || window._lyricsRomanizationEnabled) && lyricsData.length > 0) {
+                if (window._lyricsRomanizationEnabled && lyricsData.length > 0) {
                     await window.fetchTranslationsForLines(lyricsData);
                 }
 
@@ -5051,27 +5075,11 @@ function onPlayerStateChange(event) {
 
         window.toggleLyricsTranslation = async function(e) {
             if (e) { e.preventDefault(); e.stopPropagation(); }
-            window._lyricsTranslationEnabled = !window._lyricsTranslationEnabled;
-            localStorage.setItem('axio_lyrics_translate', window._lyricsTranslationEnabled ? 'true' : 'false');
-            
+            window._lyricsTranslationEnabled = false;
+            try { localStorage.removeItem('axio_lyrics_translate'); } catch (_) {}
             const translateBtn = document.getElementById('lyrics-translate-btn');
-            if (translateBtn) translateBtn.classList.toggle('active', !!window._lyricsTranslationEnabled);
-
-            if (window._lyricsTranslationEnabled) {
-                showToast("🌐 Translation: Fetching subtitles...");
-                if (lyricsData && lyricsData.length > 0) {
-                    const needsFetch = lyricsData.some(l => !l.isInstrumental && !l.translation);
-                    if (needsFetch) {
-                        await window.fetchTranslationsForLines(lyricsData);
-                    }
-                }
-                renderLyrics();
-                showToast("🌐 Real-Time Lyrics Translation ON");
-            } else {
-                renderLyrics();
-                showToast("🌐 Translation OFF");
-            }
-            window.updateLyricsDockUI();
+            if (translateBtn) translateBtn.classList.remove('active');
+            showToast("Translation is disabled");
         };
 
         window.toggleLyricsRomanization = async function(e) {
@@ -5110,7 +5118,7 @@ function onPlayerStateChange(event) {
         };
 
         window.fetchTranslationsForLines = async function(linesList) {
-            if (!linesList || linesList.length === 0) return;
+            if (!window._lyricsRomanizationEnabled || !linesList || linesList.length === 0) return;
             const textLines = linesList.map(l => l.isInstrumental ? '• • •' : (l.text || ''));
             try {
                 const res = await fetch('/api/translate-lyrics', {
@@ -5120,25 +5128,16 @@ function onPlayerStateChange(event) {
                 });
                 if (res.ok) {
                     const data = await res.json();
-                    if (data.status === 'success') {
-                        if (Array.isArray(data.translations)) {
-                            data.translations.forEach((t, i) => {
-                                if (linesList[i] && !linesList[i].isInstrumental && t) {
-                                    linesList[i].translation = t;
-                                }
-                            });
-                        }
-                        if (Array.isArray(data.romanizations)) {
-                            data.romanizations.forEach((r, i) => {
-                                if (linesList[i] && !linesList[i].isInstrumental && r) {
-                                    linesList[i].romanization = r;
-                                }
-                            });
-                        }
+                    if (data.status === 'success' && Array.isArray(data.romanizations)) {
+                        data.romanizations.forEach((r, i) => {
+                            if (linesList[i] && !linesList[i].isInstrumental && r) {
+                                linesList[i].romanization = r;
+                            }
+                        });
                     }
                 }
             } catch (err) {
-                console.warn("Translation/Romanization fetch failed:", err);
+                console.warn("Romanization fetch failed:", err);
             }
         };
 
@@ -5218,7 +5217,7 @@ function onPlayerStateChange(event) {
                     start: l.time,
                     end: resolvedEnd,
                     text: l.text || '',
-                    translation: l.translation || '',
+                    translation: '',
                     romanization: l.romanization || '',
                     isInstrumental: !!l.isInstrumental,
                     words: hasWords ? l.words.map((w, idx, arr) => {
@@ -5390,7 +5389,7 @@ function onPlayerStateChange(event) {
 
                 if (fetchedLines && fetchedLines.length > 0) {
                     lyricsData = fetchedLines;
-                    if (window._lyricsTranslationEnabled || window._lyricsRomanizationEnabled) {
+                    if (window._lyricsRomanizationEnabled) {
                         await window.fetchTranslationsForLines(lyricsData);
                     }
                     renderLyrics();
@@ -5578,6 +5577,11 @@ function onPlayerStateChange(event) {
             currentQueueIndex = -1;
             renderQueue();
             window.dispatchEvent(new CustomEvent('axio:queuechange'));
+        };
+        window.__axioEnsureQueue = () => {
+            if (currentVideoId || currentSongMeta?.title) {
+                populateQueue(currentVideoId || currentSongMeta?.videoId || '', true, currentSongMeta?.title || '', currentSongMeta?.artist || '');
+            }
         };
         window.__axioSetQueueForTest = (items, idx = 0) => {
             queueList = Array.isArray(items) ? items : [];
@@ -6481,13 +6485,7 @@ function onPlayerStateChange(event) {
                     appendWordRow(rawWords.filter(w => !w.isBackground), false);
                     appendWordRow(rawWords.filter(w => w.isBackground), true);
 
-                    // Optional Real-Time Translation subtitle on bottom
-                    if (window._lyricsTranslationEnabled && line.translation) {
-                        const transSpan = document.createElement('span');
-                        transSpan.className = 'lyric-sub-translation';
-                        transSpan.textContent = line.translation;
-                        lineDiv.appendChild(transSpan);
-                    }
+                    // Translation display permanently removed per user preference
                 }
 
                 frag.appendChild(lineDiv);
@@ -9570,6 +9568,7 @@ function onPlayerStateChange(event) {
 
         // ── ULTRA-PREMIUM APPLE-SPEC QUEUE RENDERER ──
         function renderQueue() {
+            window.dispatchEvent(new CustomEvent('axio:queuechange'));
             if (typeof updateCinematicCards === 'function') updateCinematicCards();
             
             const nowCardEl = document.getElementById('pq-now-playing-card');

@@ -1011,6 +1011,9 @@ _STREAM_CLIENT = httpx.AsyncClient(
 )
 
 
+_STREAM_UA_BY_URL = LRUCacheDict(maxsize=250)
+
+
 @app.get("/api/stream")
 async def stream(id: str, refresh: bool = False, title: str = "", artist: str = ""):
     now = time.time()
@@ -1030,45 +1033,76 @@ async def stream(id: str, refresh: bool = False, title: str = "", artist: str = 
                 "artist": cached.get("artist", "")
             }
 
-    ydl_opts = {
-        'format': 'bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio/best',
-        'quiet': True,
-        'no_warnings': True,
-        'nocheckcertificate': True,
-        'socket_timeout': 8,
-        'extractor_args': {'youtube': {'player_client': ['android', 'web']}},
-    }
+    cookie_str = ""
     try:
         if os.path.exists(AUTH_FILE):
             with open(AUTH_FILE, "r", encoding="utf-8") as f:
-                auth_data = json.load(f)
-                cookie_str = auth_data.get("Cookie", "")
-                if cookie_str:
-                    ydl_opts['http_headers'] = {'Cookie': cookie_str}
+                cookie_str = json.load(f).get("Cookie", "") or ""
     except Exception:
         pass
 
+    client_profiles = [
+        (None, False),
+        (['android', 'web'], False),
+        (['ios'], False),
+        (['tv_embedded', 'mweb'], True),
+        (['web_safari', 'web'], True),
+    ]
+
     def run_ytdlp(target_id: str):
-        try:
-            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                info = ydl.extract_info(f"https://www.youtube.com/watch?v={target_id}", download=False)
-                abr = info.get('abr') or info.get('tbr') or 128
-                req_ua = (info.get('http_headers') or {}).get('User-Agent', '')
-                return {
-                    "url": info['url'],
-                    "quality": f"{int(abr)}kbps" if abr else "160kbps",
-                    "format_note": info.get('ext', 'm4a'),
-                    "duration": info.get('duration', 0),
-                    "cached": False,
-                    "source": "youtube",
-                    "requires_proxy": True,
-                    "title": info.get('title', ''),
-                    "artist": info.get('uploader', '') or info.get('channel', ''),
-                    "_ua": req_ua,
-                }
-        except Exception as e:
-            print(f"[yt-dlp Error on {target_id}]: {type(e).__name__}: {str(e)[:200]}")
-            return None
+        for clients, use_cookies in client_profiles:
+            ydl_opts = {
+                'format': 'bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio/18/best',
+                'quiet': True,
+                'no_warnings': True,
+                'nocheckcertificate': True,
+                'socket_timeout': 6,
+            }
+            if clients:
+                ydl_opts['extractor_args'] = {'youtube': {'player_client': clients}}
+            if use_cookies and cookie_str:
+                ydl_opts['http_headers'] = {'Cookie': cookie_str}
+            try:
+                with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                    info = ydl.extract_info(f"https://www.youtube.com/watch?v={target_id}", download=False)
+                    if not info:
+                        continue
+                    stream_url = info.get('url')
+                    fmt_ext = info.get('ext', 'm4a')
+                    abr = info.get('abr') or info.get('tbr') or 128
+                    req_ua = (info.get('http_headers') or {}).get('User-Agent', '')
+                    if not stream_url:
+                        formats = info.get('formats') or []
+                        audio_fmts = [f for f in formats if f.get('url') and f.get('acodec') not in (None, 'none')]
+                        audio_only = [f for f in audio_fmts if f.get('vcodec') in (None, 'none')]
+                        pick_pool = audio_only or audio_fmts
+                        if pick_pool:
+                            pick = max(pick_pool, key=lambda f: f.get('abr') or f.get('tbr') or 0)
+                            stream_url = pick.get('url')
+                            fmt_ext = pick.get('ext') or fmt_ext
+                            abr = pick.get('abr') or pick.get('tbr') or abr
+                            req_ua = (pick.get('http_headers') or {}).get('User-Agent', req_ua)
+                    if not stream_url:
+                        continue
+                    return {
+                        "url": stream_url,
+                        "quality": f"{int(abr)}kbps" if abr else "160kbps",
+                        "format_note": fmt_ext,
+                        "duration": info.get('duration', 0),
+                        "cached": False,
+                        "source": "youtube",
+                        "requires_proxy": True,
+                        "title": info.get('title', ''),
+                        "artist": info.get('uploader', '') or info.get('channel', ''),
+                        "_ua": req_ua,
+                    }
+            except Exception as e:
+                err_msg = str(e)
+                print(f"[yt-dlp Error on {target_id} {clients}]: {type(e).__name__}: {err_msg[:160]}")
+                # Hard unavailable/private video won't succeed on alternate client profiles
+                if "Video unavailable" in err_msg or "This video is unavailable" in err_msg or "Private video" in err_msg:
+                    break
+        return None
 
     yt_res = await asyncio.to_thread(run_ytdlp, id)
 
@@ -1091,6 +1125,8 @@ async def stream(id: str, refresh: bool = False, title: str = "", artist: str = 
             print(f"[YouTube Alt Search Fallback Error]: {e}")
 
     if yt_res and yt_res.get("url"):
+        if yt_res.get("_ua"):
+            _STREAM_UA_BY_URL[yt_res["url"]] = yt_res["_ua"]
         STREAM_CACHE[cache_key] = {
             **yt_res,
             "cached_at": time.time()
@@ -1101,8 +1137,11 @@ async def stream(id: str, refresh: bool = False, title: str = "", artist: str = 
 
 @app.get("/api/proxy_stream")
 async def proxy_stream(request: Request, url: str):
+    matched_ua = _STREAM_UA_BY_URL.get(url) or (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    )
     headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        "User-Agent": matched_ua
     }
     range_header = request.headers.get("range")
     if range_header:
