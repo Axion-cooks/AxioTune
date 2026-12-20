@@ -1049,7 +1049,10 @@ async def stream(id: str, refresh: bool = False, title: str = "", artist: str = 
         (['web_safari', 'web'], True),
     ]
 
+    bot_blocked = False
+
     def run_ytdlp(target_id: str):
+        nonlocal bot_blocked
         for clients, use_cookies in client_profiles:
             ydl_opts = {
                 'format': 'bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio/18/best',
@@ -1099,15 +1102,18 @@ async def stream(id: str, refresh: bool = False, title: str = "", artist: str = 
             except Exception as e:
                 err_msg = str(e)
                 print(f"[yt-dlp Error on {target_id} {clients}]: {type(e).__name__}: {err_msg[:160]}")
-                # Hard unavailable/private video won't succeed on alternate client profiles
+                # Bail immediately when YouTube IP-blocks or video is unavailable/private
+                if "Sign in to confirm" in err_msg or "not a bot" in err_msg:
+                    bot_blocked = True
+                    break
                 if "Video unavailable" in err_msg or "This video is unavailable" in err_msg or "Private video" in err_msg:
                     break
         return None
 
     yt_res = await asyncio.to_thread(run_ytdlp, id)
 
-    # Fallback to search if initial videoId failed and we have title metadata
-    if not yt_res and title:
+    # Fallback to search ONLY if not IP bot-blocked and we have title metadata
+    if not yt_res and not bot_blocked and title:
         try:
             search_query = f"{title} {artist}".strip()
             def search_yt_alt():

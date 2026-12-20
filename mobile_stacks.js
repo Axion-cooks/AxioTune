@@ -562,6 +562,66 @@
         mp.innerHTML = `${artHtml(track.cover, 44, 6)}<b>${esc(track.title)}</b>${ib(playing ? 'pause' : 'play', playing ? 'Pause' : 'Play', playing ? 20 : 22, 'data-a="pp"')}${ib('next', 'Next', 22, 'data-a="nx"')}`;
     }
 
+    function toLowResThumb(cover) {
+        const s = cover && String(cover).trim() ? String(cover).trim() : '';
+        if (!s) return 'default_cover.jpg';
+        const ytMatch = s.match(/^https?:\/\/(?:i\.ytimg\.com|img\.youtube\.com)\/vi\/([a-zA-Z0-9_-]{11})\//i);
+        if (ytMatch) return `https://i.ytimg.com/vi/${ytMatch[1]}/mqdefault.jpg`;
+        if (/googleusercontent\.com|ggpht\.com/.test(s)) {
+            return s.replace(/=w\d+-h\d+[^&\s]*/i, '=w120-h120-l80-rj').replace(/=s\d+[^&\s]*/i, '=s120-c-k-c0x00ffffff-no-rj');
+        }
+        return s;
+    }
+
+    // Zero-cost pre-blurred canvas backdrop (drawn once per song change, 0ms per scroll/lyrics frame)
+    function updatePlayerBackdrop(bgEl, coverUrl) {
+        if (!bgEl || !coverUrl) return;
+        const lowUrl = toLowResThumb(coverUrl);
+        if (bgEl.dataset.bgSrc === lowUrl) return;
+        bgEl.dataset.bgSrc = lowUrl;
+        bgEl.style.backgroundImage = `url('${lowUrl.replace(/'/g, "%27")}')`;
+        bgEl.classList.remove('canvas-mode');
+
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+            if (bgEl.dataset.bgSrc !== lowUrl) return;
+            try {
+                let cv = bgEl.querySelector('canvas');
+                if (!cv) {
+                    cv = document.createElement('canvas');
+                    cv.width = 48;
+                    cv.height = 64;
+                    bgEl.appendChild(cv);
+                }
+                const ctx = cv.getContext('2d', { alpha: false });
+                if (!ctx) return;
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                const iw = img.naturalWidth || 1, ih = img.naturalHeight || 1;
+                const scale = Math.max(cv.width / iw, cv.height / ih) * 1.25;
+                const dw = iw * scale, dh = ih * scale;
+                // Double-pass tiny downscale + slight dim = smooth Apple Music ambient wash with zero CSS blur cost
+                const tmp = document.createElement('canvas');
+                tmp.width = 14;
+                tmp.height = 18;
+                const tctx = tmp.getContext('2d', { alpha: false });
+                if (tctx) {
+                    tctx.drawImage(img, (tmp.width - iw * (Math.max(tmp.width / iw, tmp.height / ih))) / 2, (tmp.height - ih * (Math.max(tmp.width / iw, tmp.height / ih))) / 2, iw * Math.max(tmp.width / iw, tmp.height / ih), ih * Math.max(tmp.width / iw, tmp.height / ih));
+                    ctx.drawImage(tmp, 0, 0, cv.width, cv.height);
+                } else {
+                    ctx.drawImage(img, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+                }
+                ctx.fillStyle = 'rgba(0,0,0,0.28)';
+                ctx.fillRect(0, 0, cv.width, cv.height);
+                bgEl.classList.add('canvas-mode');
+            } catch (_) {
+                // CORS tainted image gracefully stays on lightweight low-res CSS blur
+            }
+        };
+        img.src = lowUrl;
+    }
+
     function renderFullPlayer(forceScrollReset) {
         const pl = $('m-pl');
         if (!pl) return;
@@ -583,7 +643,7 @@
                     img.src = hdCover;
                 }
                 const bgEl = pl.querySelector('.m-pl-bg');
-                if (bgEl && hdCover) bgEl.style.backgroundImage = `url('${hdCover.replace(/'/g, "%27")}')`;
+                if (bgEl && hdCover) updatePlayerBackdrop(bgEl, hdCover);
             }
             const tEl = $('m-pl-ti');
             const aEl = $('m-pl-ar');
@@ -626,7 +686,7 @@
         const rawCover = track.cover || 'default_cover.jpg';
         const safeBg = hdCover.replace(/'/g, '%27');
         pl.innerHTML = `
-            <div class="m-pl-bg" style="background-image:url('${safeBg}');"></div>
+            <div class="m-pl-bg"></div>
             <div class="m-pl-scrim"></div>
             <div class="m-gr" data-a="cl" aria-label="Minimize player"></div>
             <div id="m-pa" class="${playing ? '' : 'pz'}"><img src="${esc(hdCover)}" data-fb="${esc(rawCover)}" alt="" onerror="if(!this.dataset.fbUsed&&this.dataset.fb){this.dataset.fbUsed='1';this.src=this.dataset.fb;}else{this.onerror=null;this.src='default_cover.jpg';}"></div>
@@ -689,6 +749,7 @@
             </div>
         `;
 
+        updatePlayerBackdrop(pl.querySelector('.m-pl-bg'), hdCover);
         if (state.lyricsOpen) attachPcLyricsToMobile();
         syncProgressUI(forceScrollReset);
     }
@@ -745,6 +806,7 @@
             plEl.classList.remove('lyrics-active');
             lyEl.classList.remove('on');
             document.querySelectorAll('#m-pl [data-a="ly"]').forEach(b => b.classList.remove('is-active'));
+            syncProgressUI(true);
         }
 
         // 3. Measure destination slot AFTER layout flush and fly single GPU clone
@@ -863,7 +925,8 @@
         if (br && br.parentElement !== rp) rp.insertBefore(br, rp.firstChild);
     }
 
-    function syncProgressUI() {
+    function syncProgressUI(force) {
+        if (state.lyricsOpen && !force) return;
         const audio = getAudioEl();
         if (!audio) return;
         const d = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;

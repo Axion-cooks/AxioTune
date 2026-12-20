@@ -6516,15 +6516,16 @@ function onPlayerStateChange(event) {
 
         function animationLoop() {
             if (!window._appTabHidden) {
-                if (!isDraggingProgress && !audioPlayer.paused) updateProgressUI();
+                const isMobileV2 = window.innerWidth <= 768 && document.body.classList.contains('axio-mobile-v2');
+                if (!isMobileV2 && !isDraggingProgress && !audioPlayer.paused) updateProgressUI();
                 const usingBraccato = rightPanel?.classList.contains('braccato-active');
                 if (usingBraccato) {
-                    if (!audioPlayer.paused) window.AxioBraccato?.updateTeaserFromActive();
-                } else if (lineElements && lineElements.length > 0 && window._currentLyricsType !== 'plain_text') {
+                    if (!isMobileV2 && !audioPlayer.paused) window.AxioBraccato?.updateTeaserFromActive();
+                } else if (!isMobileV2 && lineElements && lineElements.length > 0 && window._currentLyricsType !== 'plain_text') {
                     // Focus Mode: We let it scroll, but CSS will fade it out to prevent lag
                     if (!audioPlayer.paused) processLyricsFrame();
                     else if (Math.abs(targetY - currentY) > 0.1 || Math.abs(scrollVelY) > 0.4) lerpScroll();
-                } else if (window._currentLyricsType === 'plain_text' && rightPanel && !audioPlayer.paused && !window._userIsScrollingPlainText) {
+                } else if (!isMobileV2 && window._currentLyricsType === 'plain_text' && rightPanel && !audioPlayer.paused && !window._userIsScrollingPlainText) {
                     const dur = audioPlayer.duration;
                     const cur = audioPlayer.currentTime;
                     if (dur > 0 && cur > 0) {
