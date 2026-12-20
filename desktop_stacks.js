@@ -278,17 +278,152 @@
         renderPage();
     }
 
+    function initDesktopTwoFingerMinimize() {
+        if (window._axDesktopSwipeMinBound) return;
+        const player = document.getElementById('player-screen');
+        if (!player) return;
+        window._axDesktopSwipeMinBound = true;
+
+        const BLOCKED_SEL = [
+            '#right-panel',
+            '#lyrics-container',
+            '#lyrics-floating-dock',
+            '#queue-drawer',
+            '#queue-panel',
+            '.queue-panel',
+            '.queue-list',
+            '#player-queue-overlay',
+            '.player-settings-panel',
+            '.settings-panel',
+            '.modal',
+            '[role="dialog"]',
+            '#song-context-menu',
+            'button',
+            'input',
+            'select',
+            'textarea',
+            'a',
+            '.playback-buttons-row',
+            '#progress-bar',
+            '#volume-slider'
+        ].join(',');
+
+        function isEmptyPlayerTarget(target) {
+            if (!target || typeof target.closest !== 'function') return false;
+            if (target.closest(BLOCKED_SEL)) return false;
+            // Ignore any scrollable ancestor inside #player-screen that can actually scroll
+            let node = target;
+            while (node && node !== player && node !== document.body) {
+                const cs = window.getComputedStyle(node);
+                const ovY = cs.overflowY;
+                if ((ovY === 'auto' || ovY === 'scroll') && node.scrollHeight > node.clientHeight + 4) {
+                    return false;
+                }
+                node = node.parentElement;
+            }
+            return player.contains(target);
+        }
+
+        function canMinimize() {
+            if (window.innerWidth <= 768) return false;
+            if (!player.classList.contains('active-screen')) return false;
+            if (document.body.classList.contains('full-screen-mode')) return false;
+            const ctx = document.getElementById('song-context-menu');
+            if (ctx && !ctx.classList.contains('hidden-context-menu')) return false;
+            return typeof window.goBack === 'function';
+        }
+
+        function triggerMinimize() {
+            player.style.transition = 'transform 220ms cubic-bezier(0.32, 0.72, 0, 1), opacity 180ms ease';
+            player.style.transform = 'translateY(48px) scale(0.985)';
+            player.style.opacity = '0.35';
+            setTimeout(() => {
+                if (typeof window.goBack === 'function') window.goBack();
+                requestAnimationFrame(() => {
+                    player.style.transition = '';
+                    player.style.transform = '';
+                    player.style.opacity = '';
+                });
+            }, 130);
+        }
+
+        // 1. Trackpad two-finger swipe down (natural scroll emits deltaY < 0)
+        let wheelAcc = 0;
+        let wheelResetTimer = null;
+        let cooldownUntil = 0;
+
+        player.addEventListener('wheel', (e) => {
+            if (!canMinimize() || Date.now() < cooldownUntil) return;
+            if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+            if (!isEmptyPlayerTarget(e.target)) return;
+
+            if (e.deltaY < 0) {
+                wheelAcc += e.deltaY;
+                clearTimeout(wheelResetTimer);
+                if (wheelAcc <= -115) {
+                    wheelAcc = 0;
+                    cooldownUntil = Date.now() + 700;
+                    triggerMinimize();
+                } else {
+                    const pull = Math.min(26, Math.abs(wheelAcc) * 0.22);
+                    player.style.transition = 'none';
+                    player.style.transform = `translateY(${pull.toFixed(1)}px)`;
+                    wheelResetTimer = setTimeout(() => {
+                        wheelAcc = 0;
+                        player.style.transition = 'transform 180ms ease-out';
+                        player.style.transform = '';
+                    }, 180);
+                }
+            } else {
+                wheelAcc = 0;
+                if (player.style.transform) {
+                    player.style.transition = 'transform 160ms ease-out';
+                    player.style.transform = '';
+                }
+            }
+        }, { passive: true });
+
+        // 2. Touchscreen laptop two-finger swipe down
+        let touchStartY = null;
+        player.addEventListener('touchstart', (e) => {
+            if (!canMinimize() || e.touches.length !== 2) { touchStartY = null; return; }
+            if (!isEmptyPlayerTarget(e.target)) { touchStartY = null; return; }
+            touchStartY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        }, { passive: true });
+
+        player.addEventListener('touchmove', (e) => {
+            if (touchStartY === null || e.touches.length !== 2) return;
+            const curY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+            const dy = curY - touchStartY;
+            if (dy > 85 && Date.now() >= cooldownUntil) {
+                touchStartY = null;
+                cooldownUntil = Date.now() + 700;
+                triggerMinimize();
+            }
+        }, { passive: true });
+
+        player.addEventListener('touchend', () => { touchStartY = null; }, { passive: true });
+        player.addEventListener('touchcancel', () => { touchStartY = null; }, { passive: true });
+    }
+
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initDesktopSongShelf);
+        document.addEventListener('DOMContentLoaded', () => {
+            initDesktopSongShelf();
+            initDesktopTwoFingerMinimize();
+        });
     } else {
         initDesktopSongShelf();
+        initDesktopTwoFingerMinimize();
     }
 
     let resizeTimer = null;
     window.addEventListener('resize', () => {
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(() => {
-            if (window.innerWidth > 768) initDesktopSongShelf();
+            if (window.innerWidth > 768) {
+                initDesktopSongShelf();
+                initDesktopTwoFingerMinimize();
+            }
         }, 250);
     }, { passive: true });
 })();
