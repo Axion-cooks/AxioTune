@@ -717,22 +717,47 @@
         }).join('');
     }
 
-    function animatePosterToLyrics(opening) {
+    function toggleLyricsWithFlip(opening) {
+        const plEl = $('m-pl');
+        const lyEl = $('m-ly');
         const pa = $('m-pa');
         const hdrArt = $('m-ly-hdr-art');
-        if (!pa || !hdrArt) return;
-        const srcImg = pa.querySelector('img');
-        const imgUrl = (srcImg && srcImg.src) || (hdrArt && hdrArt.src) || '';
-        if (!imgUrl) return;
-        // Measure both slots cleanly
-        const fromRect = (opening ? pa : hdrArt).getBoundingClientRect();
-        const toRect = (opening ? hdrArt : pa).getBoundingClientRect();
-        if (fromRect.width < 10 || toRect.width < 10) return;
+        if (!plEl || !lyEl) return;
 
+        // 1. Measure source slot BEFORE toggling any classes
+        const srcEl = opening ? pa : hdrArt;
+        const fromRect = srcEl ? srcEl.getBoundingClientRect() : null;
+        const imgUrl = (pa && pa.querySelector('img')?.src) || (hdrArt && hdrArt.src) || '';
+
+        // 2. Apply target state classes cleanly so destination sits at exact final coords
+        if (opening) {
+            attachPcLyricsToMobile();
+            plEl.classList.add('lyrics-active');
+            lyEl.classList.add('on');
+            document.querySelectorAll('#m-pl [data-a="ly"]').forEach(b => b.classList.add('is-active'));
+        } else {
+            $('m-ly-sources-sheet')?.classList.remove('on');
+            $('m-ly-sync-sheet')?.classList.remove('on');
+            plEl.classList.remove('lyrics-active');
+            lyEl.classList.remove('on');
+            document.querySelectorAll('#m-pl [data-a="ly"]').forEach(b => b.classList.remove('is-active'));
+        }
+
+        // 3. Measure destination slot AFTER layout flush and fly single smooth clone
+        const dstEl = opening ? hdrArt : pa;
+        if (!pa || !hdrArt || !fromRect || !dstEl || !imgUrl || fromRect.width < 10) return;
+
+        const prevPaTrans = pa.style.transition;
+        pa.style.transition = 'none';
+        void dstEl.offsetWidth;
+        const toRect = dstEl.getBoundingClientRect();
+        pa.style.transition = prevPaTrans;
+
+        if (toRect.width < 10) return;
         const flyer = document.createElement('img');
         flyer.src = imgUrl;
         flyer.alt = '';
-        flyer.style.cssText = `position:fixed;left:${fromRect.left}px;top:${fromRect.top}px;width:${fromRect.width}px;height:${fromRect.height}px;border-radius:${opening ? 14 : 8}px;object-fit:cover;z-index:100020;pointer-events:none;box-shadow:0 20px 48px rgba(0,0,0,0.52);transform-origin:top left;will-change:transform,border-radius;`;
+        flyer.style.cssText = `position:fixed;left:${fromRect.left.toFixed(1)}px;top:${fromRect.top.toFixed(1)}px;width:${fromRect.width.toFixed(1)}px;height:${fromRect.height.toFixed(1)}px;border-radius:${opening ? 14 : 8}px;object-fit:cover;z-index:100020;pointer-events:none;box-shadow:0 18px 44px rgba(0,0,0,0.48);transform-origin:top left;will-change:transform,border-radius;`;
         document.body.appendChild(flyer);
 
         const dx = toRect.left - fromRect.left;
@@ -747,19 +772,22 @@
             { transform: 'translate3d(0,0,0) scale(1,1)', borderRadius: opening ? '14px' : '8px' },
             { transform: `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(${sx.toFixed(4)},${sy.toFixed(4)})`, borderRadius: opening ? '8px' : '14px' }
         ], {
-            duration: 420,
-            easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
+            duration: 380,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
             fill: 'forwards'
         });
 
+        let done = false;
         const finish = () => {
+            if (done) return;
+            done = true;
             pa.style.visibility = '';
             hdrArt.style.visibility = '';
             flyer.remove();
         };
         anim.onfinish = finish;
         anim.oncancel = finish;
-        setTimeout(finish, 500);
+        setTimeout(finish, 460);
     }
 
     function attachPcLyricsToMobile() {
@@ -1060,21 +1088,8 @@
                 } else if (a === 'ly') {
                     const opening = !state.lyricsOpen;
                     state.lyricsOpen = opening;
-                    if (opening) {
-                        attachPcLyricsToMobile();
-                        $('m-pl').classList.add('lyrics-active');
-                        $('m-ly').classList.add('on');
-                        x.classList.add('is-active');
-                        requestAnimationFrame(() => animatePosterToLyrics(true));
-                        pushNavState('ly');
-                    } else {
-                        $('m-ly-sources-sheet')?.classList.remove('on');
-                        $('m-ly-sync-sheet')?.classList.remove('on');
-                        animatePosterToLyrics(false);
-                        $('m-pl').classList.remove('lyrics-active');
-                        $('m-ly').classList.remove('on');
-                        document.querySelectorAll('#m-pl [data-a="ly"]').forEach(b => b.classList.remove('is-active'));
-                    }
+                    toggleLyricsWithFlip(opening);
+                    if (opening) pushNavState('ly');
                 } else if (a === 'qu') {
                     renderQueueSheet();
                     $('m-qs').classList.add('on');

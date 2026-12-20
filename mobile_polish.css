@@ -514,7 +514,7 @@
         inset: -48px;
         background-size: cover;
         background-position: center;
-        filter: blur(68px) saturate(1.65) brightness(0.48);
+        filter: blur(68px) saturate(1.75) brightness(0.56);
         transform: scale(1.18);
         z-index: -2;
         pointer-events: none;
@@ -551,20 +551,19 @@
     #m-pa.pz {
         transform: scale(0.88);
     }
-    /* BitChord 420ms sleeve-collapse animation when Lyrics opens */
-    #m-pl.lyrics-active #m-pa {
-        transform: translateY(-28px) scale(0.32);
-        opacity: 0;
-    }
+    /* Clean FLIP poster handoff: fade main sleeve cleanly without shifting its rect mid-flight */
+    #m-pl.lyrics-active .m-gr,
+    #m-pl.lyrics-active #m-pa,
     #m-pl.lyrics-active .m-pl-meta,
     #m-pl.lyrics-active .m-bar-wrap,
-    #m-pl.lyrics-active .m-controls {
+    #m-pl.lyrics-active .m-controls,
+    #m-pl.lyrics-active .m-pl-bottom {
         opacity: 0;
-        transform: translateY(14px);
-        transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease;
+        pointer-events: none;
+        transition: opacity 0.16s ease;
     }
-    .m-pl-meta, .m-bar-wrap, .m-controls {
-        transition: transform 0.42s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.28s ease;
+    .m-gr, #m-pa, .m-pl-meta, .m-bar-wrap, .m-controls, .m-pl-bottom {
+        transition: transform 0.5s cubic-bezier(0.215, 0.61, 0.355, 1), opacity 0.24s ease 0.08s;
     }
     #m-pa img {
         width: 100%;
@@ -768,38 +767,41 @@
         color: rgba(255, 255, 255, 0.73);
     }
 
-    /* Mobile Lyrics Overlay (BitChord 420ms collapse + 200ms staggered panel fade) */
+    /* Mobile Lyrics Overlay — transparent over blurred album-cover .m-pl-bg (no black screen) */
     #m-ly {
         position: absolute;
         inset: 0;
-        background: inherit;
+        background: transparent;
         opacity: 0;
-        transform: translateY(18px);
         pointer-events: none;
-        transition: opacity 0.24s cubic-bezier(0.4, 0, 0.2, 1), transform 0.42s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: opacity 0.22s ease;
         z-index: 42;
         display: flex;
         flex-direction: column;
-        padding: calc(16px + env(safe-area-inset-top, 0px)) 0 calc(16px + env(safe-area-inset-bottom, 0px));
+        padding: calc(14px + env(safe-area-inset-top, 0px)) 0 calc(16px + env(safe-area-inset-bottom, 0px));
     }
     #m-ly.on {
         opacity: 1;
-        transform: translateY(0);
-        transition: opacity 0.26s cubic-bezier(0.4, 0, 0.2, 1) 0.14s, transform 0.42s cubic-bezier(0.4, 0, 0.2, 1) 0.06s;
+        transition: opacity 0.26s ease 0.06s;
         pointer-events: auto;
     }
     .m-ly-hdr {
-        padding: 10px 18px 14px 20px;
+        padding: 8px 18px 12px 20px;
         display: flex;
         align-items: center;
         gap: 12px;
-        border-bottom: 0.5px solid rgba(255, 255, 255, 0.1);
+        border-bottom: 0.5px solid rgba(255, 255, 255, 0.12);
         flex-shrink: 0;
-        backdrop-filter: blur(18px) saturate(160%);
-        -webkit-backdrop-filter: blur(18px) saturate(160%);
+        background: rgba(0, 0, 0, 0.14);
+        backdrop-filter: blur(20px) saturate(160%);
+        -webkit-backdrop-filter: blur(20px) saturate(160%);
     }
-    .m-ly-hdr img {
+    #m-ly-hdr-art {
+        width: 48px;
+        height: 48px;
         border-radius: 8px;
+        object-fit: cover;
+        flex-shrink: 0;
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
     }
     #m-ly-viewport {
@@ -808,6 +810,14 @@
         position: relative;
         overflow: hidden;
         padding: 0;
+        opacity: 0;
+        transform: translateY(14px);
+        transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #m-ly.on #m-ly-viewport {
+        opacity: 1;
+        transform: translateY(0);
+        transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0.12s, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
     }
     /* Exact Desktop Braccato / Better Lyrics Engine on Mobile with crisp geometry */
     #m-ly-viewport #braccato-desktop-lyrics {
