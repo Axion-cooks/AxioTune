@@ -6374,7 +6374,7 @@ function onPlayerStateChange(event) {
             document.documentElement.dataset.lyricsTransition = mode;
             if (typeof applyLyricsAnimationSettings === 'function') applyLyricsAnimationSettings();
             window.AxioBraccato?.setTransitionMode?.(mode);
-            if (window.innerWidth > 768 && lyricsData && lyricsData.length > 0 && window._currentLyricsType !== 'plain_text') {
+            if (lyricsData && lyricsData.length > 0 && window._currentLyricsType !== 'plain_text') {
                 renderLyrics();
             }
         });
@@ -6391,7 +6391,7 @@ function onPlayerStateChange(event) {
                 return;
             }
 
-            if (window.innerWidth > 768 && window._currentLyricsType !== 'plain_text' && window.AxioBraccato) {
+            if (window._currentLyricsType !== 'plain_text' && window.AxioBraccato) {
                 bindBraccatoClock();
                 if (window.AxioBraccato.setLyrics(lyricsData, window._currentLyricsType, rightPanel)) {
                     const brHost = document.getElementById('braccato-desktop-lyrics');
@@ -6519,7 +6519,7 @@ function onPlayerStateChange(event) {
         function animationLoop() {
             if (!window._appTabHidden) {
                 if (!isDraggingProgress && !audioPlayer.paused) updateProgressUI();
-                const usingBraccato = window.innerWidth > 768 && rightPanel?.classList.contains('braccato-active');
+                const usingBraccato = rightPanel?.classList.contains('braccato-active');
                 if (usingBraccato) {
                     if (!audioPlayer.paused) window.AxioBraccato?.updateTeaserFromActive();
                 } else if (lineElements && lineElements.length > 0 && window._currentLyricsType !== 'plain_text') {

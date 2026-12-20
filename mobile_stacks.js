@@ -579,13 +579,13 @@
                 ppBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
                 ppBtn.innerHTML = ic(playing ? 'pause' : 'play', 44);
             }
-            const lyHdrImg = pl.querySelector('.m-ly-hdr img');
+            const lyHdrImg = $('m-ly-hdr-art') || pl.querySelector('.m-ly-hdr img');
             const lyHdrCover = upgradeCoverUrl(track.cover);
             if (lyHdrImg && lyHdrCover && lyHdrImg.getAttribute('src') !== lyHdrCover) lyHdrImg.src = lyHdrCover;
             if (state.lyricsOpen) {
                 pl.classList.add('lyrics-active');
                 const lyVp = $('m-ly-viewport');
-                if (lyVp && !lyVp.querySelector('#lyrics-container')) attachPcLyricsToMobile();
+                if (lyVp && !lyVp.querySelector('#braccato-desktop-lyrics, #lyrics-container')) attachPcLyricsToMobile();
             } else {
                 pl.classList.remove('lyrics-active');
             }
@@ -636,24 +636,33 @@
             </div>
             <div id="m-ly" class="${state.lyricsOpen ? 'on' : ''}">
                 <div class="m-ly-hdr">
-                    ${artHtml(track.cover, 48, 8)}
+                    <img id="m-ly-hdr-art" src="${esc(hdCover)}" data-fb="${esc(rawCover)}" alt="" width="48" height="48" onerror="if(!this.dataset.fbUsed&&this.dataset.fb){this.dataset.fbUsed='1';this.src=this.dataset.fb;}else{this.onerror=null;this.src='default_cover.jpg';}">
                     <div style="flex:1;min-width:0;">
-                        <b style="font-size:16px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(track.title)}</b>
-                        <div style="font-size:14px;color:rgba(255,255,255,0.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(track.artist)}</div>
+                        <b class="m-pl-title-fade" style="font-size:16px;font-weight:700;display:block;">${esc(track.title)}</b>
+                        <div class="m-pl-title-fade" style="font-size:13.5px;color:rgba(255,255,255,0.62);">${esc(track.artist)}</div>
                     </div>
-                    ${ib('down', 'Close lyrics', 24, 'data-a="ly"')}
+                    ${ib('down', 'Close lyrics', 22, 'data-a="ly" class="m-ib m-ly-close-btn"')}
                 </div>
                 <div id="m-ly-viewport"></div>
-                <div id="m-ly-sources-sheet" class="m-ly-sources-sheet"></div>
-                <div class="m-lp">
-                    <button type="button" id="m-ly-src" data-a="lsrc">Lyrics</button>
-                    <span style="display:flex;align-items:center;gap:6px;">
-                        ${ib('minus', 'Earlier', 16, 'data-a="of-" style="width:28px;height:28px"')}
-                        <span id="m-of">${(state.offset > 0 ? '+' : '') + state.offset.toFixed(1)}s</span>
-                        ${ib('plus', 'Later', 16, 'data-a="of+" style="width:28px;height:28px"')}
-                    </span>
+                <div id="m-ly-sources-sheet" class="m-ly-popover"></div>
+                <div id="m-ly-sync-sheet" class="m-ly-popover m-ly-sync-pop">
+                    <div class="m-lsrc-hdr">LYRICS TIMING</div>
+                    <div class="m-sync-controls">
+                        <button type="button" class="m-sync-btn" data-a="of-5">-0.5</button>
+                        <button type="button" class="m-sync-btn" data-a="of-">-0.1</button>
+                        <button type="button" class="m-sync-val" id="m-of" data-a="of0">${(Number(window._lyricsTimeOffset || 0) > 0 ? '+' : '') + Number(window._lyricsTimeOffset || 0).toFixed(1)}s</button>
+                        <button type="button" class="m-sync-btn" data-a="of+">+0.1</button>
+                        <button type="button" class="m-sync-btn" data-a="of+5">+0.5</button>
+                    </div>
                 </div>
-                <div class="m-ly-credits" id="m-ly-credits">AxioTune Sync</div>
+                <div class="m-ly-fab-row">
+                    <button type="button" class="m-ly-fab" id="m-ly-src" data-a="lsrc" aria-label="Lyrics source" title="Lyrics source">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                    </button>
+                    <button type="button" class="m-ly-fab" id="m-ly-sync" data-a="lsync" aria-label="Lyrics timing" title="Lyrics timing">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+                    </button>
+                </div>
             </div>
         `;
 
@@ -666,20 +675,18 @@
         const btn = $('m-ly-src');
         const sources = Array.isArray(window._availableLyricsSources) ? window._availableLyricsSources : [];
         const idx = Number(window._currentLyricsSourceIndex || 0);
-        const curSrc = sources[idx];
-        const fallbackLabel = (document.getElementById('lyrics-source-name')?.textContent || 'BetterLyrics').trim();
-        const label = curSrc ? (curSrc.provider_badge || curSrc.provider || curSrc.name || fallbackLabel) : fallbackLabel;
         if (btn) {
-            btn.textContent = sources.length > 1 ? `${label.slice(0, 14)} (${idx + 1}/${sources.length}) ▾` : `${label.slice(0, 18)} ▾`;
+            btn.classList.toggle('has-multi', sources.length > 1);
+            btn.setAttribute('title', sources.length > 1 ? `Lyrics source (${idx + 1}/${sources.length})` : 'Lyrics source');
         }
         if (!sheet) return;
         if (!sources.length) {
-            sheet.innerHTML = `<div class="m-lsrc-hdr">AVAILABLE LYRICS SOURCES</div><div class="m-lsrc-empty">No alternate lyrics sources for this track</div>`;
+            sheet.innerHTML = `<div class="m-lsrc-hdr">LYRICS PROVIDER</div><div class="m-lsrc-empty">No alternate sources for this track</div>`;
             return;
         }
-        sheet.innerHTML = `<div class="m-lsrc-hdr">AVAILABLE LYRICS SOURCES</div>` + sources.map((src, sIdx) => {
+        sheet.innerHTML = `<div class="m-lsrc-hdr">LYRICS PROVIDER (${idx + 1}/${sources.length})</div>` + sources.map((src, sIdx) => {
             const name = src.name || src.provider || src.provider_badge || 'Lyrics';
-            const tag = src.type === 'word_synced' ? 'Word-by-Word' : (src.type === 'plain_text' ? 'Plain Text' : 'Line-Synced');
+            const tag = src.type === 'word_synced' ? 'Word' : (src.type === 'plain_text' ? 'Plain' : 'Line');
             return `<button type="button" class="m-lsrc-row${sIdx === idx ? ' active' : ''}" data-lsrc="${sIdx}">
                 <span class="m-lsrc-name">${esc(name)}</span>
                 <span class="m-lsrc-tag">${esc(tag)}</span>
@@ -687,31 +694,82 @@
         }).join('');
     }
 
+    function animatePosterToLyrics(opening) {
+        const pa = $('m-pa');
+        const hdrArt = $('m-ly-hdr-art');
+        if (!pa || !hdrArt) return;
+        const srcImg = pa.querySelector('img');
+        const imgUrl = (srcImg && srcImg.src) || (hdrArt && hdrArt.src) || '';
+        if (!imgUrl) return;
+        // Measure both slots cleanly
+        const fromRect = (opening ? pa : hdrArt).getBoundingClientRect();
+        const toRect = (opening ? hdrArt : pa).getBoundingClientRect();
+        if (fromRect.width < 10 || toRect.width < 10) return;
+
+        const flyer = document.createElement('img');
+        flyer.src = imgUrl;
+        flyer.alt = '';
+        flyer.style.cssText = `position:fixed;left:${fromRect.left}px;top:${fromRect.top}px;width:${fromRect.width}px;height:${fromRect.height}px;border-radius:${opening ? 14 : 8}px;object-fit:cover;z-index:100020;pointer-events:none;box-shadow:0 20px 48px rgba(0,0,0,0.52);transform-origin:top left;will-change:transform,border-radius;`;
+        document.body.appendChild(flyer);
+
+        const dx = toRect.left - fromRect.left;
+        const dy = toRect.top - fromRect.top;
+        const sx = toRect.width / fromRect.width;
+        const sy = toRect.height / fromRect.height;
+
+        pa.style.visibility = 'hidden';
+        hdrArt.style.visibility = 'hidden';
+
+        const anim = flyer.animate([
+            { transform: 'translate3d(0,0,0) scale(1,1)', borderRadius: opening ? '14px' : '8px' },
+            { transform: `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(${sx.toFixed(4)},${sy.toFixed(4)})`, borderRadius: opening ? '8px' : '14px' }
+        ], {
+            duration: 420,
+            easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
+            fill: 'forwards'
+        });
+
+        const finish = () => {
+            pa.style.visibility = '';
+            hdrArt.style.visibility = '';
+            flyer.remove();
+        };
+        anim.onfinish = finish;
+        anim.oncancel = finish;
+        setTimeout(finish, 500);
+    }
+
     function attachPcLyricsToMobile() {
         const vp = $('m-ly-viewport');
+        if (!vp) return;
+        const br = document.getElementById('braccato-desktop-lyrics');
         const lc = document.getElementById('lyrics-container');
-        if (vp && lc && lc.parentElement !== vp) {
-            vp.appendChild(lc);
-        }
+        if (br && br.parentElement !== vp) vp.appendChild(br);
+        if (lc && lc.parentElement !== vp) vp.appendChild(lc);
         if (!document.documentElement.dataset.lyricsTransition) {
             document.documentElement.dataset.lyricsTransition = 'cinematic';
         }
         if (typeof window.renderLyrics === 'function') {
             try { window.renderLyrics(); } catch (e) {}
         }
+        const brAfter = document.getElementById('braccato-desktop-lyrics');
+        if (brAfter && brAfter.parentElement !== vp) vp.appendChild(brAfter);
+        if (brAfter) brAfter.style.display = '';
         renderMobileLyricsSources();
-        const credEl = document.querySelector('.axio-lyrics-credits') || document.querySelector('.lyrics-credits-footer');
-        if ($('m-ly-credits')) {
-            $('m-ly-credits').textContent = (credEl?.textContent || 'AxioTune • Synced Lyrics').trim();
+        const ofEl = $('m-of');
+        if (ofEl) {
+            const cur = Number(window._lyricsTimeOffset || 0);
+            ofEl.textContent = `${cur > 0 ? '+' : ''}${cur.toFixed(1)}s`;
         }
     }
 
     function restorePcLyricsToDesktop() {
         const rp = document.getElementById('right-panel');
+        if (!rp) return;
         const lc = document.getElementById('lyrics-container');
-        if (rp && lc && lc.parentElement !== rp) {
-            rp.insertBefore(lc, rp.firstChild);
-        }
+        const br = document.getElementById('braccato-desktop-lyrics');
+        if (lc && lc.parentElement !== rp) rp.insertBefore(lc, rp.firstChild);
+        if (br && br.parentElement !== rp) rp.insertBefore(br, rp.firstChild);
     }
 
     function syncProgressUI() {
@@ -810,8 +868,8 @@
             </div>
             <div class="m-gh">Lyrics</div>
             <div class="m-gp">
-                <div><span>Sync source</span>${ch('Auto', 'src')}</div>
-                <div><span>Glow</span>${sl('glow', 55)}</div>
+                <div><span>Auto-translate lyrics</span>${tg('translate', !!window._lyricsTranslationEnabled)}</div>
+                <div><span>Romanization</span>${tg('romanize', !!window._lyricsRomanizationEnabled)}</div>
                 <div><span>Animation style</span>${ch(state.animNames[state.animIdx], 'anim')}</div>
             </div>
             <div class="m-gh">Audio &amp; Playback</div>
@@ -921,6 +979,11 @@
                 return closeModals();
             }
 
+            if (T.closest('#m-ly-viewport') || (T.closest('#m-ly') && !T.closest('.m-ly-popover') && !T.closest('.m-ly-fab-row'))) {
+                $('m-ly-sources-sheet')?.classList.remove('on');
+                $('m-ly-sync-sheet')?.classList.remove('on');
+            }
+
             if ((x = T.closest('[data-mk]'))) {
                 e.stopPropagation();
                 return openContextMenu(state.trackRegistry.get(x.dataset.mk));
@@ -972,15 +1035,22 @@
                     state.lyricsOpen = false;
                     $('m-mp').classList.remove('hide');
                 } else if (a === 'ly') {
-                    state.lyricsOpen = !state.lyricsOpen;
-                    $('m-pl').classList.toggle('lyrics-active', state.lyricsOpen);
-                    $('m-ly').classList.toggle('on', state.lyricsOpen);
-                    x.classList.toggle('is-active', state.lyricsOpen);
-                    if (state.lyricsOpen) {
+                    const opening = !state.lyricsOpen;
+                    state.lyricsOpen = opening;
+                    if (opening) {
                         attachPcLyricsToMobile();
+                        $('m-pl').classList.add('lyrics-active');
+                        $('m-ly').classList.add('on');
+                        x.classList.add('is-active');
+                        requestAnimationFrame(() => animatePosterToLyrics(true));
                         pushNavState('ly');
                     } else {
                         $('m-ly-sources-sheet')?.classList.remove('on');
+                        $('m-ly-sync-sheet')?.classList.remove('on');
+                        animatePosterToLyrics(false);
+                        $('m-pl').classList.remove('lyrics-active');
+                        $('m-ly').classList.remove('on');
+                        document.querySelectorAll('#m-pl [data-a="ly"]').forEach(b => b.classList.remove('is-active'));
                     }
                 } else if (a === 'qu') {
                     renderQueueSheet();
@@ -1002,12 +1072,30 @@
                     $('m-set').classList.remove('on');
                 } else if (a === 'lsrc') {
                     renderMobileLyricsSources();
+                    $('m-ly-sync-sheet')?.classList.remove('on');
                     $('m-ly-sources-sheet')?.classList.toggle('on');
-                } else if (a === 'of-' || a === 'of+') {
-                    const delta = a === 'of-' ? -0.1 : 0.1;
-                    state.offset = Number((state.offset + delta).toFixed(1));
-                    if (typeof window.adjustLyricsOffset === 'function') window.adjustLyricsOffset(delta);
-                    if ($('m-of')) $('m-of').textContent = `${state.offset > 0 ? '+' : ''}${state.offset.toFixed(1)}s`;
+                } else if (a === 'lsync') {
+                    $('m-ly-sources-sheet')?.classList.remove('on');
+                    const ofEl = $('m-of');
+                    if (ofEl) {
+                        const cur = Number(window._lyricsTimeOffset || 0);
+                        ofEl.textContent = `${cur > 0 ? '+' : ''}${cur.toFixed(1)}s`;
+                    }
+                    $('m-ly-sync-sheet')?.classList.toggle('on');
+                } else if (a === 'of-' || a === 'of+' || a === 'of-5' || a === 'of+5' || a === 'of0') {
+                    const deltaMap = { 'of-': -0.1, 'of+': 0.1, 'of-5': -0.5, 'of+5': 0.5 };
+                    if (a === 'of0') {
+                        const cur = Number(window._lyricsTimeOffset || 0);
+                        if (typeof window.adjustLyricsOffset === 'function') window.adjustLyricsOffset(-cur);
+                        else window._lyricsTimeOffset = 0;
+                    } else {
+                        const delta = deltaMap[a];
+                        if (typeof window.adjustLyricsOffset === 'function') window.adjustLyricsOffset(delta);
+                        else window._lyricsTimeOffset = Number(((window._lyricsTimeOffset || 0) + delta).toFixed(1));
+                    }
+                    const nextOff = Number(window._lyricsTimeOffset || 0);
+                    state.offset = nextOff;
+                    if ($('m-of')) $('m-of').textContent = `${nextOff > 0 ? '+' : ''}${nextOff.toFixed(1)}s`;
                 } else if (a === 'an') {
                     state.animIdx = (state.animIdx + 1) % state.animNames.length;
                     const modes = ['cinematic', 'spring', 'slide'];
@@ -1090,6 +1178,33 @@
                 if (kind === 'liked') { state.libTab = 'Liked Songs'; return renderLibrary(); }
             }
             if ((x = T.closest('[data-set-tg]'))) {
+                const key = x.dataset.setTg;
+                if (key === 'translate') {
+                    const btn = document.getElementById('lyrics-translate-btn');
+                    if (btn) btn.click();
+                    else {
+                        window._lyricsTranslationEnabled = !window._lyricsTranslationEnabled;
+                        localStorage.setItem('axio_lyrics_translate', window._lyricsTranslationEnabled ? 'true' : 'false');
+                        if (typeof window.renderLyrics === 'function') window.renderLyrics();
+                    }
+                    x.classList.toggle('on', !!window._lyricsTranslationEnabled);
+                    x.setAttribute('aria-checked', String(!!window._lyricsTranslationEnabled));
+                    toast(window._lyricsTranslationEnabled ? 'Auto-translate On' : 'Auto-translate Off');
+                    return;
+                }
+                if (key === 'romanize') {
+                    const btn = document.getElementById('lyrics-romanize-btn');
+                    if (btn) btn.click();
+                    else {
+                        window._lyricsRomanizationEnabled = !window._lyricsRomanizationEnabled;
+                        localStorage.setItem('axio_lyrics_romanize', window._lyricsRomanizationEnabled ? 'true' : 'false');
+                        if (typeof window.renderLyrics === 'function') window.renderLyrics();
+                    }
+                    x.classList.toggle('on', !!window._lyricsRomanizationEnabled);
+                    x.setAttribute('aria-checked', String(!!window._lyricsRomanizationEnabled));
+                    toast(window._lyricsRomanizationEnabled ? 'Romanization On' : 'Romanization Off');
+                    return;
+                }
                 x.classList.toggle('on');
                 x.setAttribute('aria-checked', x.classList.contains('on'));
                 return;
@@ -1235,27 +1350,37 @@
             closeTopLayerFromPop();
         });
 
-        // Observe desktop DOM #track-title / #cover-art so mobile stays synced with actual playing track
+        // Observe desktop DOM #track-title AND #cover-art src so mobile ALWAYS updates name & cover immediately
+        const syncFromDesktopDom = () => {
+            if (!state.active) return;
+            const t = document.getElementById('track-title')?.textContent?.trim();
+            const a = document.getElementById('track-artist')?.textContent?.trim();
+            const c = document.getElementById('cover-art')?.getAttribute('src');
+            if (t && t !== 'Song Title' && t !== 'Select a song') {
+                state.currentTrack = {
+                    videoId: window.__axioActiveTrack?.videoId || window._forceQueueSong?.videoId || '',
+                    title: t,
+                    artist: a || 'Unknown Artist',
+                    cover: (c && c !== 'default_cover.jpg') ? c : (window.__axioActiveTrack?.cover || state.currentTrack?.cover || 'default_cover.jpg')
+                };
+                renderMiniPlayer();
+                renderFullPlayer(false);
+            }
+        };
         const domTitleEl = document.getElementById('track-title');
         if (domTitleEl && !domTitleEl.dataset.mObs) {
             domTitleEl.dataset.mObs = '1';
-            const obs = new MutationObserver(() => {
-                if (!state.active) return;
-                const t = domTitleEl.textContent?.trim();
-                const a = document.getElementById('track-artist')?.textContent?.trim();
-                const c = document.getElementById('cover-art')?.getAttribute('src');
-                if (t && t !== 'Song Title' && t !== 'Select a song') {
-                    state.currentTrack = {
-                        videoId: window.__axioActiveTrack?.videoId || window._forceQueueSong?.videoId || '',
-                        title: t,
-                        artist: a || 'Unknown Artist',
-                        cover: c || state.currentTrack?.cover || 'default_cover.jpg'
-                    };
-                    renderMiniPlayer();
-                    renderFullPlayer(false);
-                }
-            });
-            obs.observe(domTitleEl, { childList: true, characterData: true, subtree: true });
+            new MutationObserver(syncFromDesktopDom).observe(domTitleEl, { childList: true, characterData: true, subtree: true });
+        }
+        const domArtistEl = document.getElementById('track-artist');
+        if (domArtistEl && !domArtistEl.dataset.mObs) {
+            domArtistEl.dataset.mObs = '1';
+            new MutationObserver(syncFromDesktopDom).observe(domArtistEl, { childList: true, characterData: true, subtree: true });
+        }
+        const domCoverEl = document.getElementById('cover-art');
+        if (domCoverEl && !domCoverEl.dataset.mObs) {
+            domCoverEl.dataset.mObs = '1';
+            new MutationObserver(syncFromDesktopDom).observe(domCoverEl, { attributes: true, attributeFilter: ['src'] });
         }
         if (sa) {
             sa.addEventListener('scroll', () => {
