@@ -260,29 +260,52 @@
         renderFullPlayer(false);
     }
 
+    function safeJson(key, fb) {
+        try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fb; } catch (e) { return fb; }
+    }
+
+    function shuffleArr(arr) {
+        const out = arr.slice();
+        for (let i = out.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [out[i], out[j]] = [out[j], out[i]];
+        }
+        return out;
+    }
+
     async function loadHomeData() {
         let feed = [];
+        let cacheFresh = false;
         try {
-            const rawCache = localStorage.getItem('axio_cached_home_v1');
-            if (rawCache) {
-                const parsed = JSON.parse(rawCache);
-                if (Array.isArray(parsed) && parsed.length) feed = parsed;
+            const parsed = safeJson('axio_cached_home_v1', null);
+            if (Array.isArray(parsed) && parsed.length) {
+                feed = parsed;
+            } else if (parsed && Array.isArray(parsed.feed) && parsed.feed.length) {
+                feed = parsed.feed;
+                cacheFresh = (Date.now() - (parsed.ts || 0)) < 1000 * 60 * 2;
             }
         } catch (e) {}
 
-        if (!feed.length) {
+        if (!cacheFresh || !feed.length) {
             try {
-                const tasteA = JSON.parse(localStorage.getItem('axio_taste_prefs') || '{}');
-                const tasteB = JSON.parse(localStorage.getItem('axio_taste_profile_v1') || '{}');
+                const tasteA = safeJson('axio_taste_prefs', {});
+                const tasteB = safeJson('axio_taste_profile_v1', {});
+                const hist = safeJson('music_history_full', []);
+                const histVids = Array.isArray(hist) ? hist.map(h => h && (h.videoId || h.id)).filter(Boolean).slice(0, 20) : [];
                 const artists = Array.isArray(tasteA.artists) && tasteA.artists.length ? tasteA.artists : (Array.isArray(tasteB.artists) ? tasteB.artists : []);
                 const genres = Array.isArray(tasteA.genres) && tasteA.genres.length ? tasteA.genres : (Array.isArray(tasteB.genres) ? tasteB.genres : []);
                 const params = new URLSearchParams();
+                if (histVids.length) params.set('history', histVids.join(','));
                 if (artists.length) params.set('taste_artists', artists.slice(0, 5).join(','));
                 if (genres.length) params.set('taste_genres', genres.slice(0, 4).join(','));
-                const res = await fetch(`/api/home${params.toString() ? '?' + params.toString() : ''}`);
+                params.set('refresh', 'true');
+                const res = await fetch(`/api/home?${params.toString()}`);
                 if (res.ok) {
                     const data = await res.json();
-                    if (Array.isArray(data.feed)) feed = data.feed;
+                    if (Array.isArray(data.feed) && data.feed.length) {
+                        feed = data.feed;
+                        try { localStorage.setItem('axio_cached_home_v1', JSON.stringify({ ts: Date.now(), feed })); } catch (e) {}
+                    }
                 }
             } catch (e) {}
         }
@@ -304,14 +327,14 @@
         });
 
         const pool = normalizeList([...allFeedSongs, ...FALLBACK_TRACKS]);
-        state.sections.quickPicks = (quick.length >= 6 ? quick : pool).slice(0, 14);
-        state.sections.pickedForNow = (picked.length >= 8 ? picked : pool.slice(4).concat(pool.slice(0, 4))).slice(0, 16);
+        state.sections.quickPicks = shuffleArr(quick.length >= 6 ? quick : pool).slice(0, 14);
+        state.sections.pickedForNow = shuffleArr(picked.length >= 8 ? picked : pool).slice(0, 16);
         state.sections.biggestHits = (hits.length >= 6 ? hits : pool.slice(2).concat(pool.slice(0, 2))).slice(0, 10);
         state.sections.newReleases = (releases.length >= 6 ? releases : pool.slice(6).concat(pool.slice(0, 6))).slice(0, 12);
 
         // Build Artists with real portrait cache + /api/artist/avatars
-        const followed = JSON.parse(localStorage.getItem('followedArtists') || '[]');
-        const history = JSON.parse(localStorage.getItem('music_history_full') || '[]');
+        const followed = safeJson('followedArtists', []);
+        const history = safeJson('music_history_full', []);
         let avatarCache = {};
         try { avatarCache = JSON.parse(localStorage.getItem('axio_artist_avatars_v1') || '{}'); } catch (e) {}
 

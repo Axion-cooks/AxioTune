@@ -7141,7 +7141,7 @@ function onPlayerStateChange(event) {
                         const cachedRaw = localStorage.getItem('axio_cached_home_v2');
                         if (cachedRaw) {
                             const cachedObj = JSON.parse(cachedRaw);
-                            if (cachedObj && Array.isArray(cachedObj.feed) && cachedObj.feed.length > 0 && (Date.now() - (cachedObj.ts || 0)) < 1000 * 60 * 30) {
+                            if (cachedObj && Array.isArray(cachedObj.feed) && cachedObj.feed.length > 0 && (Date.now() - (cachedObj.ts || 0)) < 1000 * 60 * 3) {
                                 paintedFromCache = renderHomeFeedData(cachedObj.feed);
                             }
                         }
