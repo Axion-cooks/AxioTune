@@ -12,9 +12,15 @@
 
   <p align="center">
     <a href="https://axiotune.onrender.com"><img src="https://img.shields.io/badge/Live_Demo-axiotune.onrender.com-2ea44f?style=flat-square&logo=render&logoColor=white" alt="Live Demo" /></a>
-    <a href="https://github.com/Axion-Builds/AxioTune"><img src="https://img.shields.io/github/stars/Axion-Builds/AxioTune?style=flat-square&logo=github&color=333" alt="GitHub Stars" /></a>
+    <a href="https://github.com/Axion-cooks/AxioTune/releases/latest"><img src="https://img.shields.io/badge/Download_APK-Android_Latest-0A84FF?style=flat-square&logo=android&logoColor=white" alt="Download Android APK" /></a>
+    <a href="https://github.com/Axion-cooks/AxioTune"><img src="https://img.shields.io/github/stars/Axion-cooks/AxioTune?style=flat-square&logo=github&color=333" alt="GitHub Stars" /></a>
     <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" /></a>
     <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/Backend-FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" /></a>
+  </p>
+
+  <p align="center">
+    <b>Android App:</b> <a href="apk/AxioTune-universal.apk"><code>apk/AxioTune-universal.apk</code></a> &bull;
+    <a href="https://github.com/Axion-cooks/AxioTune/releases/latest"><b>All APKs (arm64 / arm32 / universal) in Releases</b></a>
   </p>
 
   <p align="center">
