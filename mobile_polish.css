@@ -851,7 +851,7 @@
     }
     #m-ly-viewport #braccato-desktop-lyrics::-webkit-scrollbar { display: none; }
     #m-ly-viewport #braccato-desktop-lyrics .blyrics-container {
-        --blyrics-font-size: clamp(1.42rem, 6.2vw, 1.92rem) !important;
+        --blyrics-font-size: clamp(1.52rem, 6.6vw, 2.04rem) !important;
         --blyrics-line-height: 1.32 !important;
         --blyrics-translated-font-size: clamp(0.95rem, 3.8vw, 1.12rem) !important;
         --blyrics-scale: 1 !important;
