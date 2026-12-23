@@ -216,6 +216,10 @@
     function closeTopLayerFromPop() {
         if ($('m-mn')?.classList.contains('on')) { closeModals(); return true; }
         if ($('m-qs')?.classList.contains('on')) { $('m-qs').classList.remove('on'); $('m-sc').classList.remove('on'); return true; }
+        if (window.__axioDotsPlayer && typeof window.__axioDotsPlayer.isOpen === 'function' && window.__axioDotsPlayer.isOpen()) {
+            window.__axioDotsPlayer.close();
+            return true;
+        }
         if (state.lyricsOpen && $('m-ly')?.classList.contains('on')) {
             state.lyricsOpen = false;
             $('m-pl')?.classList.remove('lyrics-active');
@@ -695,6 +699,7 @@
                     <div id="m-pl-ar" class="m-pl-title-fade" style="font-size:17px;line-height:23px;color:rgba(255,255,255,0.68);">${esc(track.artist)}</div>
                 </div>
                 <button class="m-pl-like${liked ? ' liked' : ''}" id="m-pl-like" data-a="lk" aria-label="${liked ? 'Unlike' : 'Like'}">${ic('heart', 18, 2, liked)}</button>
+                <button class="m-pl-dots-open" id="m-pl-dots-btn" data-a="dots" aria-label="Open Dots player" title="Dots View"><span class="m-pl-dots-open-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg></span></button>
                 <button class="m-ib" aria-label="More" data-mk="${esc(key)}" style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,0.14);backdrop-filter:blur(12px);">${ic('more', 19)}</button>
             </div>
             <div class="m-bar-wrap" id="m-bar-wrap">
@@ -1231,6 +1236,10 @@
                     if (typeof window.toggleLike === 'function') window.toggleLike(cur);
                     else if (typeof window.toggleLikeFromLib === 'function') window.toggleLikeFromLib(cur.videoId || '', encodeURIComponent(cur.title), cur.artist);
                     setTimeout(() => { renderFullPlayer(false); renderLibrary(); }, 180);
+                } else if (a === 'dots') {
+                    if (window.__axioDotsPlayer && typeof window.__axioDotsPlayer.open === 'function') {
+                        window.__axioDotsPlayer.open();
+                    }
                 } else if (a === 'cl') {
                     $('m-pl').classList.remove('on');
                     $('m-pl').classList.remove('lyrics-active');
@@ -1622,6 +1631,39 @@
         window.addEventListener('axio:queuechange', () => {
             if (state.active && $('m-qs')?.classList.contains('on')) renderQueueSheet();
         });
+
+        window.__axioMobileBridge = {
+            getTrack: () => getCurrentTrack(),
+            isLiked: () => isTrackLiked(getCurrentTrack()),
+            getShuffle: () => state.shuffle,
+            getRepeatMode: () => state.repeatMode,
+            openMore: () => openContextMenu(getCurrentTrack()),
+            openQueue: () => {
+                renderQueueSheet();
+                $('m-qs')?.classList.add('on');
+                $('m-sc')?.classList.add('on');
+                pushNavState('qs');
+            },
+            openLyrics: () => {
+                if (!state.lyricsOpen) {
+                    state.lyricsOpen = true;
+                    toggleLyricsWithFlip(true);
+                    pushNavState('ly');
+                }
+            },
+            syncFromExternal: () => {
+                const isShuf = document.getElementById('player-shuffle-btn')?.classList.contains('active');
+                if (typeof isShuf === 'boolean') state.shuffle = isShuf;
+                const pcRep = document.getElementById('player-repeat-btn');
+                if (pcRep) state.repeatMode = pcRep.classList.contains('repeat-one') ? 2 : pcRep.classList.contains('active') ? 1 : 0;
+                const shEl = $('m-pl')?.querySelector('[data-a="sh"]');
+                const rpEl = $('m-pl')?.querySelector('[data-a="rp"]');
+                if (shEl) shEl.classList.toggle('is-active', !!state.shuffle);
+                if (rpEl) rpEl.classList.toggle('is-active', state.repeatMode > 0);
+                renderFullPlayer(false);
+                renderMiniPlayer();
+            }
+        };
     }
 
     async function activateMobileV2() {
