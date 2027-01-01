@@ -7,7 +7,7 @@
   A simple, fast music app for Android and the web.
 
   <p>
-    <a href="https://github.com/Axion-cooks/AxioTune/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v2.2.3-0A84FF?style=flat-square&logo=android&logoColor=white" alt="Download Android APK" /></a>
+    <a href="https://github.com/Axion-cooks/AxioTune/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v2.3.0-0A84FF?style=flat-square&logo=android&logoColor=white" alt="Download Android APK" /></a>
     <a href="https://axiotune.onrender.com"><img src="https://img.shields.io/badge/Web_App-Live-2ea44f?style=flat-square&logo=render&logoColor=white" alt="Open Web App" /></a>
     <a href="android/README.md"><img src="https://img.shields.io/badge/Docs-Android-333333?style=flat-square" alt="Android Docs" /></a>
   </p>
@@ -24,7 +24,7 @@
 
 About **3.6 MB**. Works on Android 7.0 and up. Streams directly from YouTube Music with synced word-by-word lyrics, offline downloads, glass effects, and smooth animations.
 
-**[Download latest APK (v2.2.3)](https://github.com/Axion-cooks/AxioTune/releases/latest)** · [Universal APK](apk/AxioTune-universal.apk) · [Android Docs](android/README.md)
+**[Download latest APK (v2.3.0)](https://github.com/Axion-cooks/AxioTune/releases/latest)** · [Universal APK](apk/AxioTune-universal.apk) · [Android Docs](android/README.md)
 
 <table>
   <tr>
@@ -36,11 +36,12 @@ About **3.6 MB**. Works on Android 7.0 and up. Streams directly from YouTube Mus
   </tr>
 </table>
 
-**Latest changes (`v2.2.3`)**
-- Fixed a bug where tapping a song could sometimes play another track.
-- Made the whole app noticeably smoother while scrolling and browsing.
-- Improved Home recommendations so YouTube Music's own picks stay on top.
-- Refined both **Frosted** and **Liquid** glass styles (`v2.2.2`).
+**Latest changes (`v2.3.0`)**
+- Import playlists from Spotify, Apple Music, SoundCloud, and YouTube Music links, plus CSV / song list files.
+- Fixed a bug where tapping a song could sometimes play another track (`v2.2.3`).
+- Made scrolling and browsing much smoother (`v2.2.3`).
+- Improved Home recommendations so YouTube Music's own picks stay on top (`v2.2.3`).
+- Refined **Frosted** and **Liquid** glass styles (`v2.2.2`).
 
 ---
 
