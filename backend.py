@@ -1300,48 +1300,149 @@ def _find_playlist_panel(obj):
     return None
 
 
+_GUEST_YTMUSIC = None
+_GUEST_YTMUSIC_LOCK = threading.Lock()
+_NEXT_COOLDOWNS = {"auth": 0.0, "guest": 0.0, "ios": 0.0}
+_NEXT_COOLDOWN_SECS = 60.0
+_SKIP_PLAYLIST_TITLE_RE = re.compile(
+    r'\b(discography|full album|full mixtape|instrumentals?|karaoke|8d|slowed|reverb|setlist|tour|leaks?|ai album|in order|every song|all songs|only)\b',
+    re.I,
+)
+
+
+def _get_guest_ytmusic():
+    """Lazily initialize an unauthenticated guest YTMusic client so stale auth cookies
+    never permanently kill radio/Up Next recommendations."""
+    global _GUEST_YTMUSIC
+    if _GUEST_YTMUSIC is None:
+        with _GUEST_YTMUSIC_LOCK:
+            if _GUEST_YTMUSIC is None:
+                guest = YTMusic(language='en', location='IN')
+                configure_ytmusic_timeout(guest, 8.0)
+                _GUEST_YTMUSIC = guest
+    return _GUEST_YTMUSIC
+
+
+def _extract_panel_tracks(contents):
+    """Parse playlistPanelRenderer contents with a raw fallback if ytmusicapi parser fails."""
+    if not contents:
+        return []
+    if parse_watch_playlist is not None:
+        try:
+            parsed = parse_watch_playlist(contents)
+            out = [p for p in (_parse_wp_track(t) for t in (parsed or [])) if p]
+            if out:
+                return out
+        except Exception as pe:
+            print(f"[recs] parse_watch_playlist fallback: {type(pe).__name__}: {pe}")
+
+    out = []
+    for c in contents:
+        vr = (c or {}).get('playlistPanelVideoRenderer') if isinstance(c, dict) else None
+        if not vr:
+            continue
+        runs_t = (vr.get('title') or {}).get('runs') or [{}]
+        runs_a = (vr.get('longBylineText') or vr.get('shortBylineText') or {}).get('runs') or []
+        artist_items = []
+        for r in runs_a:
+            txt = (r.get('text') or '').strip()
+            if not txt or txt in ('•', ',', '&', 'and'):
+                continue
+            if txt.endswith('views') or txt.endswith('plays') or re.match(r'^\d{4}$', txt):
+                break
+            if re.match(r'^\d+:\d+$', txt):
+                break
+            if r.get('navigationEndpoint'):
+                artist_items.append({'name': txt})
+            elif not artist_items:
+                artist_items.append({'name': txt})
+        thumbs = (vr.get('thumbnail') or {}).get('thumbnails') or []
+        vtype = (
+            vr.get('navigationEndpoint', {})
+            .get('watchEndpoint', {})
+            .get('watchEndpointMusicSupportedConfigs', {})
+            .get('watchEndpointMusicConfig', {})
+            .get('musicVideoType')
+        )
+        p = _parse_wp_track({
+            'videoId': vr.get('videoId'),
+            'title': runs_t[0].get('text', ''),
+            'artists': artist_items,
+            'thumbnail': thumbs,
+            'videoType': vtype,
+        })
+        if p:
+            out.append(p)
+    return out
+
+
+def _extract_collab_artists(title: str = "", artist: str = "") -> List[str]:
+    """Extract primary + featured/collaborating artist names without duplicates."""
+    names, seen = [], set()
+    def _push(raw: str):
+        cleaned = _squash(raw)
+        if not cleaned or cleaned in ('unknown', 'unknown artist', 'various artists'):
+            return
+        if cleaned not in seen:
+            seen.add(cleaned)
+            names.append(re.sub(r'\s+', ' ', raw).strip())
+
+    for part in re.split(r',|&|\bfeat\.?\b|\bft\.?\b|\bx\b|×', artist or ''):
+        if part and part.strip():
+            _push(part)
+    for m in re.finditer(r'(?:feat\.?|ft\.?)\s+([^)\]]+)', title or '', re.I):
+        for part in re.split(r',|&|\band\b', m.group(1)):
+            if part and part.strip():
+                _push(part)
+    return names
+
+
 def _ios_radio_sync(video_id: str):
-    for pid in ('', 'RDAMVM' + video_id):
+    if time.time() < _NEXT_COOLDOWNS["ios"]:
+        return []
+    had_error = False
+    for pid in ('RDAMVM' + video_id, ''):
         try:
             body = {
                 'context': {'client': {'clientName': 'IOS_MUSIC', 'clientVersion': '6.41.0',
                                        'deviceMake': 'Apple', 'deviceModel': 'iPhone16,2',
                                        'gl': 'IN', 'hl': 'en'}},
-                'videoId': video_id, 'playlistId': pid,
-                'isAudioOnly': True, 'enablePersistentPlaylistPanel': True, 'params': 'wAEB',
+                'videoId': video_id,
+                'isAudioOnly': True, 'enablePersistentPlaylistPanel': True,
             }
-            r = RADIO_SESSION.post('https://www.youtube.com/youtubei/v1/next', json=body, timeout=5)
+            if pid:
+                body['playlistId'] = pid
+                body['params'] = 'wAEB'
+            r = RADIO_SESSION.post('https://www.youtube.com/youtubei/v1/next', json=body, timeout=4.5)
             if r.status_code != 200:
+                print(f"[recs] ios next HTTP {r.status_code} ({video_id}, pid={pid!r})")
+                had_error = True
                 continue
             panel = _find_playlist_panel(r.json())
-            out = []
-            for c in (panel or {}).get('contents', []):
-                vr = c.get('playlistPanelVideoRenderer')
-                if not vr:
-                    continue
-                runs_t = (vr.get('title') or {}).get('runs') or [{}]
-                runs_a = (vr.get('shortBylineText') or {}).get('runs') or [{}]
-                thumbs = (vr.get('thumbnail') or {}).get('thumbnails') or []
-                name = runs_a[0].get('text', '')
-                item = {'videoId': vr.get('videoId'), 'title': runs_t[0].get('text', ''),
-                        'artists': [{'name': name}] if name else [], 'thumbnail': thumbs,
-                        'videoType': (vr.get('navigationEndpoint', {}).get('watchEndpoint', {})
-                                      .get('watchEndpointMusicSupportedConfigs', {})
-                                      .get('watchEndpointMusicConfig', {}).get('musicVideoType'))}
-                p = _parse_wp_track(item)
-                if p:
-                    out.append(p)
+            out = _extract_panel_tracks((panel or {}).get('contents', []))
             if len(out) > 5:
                 return out
-        except Exception:
-            continue
+        except Exception as e:
+            had_error = True
+            print(f"[recs] ios next failed ({video_id}, pid={pid!r}): {type(e).__name__}: {e}")
+    if had_error:
+        _NEXT_COOLDOWNS["ios"] = time.time() + _NEXT_COOLDOWN_SECS
     return []
 
 
-def _direct_ytmusic_radio_sync(video_id: str):
-    """Directly query YouTube Music Next API to get genuine Up Next / Radio queue,
-    bypassing ytmusicapi's broken tab-parsers that crash on missing endpoints."""
+def _direct_ytmusic_radio_sync(video_id: str, use_guest: bool = False):
+    """Directly query YouTube Music Next API to get genuine Up Next / Radio queue.
+    Returns (tracks, had_transport_error)."""
+    label = "guest" if use_guest else "auth"
+    if time.time() < _NEXT_COOLDOWNS[label]:
+        return [], True
+
+    client = _get_guest_ytmusic() if use_guest else ytmusic
+    if client is None:
+        return [], True
+
     tracks = []
+    had_error = False
     for pid in (f"RDAMVM{video_id}", ""):
         body = {
             "enablePersistentPlaylistPanel": True,
@@ -1353,145 +1454,263 @@ def _direct_ytmusic_radio_sync(video_id: str):
             body["playlistId"] = pid
             body["params"] = "wAEB"
         try:
-            resp = ytmusic._send_request("next", body)
-            watchNextRenderer = nav(
-                resp,
-                [
-                    "contents",
-                    "singleColumnMusicWatchNextResultsRenderer",
-                    "tabbedRenderer",
-                    "watchNextTabbedResultsRenderer",
-                ],
-                True
-            )
-            if not watchNextRenderer:
+            resp = client._send_request("next", body)
+            if nav is not None:
+                watch_next = nav(
+                    resp,
+                    [
+                        "contents",
+                        "singleColumnMusicWatchNextResultsRenderer",
+                        "tabbedRenderer",
+                        "watchNextTabbedResultsRenderer",
+                    ],
+                    True,
+                )
+            else:
+                watch_next = (
+                    (resp or {})
+                    .get("contents", {})
+                    .get("singleColumnMusicWatchNextResultsRenderer", {})
+                    .get("tabbedRenderer", {})
+                    .get("watchNextTabbedResultsRenderer")
+                )
+            if not watch_next:
                 continue
 
-            tabs = watchNextRenderer.get("tabs", [])
-            for tab in tabs:
+            for tab in watch_next.get("tabs", []):
                 content = tab.get("tabRenderer", {}).get("content", {})
                 mq = content.get("musicQueueRenderer", {})
                 panel = mq.get("content", {}).get("playlistPanelRenderer")
                 if panel and "contents" in panel:
-                    parsed = parse_watch_playlist(panel["contents"])
-                    clean_parsed = [p for p in (_parse_wp_track(t) for t in parsed) if p]
+                    clean_parsed = _extract_panel_tracks(panel["contents"])
                     if len(clean_parsed) > len(tracks):
                         tracks = clean_parsed
             if len(tracks) > 5:
-                return tracks
-        except Exception:
-            continue
-    return tracks
+                return tracks, False
+        except Exception as e:
+            had_error = True
+            print(f"[recs] direct next ({label}, pid={pid!r}) failed ({video_id}): {type(e).__name__}: {e}")
+    if had_error and not tracks:
+        _NEXT_COOLDOWNS[label] = time.time() + _NEXT_COOLDOWN_SECS
+    return tracks, had_error
 
 
 async def _fetch_radio(video_id: str, title: str = "", artist: str = ""):
-    """YouTube Music genuine 'Up next' / radio engine with multi-tier fallback."""
-    # 1) Direct Innertube Next endpoint (Reliable, fast, genuine YTM queue order)
+    """YouTube Music genuine 'Up next' / radio engine with guest fallback and NO same-artist search dump."""
+    is_authed = os.path.exists(AUTH_FILE) and getattr(ytmusic, "auth_type", None) is not None and str(getattr(ytmusic, "auth_type", "")) != "AuthType.NONE"
+
+    # 1) Direct Innertube Next endpoint (authenticated first if logged in)
     if video_id:
         try:
-            tracks = await asyncio.wait_for(asyncio.to_thread(_direct_ytmusic_radio_sync, video_id), timeout=6.0)
+            tracks, had_err = await asyncio.wait_for(
+                asyncio.to_thread(_direct_ytmusic_radio_sync, video_id, not is_authed), timeout=5.0
+            )
             if len(tracks) > 5:
-                return tracks, "ytmusic_direct"
+                return tracks, "ytmusic_direct" if is_authed else "ytmusic_guest"
         except Exception as e:
-            print(f"[recs] direct next failed ({video_id}): {e!r}")
+            print(f"[recs] direct next timeout/error ({video_id}): {e!r}")
+            had_err = True
 
-    # 2) If video_id was an unofficial/re-upload or video without direct radio, resolve official song ID
-    if title or artist:
-        try:
-            search_q = f"{title} {artist}".strip()
-            found = await asyncio.wait_for(asyncio.to_thread(ytmusic.search, search_q, filter="songs", limit=2), timeout=4.0)
-            for item in found or []:
-                alt_vid = item.get("videoId")
-                if alt_vid and alt_vid != video_id:
-                    alt_tracks = await asyncio.wait_for(asyncio.to_thread(_direct_ytmusic_radio_sync, alt_vid), timeout=5.0)
-                    if len(alt_tracks) > 5:
-                        return alt_tracks, "ytmusic_resolved_radio"
-        except Exception as e:
-            print(f"[recs] search-resolved radio failed: {e!r}")
+        # 1b) If authenticated /next failed (e.g. stale cookies / JSONDecodeError), retry cleanly as Guest
+        if is_authed:
+            try:
+                guest_tracks, _ = await asyncio.wait_for(
+                    asyncio.to_thread(_direct_ytmusic_radio_sync, video_id, True), timeout=5.0
+                )
+                if len(guest_tracks) > 5:
+                    return guest_tracks, "ytmusic_guest"
+            except Exception as e:
+                print(f"[recs] guest next failed ({video_id}): {e!r}")
 
-    # 3) IOS_MUSIC client fallback
-    if video_id:
+        # 2) IOS_MUSIC client fallback for the exact videoId
         try:
-            tracks = await asyncio.wait_for(asyncio.to_thread(_ios_radio_sync, video_id), timeout=5.0)
-            if len(tracks) > 5:
-                return tracks, "ios"
+            ios_tracks = await asyncio.wait_for(asyncio.to_thread(_ios_radio_sync, video_id), timeout=4.5)
+            if len(ios_tracks) > 5:
+                return ios_tracks, "ios"
         except Exception as e:
             print(f"[recs] ios radio failed ({video_id}): {e!r}")
 
-    # 4) Curated artist query fallback (genuine songs from same artist/vibe, never random junk)
-    if artist or title:
+    # 3) If video_id was empty/unofficial/re-upload AND /next is not globally in cooldown, resolve official song ID
+    next_available = (time.time() >= _NEXT_COOLDOWNS["guest"]) or (is_authed and time.time() >= _NEXT_COOLDOWNS["auth"])
+    if next_available and (title or artist):
         try:
-            query = f"{artist} songs" if artist else f"{title} songs"
-            found_songs = await asyncio.wait_for(asyncio.to_thread(ytmusic.search, query, filter="songs", limit=25), timeout=5.0)
-            parsed_songs = [p for p in (_parse_wp_track(t) for t in found_songs) if p]
-            if len(parsed_songs) > 3:
-                return parsed_songs, "ytmusic_artist_search"
+            search_q = f"{title} {artist}".strip()
+            seed_norm = _norm_title(title, _extract_collab_artists(title, artist)) if title else ""
+            found = await asyncio.wait_for(asyncio.to_thread(ytmusic.search, search_q, filter="songs", limit=3), timeout=4.0)
+            for item in found or []:
+                alt_vid = item.get("videoId")
+                if not alt_vid or alt_vid == video_id:
+                    continue
+                if seed_norm:
+                    item_artists = [a.get("name", "") for a in (item.get("artists") or [])]
+                    if _norm_title(item.get("title", ""), item_artists) != seed_norm:
+                        continue
+                use_guest = (not is_authed) or (time.time() < _NEXT_COOLDOWNS["auth"])
+                alt_tracks, _ = await asyncio.wait_for(
+                    asyncio.to_thread(_direct_ytmusic_radio_sync, alt_vid, use_guest), timeout=4.5
+                )
+                if len(alt_tracks) > 5:
+                    return alt_tracks, "ytmusic_resolved_radio"
         except Exception as e:
-            print(f"[recs] artist search fallback failed: {e!r}")
+            print(f"[recs] search-resolved radio failed: {e!r}")
 
     return [], "none"
 
 
-async def _artist_graph(artist: str):
-    """Last resort: playing artist + related artists, round-robin mix (pairs me grouped nahi)."""
-    name = (re.split(r',|&|feat\.?|ft\.?', artist or '')[0]).strip()
-    if not name:
+async def _playlist_mix_fallback(title: str = "", artist: str = ""):
+    """Find a diverse community/editorial radio playlist when /next is blocked."""
+    primary_artist = (_extract_collab_artists(title, artist) or [""])[0]
+    queries = []
+    if title and primary_artist:
+        queries.append(f"{title} {primary_artist} radio")
+    if primary_artist:
+        queries.append(f"{primary_artist} mix radio")
+    if not queries:
         return []
-    try:
-        found = await asyncio.to_thread(ytmusic.search, name, filter="artists", limit=1)
-        if not found or not found[0].get('browseId'):
-            # Fallback to direct song search for artist
-            songs_res = await asyncio.to_thread(ytmusic.search, f"{name} songs", filter="songs", limit=15)
-            return [p for p in (_parse_wp_track(t) for t in songs_res) if p]
-        
+
+    seen_bids = set()
+    best_tracks, best_artists = [], 0
+    for q in queries:
         try:
-            a_data = await asyncio.to_thread(ytmusic.get_artist, found[0]['browseId'])
-        except Exception:
-            # If get_artist parser fails, use songs search
-            songs_res = await asyncio.to_thread(ytmusic.search, f"{name} songs", filter="songs", limit=15)
-            return [p for p in (_parse_wp_track(t) for t in songs_res) if p]
+            pls = await asyncio.wait_for(
+                asyncio.to_thread(ytmusic.search, q, filter="playlists", limit=6), timeout=4.0
+            )
+        except Exception as e:
+            print(f"[recs] playlist mix search failed ({q!r}): {e!r}")
+            continue
+
+        for p in (pls or []):
+            bid = p.get('browseId')
+            ptitle = (p.get('title') or '').strip()
+            if not bid or bid in seen_bids:
+                continue
+            seen_bids.add(bid)
+            if _SKIP_PLAYLIST_TITLE_RE.search(ptitle):
+                continue
+            # Prefer playlists that clearly represent a radio/mix/multi-artist vibe
+            low_title = ptitle.lower()
+            low_artist = primary_artist.lower()
+            if low_artist and low_title in (low_artist, f"best of {low_artist}", f"{low_artist} hits"):
+                continue
+            try:
+                pl_data = await asyncio.wait_for(
+                    asyncio.to_thread(ytmusic.get_playlist, bid, limit=40), timeout=4.5
+                )
+                parsed = [x for x in (_parse_wp_track(t) for t in (pl_data or {}).get('tracks', [])) if x]
+                distinct_artists = len({_first_artist(x['artist']) for x in parsed if _first_artist(x['artist'])})
+                if distinct_artists >= 5:
+                    return parsed
+                if distinct_artists > best_artists:
+                    best_tracks, best_artists = parsed, distinct_artists
+            except Exception as e:
+                print(f"[recs] playlist mix fetch failed ({bid}): {e!r}")
+                continue
+    return best_tracks if best_artists >= 3 else []
+
+
+async def _artist_graph(artist: str, seed_title: str = ""):
+    """Similar-artist fallback: related artists + featured collaborators, round-robin mixed.
+    Never dumps 20 tracks of the same seed artist."""
+    collab_names = _extract_collab_artists(seed_title, artist)
+    if not collab_names:
+        return []
+    primary_name = collab_names[0]
+    featured_names = collab_names[1:3]
+
+    try:
+        found = await asyncio.wait_for(
+            asyncio.to_thread(ytmusic.search, primary_name, filter="artists", limit=1), timeout=4.0
+        )
+        if not found or not found[0].get('browseId'):
+            return []
+
+        a_data = await asyncio.wait_for(
+            asyncio.to_thread(ytmusic.get_artist, found[0]['browseId']), timeout=4.5
+        )
 
         def songs_of(data, who, n):
             out = []
             for s in (data.get('songs') or {}).get('results', [])[:n]:
-                p = _parse_wp_track({'videoId': s.get('videoId'), 'title': s.get('title'),
-                                     'artists': [{'name': who}], 'thumbnail': s.get('thumbnails')})
+                real_artists = [a for a in (s.get('artists') or []) if a.get('name')]
+                if not real_artists and who:
+                    real_artists = [{'name': who}]
+                p = _parse_wp_track({
+                    'videoId': s.get('videoId'),
+                    'title': s.get('title'),
+                    'artists': real_artists,
+                    'thumbnail': s.get('thumbnails'),
+                    'videoType': s.get('videoType') or 'MUSIC_VIDEO_TYPE_ATV',
+                })
                 if p:
                     out.append(p)
             return out
 
-        async def rel(item):
+        async def fetch_related(browse_id: str, fallback_name: str):
             try:
                 info = await asyncio.wait_for(
-                    asyncio.to_thread(ytmusic.get_artist, item['browseId']), timeout=5.0)
-                return songs_of(info, item.get('title', ''), 2)
+                    asyncio.to_thread(ytmusic.get_artist, browse_id), timeout=4.0
+                )
+                return songs_of(info, fallback_name, 3)
             except Exception:
                 return []
 
-        related = (a_data.get('related') or {}).get('results', [])[:8]
-        lists = [songs_of(a_data, name, 3)] + list(
-            await asyncio.gather(*[rel(r) for r in related if r.get('browseId')]))
+        async def fetch_by_name(who: str):
+            try:
+                hit = await asyncio.wait_for(
+                    asyncio.to_thread(ytmusic.search, who, filter="artists", limit=1), timeout=3.5
+                )
+                if hit and hit[0].get('browseId'):
+                    return await fetch_related(hit[0]['browseId'], who)
+            except Exception:
+                pass
+            return []
+
+        seed_low = _squash(primary_name)
+        seen_bids = {found[0]['browseId']}
+        related = []
+        for r in (a_data.get('related') or {}).get('results', []):
+            bid = r.get('browseId')
+            if not bid or bid in seen_bids:
+                continue
+            if _squash(r.get('title', '')) == seed_low:
+                continue
+            seen_bids.add(bid)
+            related.append(r)
+            if len(related) >= 9:
+                break
+
+        tasks = [fetch_by_name(fn) for fn in featured_names]
+        tasks += [fetch_related(r['browseId'], r.get('title', '')) for r in related]
+        rel_lists = list(await asyncio.gather(*tasks))
+        rel_lists = [lst for lst in rel_lists if lst]
+
+        # Interleave related & featured artists FIRST, tucking only 2 seed-artist tracks in later
+        seed_songs = songs_of(a_data, primary_name, 2)
+        if not rel_lists:
+            return []
+        lists = rel_lists + ([seed_songs] if seed_songs else [])
         mixed = []
         for group in zip_longest(*lists):
             mixed += [x for x in group if x]
         return mixed
     except Exception as e:
-        print(f"[recs] artist_graph FAILED: {e!r}")
+        print(f"[recs] artist_graph FAILED: {type(e).__name__}: {e}")
         return []
 
 
-def _clean_queue(tracks, seed_vid, seed_title, seed_artist, limit=50):
-    """YouTube ka order same rakhta hai, bas duplicates (audio vs music-video) hatata hai."""
-    seed_artists = [seed_artist] if seed_artist else []
+def _clean_queue(tracks, seed_vid, seed_title, seed_artist, limit=50, is_fallback=False):
+    """Deduplicate (audio vs video) and prevent same-artist flooding/clustering."""
+    seed_artists = _extract_collab_artists(seed_title, seed_artist)
+    seed_primary = _first_artist(seed_artists[0]) if seed_artists else _first_artist(seed_artist)
     seen_ids = {seed_vid} if seed_vid else set()
-    seed_keys = set()                      # playing gaane ka koi bhi dusra version na aaye
+    seed_keys = set()
     if seed_title:
         seed_keys.add(_norm_title(seed_title, seed_artists))
     for t in tracks:
         if t['videoId'] == seed_vid:
             seed_keys.add(_norm_title(t['title'], t['all_artists']))
 
-    out, index = [], {}
+    deduped, index = [], {}
     for t in tracks:
         vid = t['videoId']
         if vid in seen_ids:
@@ -1500,17 +1719,64 @@ def _clean_queue(tracks, seed_vid, seed_title, seed_artist, limit=50):
         if tkey in seed_keys:
             continue
         key = (tkey, _first_artist(t['artist']))
-        if key in index:                   # same gaana dobara: audio version ko prefer karo
+        if key in index:
             i = index[key]
-            if t['atv'] and not out[i]['atv']:
-                out[i] = t
+            if t['atv'] and not deduped[i]['atv']:
+                deduped[i] = t
                 seen_ids.add(vid)
             continue
-        index[key] = len(out)
+        index[key] = len(deduped)
         seen_ids.add(vid)
+        deduped.append(t)
+
+    # Diversity pass: avoid back-to-back same primary artist & cap same-artist density
+    out, deferred = [], []
+    counts = {}
+    last_primary = ""
+    for t in deduped:
+        p = _first_artist(t['artist'])
+        cnt = counts.get(p, 0) if p else 0
+        pos = len(out)
+        if p and p == last_primary:
+            deferred.append(t)
+            continue
+        if is_fallback:
+            if p and p == seed_primary and (pos < 6 and cnt >= 1 or cnt >= 2):
+                deferred.append(t)
+                continue
+            if p and cnt >= 2:
+                deferred.append(t)
+                continue
+        else:
+            if p and p == seed_primary and ((pos < 3 and cnt >= 1) or (pos < 12 and cnt >= 2) or cnt >= 3):
+                deferred.append(t)
+                continue
+            if p and ((pos < 12 and cnt >= 2) or cnt >= 4):
+                deferred.append(t)
+                continue
         out.append(t)
+        if p:
+            counts[p] = cnt + 1
+            last_primary = p
         if len(out) >= limit:
             break
+
+    # Only backfill from deferred if queue is genuinely short (< 10), keeping anti-consecutive
+    if len(out) < 10 and deferred:
+        for t in deferred:
+            p = _first_artist(t['artist'])
+            if p and p == last_primary:
+                continue
+            cnt = counts.get(p, 0) if p else 0
+            if is_fallback and p and cnt >= 3:
+                continue
+            out.append(t)
+            if p:
+                counts[p] = cnt + 1
+                last_primary = p
+            if len(out) >= min(limit, 10):
+                break
+
     return [{'title': t['title'], 'artist': t['artist'],
              'cover': t['cover'] or f"https://i.ytimg.com/vi/{t['videoId']}/hqdefault.jpg",
              'videoId': t['videoId']} for t in out]
@@ -1527,19 +1793,28 @@ async def get_recommendations(videoId: str = "", title: str = "", artist: str = 
         if not refresh and cache_key in API_CACHE and (now - API_CACHE[cache_key]['time']) < 120:
             return API_CACHE[cache_key]['data']
 
-        tracks, source = ([], "none")
-        if videoId or title or artist:
-            tracks, source = await _fetch_radio(videoId, title, artist)
-        recs = _clean_queue(tracks, videoId, title, artist, limit=50)
+        tracks, source = await _fetch_radio(videoId, title, artist)
+        is_fallback = False
+        recs = _clean_queue(tracks, videoId, title, artist, limit=50, is_fallback=False)
 
-        if len(recs) < 5:                  # radio fail hua -> artist graph
-            graph = await _artist_graph(artist)
-            recs = _clean_queue(tracks + graph, videoId, title, artist, limit=50)
-            source += "+artist_graph"
+        if len(recs) < 5:
+            is_fallback = True
+            graph = await _artist_graph(artist, seed_title=title)
+            combined = list(tracks) + list(graph)
+            if graph:
+                source = f"{source}+artist_graph" if source != "none" else "artist_graph"
+            recs = _clean_queue(combined, videoId, title, artist, limit=50, is_fallback=True)
+
+            if len(recs) < 12:
+                mix_tracks = await _playlist_mix_fallback(title, artist)
+                if mix_tracks:
+                    combined += mix_tracks
+                    source = f"{source}+playlist_mix" if source != "none" else "playlist_mix"
+                    recs = _clean_queue(combined, videoId, title, artist, limit=50, is_fallback=True)
 
         print(f"[recs] {videoId or title}: {len(recs)} tracks via {source}")
         res = {"status": "success", "recommendations": recs, "source": source}
-        if recs and "artist_graph" not in source:      # fallback result cache nahi karte
+        if recs and not is_fallback:
             API_CACHE[cache_key] = {'time': time.time(), 'data': res}
         return res
     except Exception as e:
@@ -1551,6 +1826,7 @@ def debug_recs(videoId: str = "d349wN8Z81M"):
     report = {
         "has_auth_file": os.path.exists(AUTH_FILE),
         "auth_type": str(getattr(ytmusic, "auth_type", "None")),
+        "cooldowns": {k: round(max(0.0, v - time.time()), 1) for k, v in _NEXT_COOLDOWNS.items()},
         "errors": {}
     }
     if os.path.exists(AUTH_FILE):
@@ -1562,7 +1838,19 @@ def debug_recs(videoId: str = "d349wN8Z81M"):
                 report["headers_keys"] = list(d.keys())
         except Exception as e:
             report["auth_file_read_error"] = str(e)
-            
+
+    try:
+        t, err = _direct_ytmusic_radio_sync(videoId, use_guest=False)
+        report["auth_direct"] = {"tracks": len(t), "had_error": err}
+    except Exception as e:
+        report["errors"]["auth_direct"] = f"{type(e).__name__}: {e}"
+
+    try:
+        t, err = _direct_ytmusic_radio_sync(videoId, use_guest=True)
+        report["guest_direct"] = {"tracks": len(t), "had_error": err}
+    except Exception as e:
+        report["errors"]["guest_direct"] = f"{type(e).__name__}: {e}"
+
     try:
         res = ytmusic.get_watch_playlist(videoId=videoId, limit=10)
         report["wp_no_radio"] = {"tracks": len(res.get("tracks", []))}

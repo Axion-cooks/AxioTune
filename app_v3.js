@@ -4355,15 +4355,8 @@ function onPlayerStateChange(event) {
                     }
                 }
 
-                // Official YouTube Music Radio queue fetch
-                let recs = await fetchRecs(vid, title, artist);
-                if (myToken !== queuePopulationToken) return;
-
-                if (!recs || recs.length === 0) {
-                    if (title || artist) {
-                        recs = await fetchRecs('', title, artist);
-                    }
-                }
+                // Official YouTube Music Radio queue fetch (backend handles all fallback tiers internally)
+                const recs = await fetchRecs(vid, title, artist);
                 if (myToken !== queuePopulationToken) return;
 
                 if (recs && recs.length > 0) {
@@ -5955,8 +5948,8 @@ function onPlayerStateChange(event) {
                 nextBtn.disabled = false;
                 prevBtn.disabled = false;
                 
-                // Ensure recommendations are loaded if not already filled (honor Autoplay setting)
-                if (queueList.length <= 1 && (!appSettings || appSettings.autoplay !== false)) {
+                // Ensure recommendations are loaded if not already filled or in flight (honor Autoplay setting)
+                if (!window._isQueueLoading && queueList.length <= 1 && (!appSettings || appSettings.autoplay !== false)) {
                     populateQueue(songData.videoId || songData.id || currentVideoId, true, songData.title, songData.uploader || songData.artist || '');
                 }
 
