@@ -73,7 +73,7 @@ Runs in the browser with synced lyrics, adaptive backgrounds, queue controls, an
   </a>
 </p>
 
-### Connect YouTube Music on Web (Optional)
+### First-Time Web Setup
 1. Open the web app and find the green pill.
 2. Press `Ctrl + Shift + B` to show your bookmarks bar, then drag the green pill there.
 3. Open YouTube Music in a new tab and click that bookmark.
