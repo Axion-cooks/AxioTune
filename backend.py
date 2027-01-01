@@ -1303,7 +1303,7 @@ def _find_playlist_panel(obj):
 _GUEST_YTMUSIC = None
 _GUEST_YTMUSIC_LOCK = threading.Lock()
 _NEXT_COOLDOWNS = {"auth": 0.0, "guest": 0.0, "ios": 0.0}
-_NEXT_COOLDOWN_SECS = 60.0
+_NEXT_COOLDOWN_SECS = 300.0
 _SKIP_PLAYLIST_TITLE_RE = re.compile(
     r'\b(discography|full album|full mixtape|instrumentals?|karaoke|8d|slowed|reverb|setlist|tour|leaks?|ai album|in order|every song|all songs|only)\b',
     re.I,
@@ -1318,7 +1318,7 @@ def _get_guest_ytmusic():
         with _GUEST_YTMUSIC_LOCK:
             if _GUEST_YTMUSIC is None:
                 guest = YTMusic(language='en', location='IN')
-                configure_ytmusic_timeout(guest, 8.0)
+                configure_ytmusic_timeout(guest, 4.0)
                 _GUEST_YTMUSIC = guest
     return _GUEST_YTMUSIC
 
@@ -1400,32 +1400,27 @@ def _extract_collab_artists(title: str = "", artist: str = "") -> List[str]:
 def _ios_radio_sync(video_id: str):
     if time.time() < _NEXT_COOLDOWNS["ios"]:
         return []
-    had_error = False
-    for pid in ('RDAMVM' + video_id, ''):
-        try:
-            body = {
-                'context': {'client': {'clientName': 'IOS_MUSIC', 'clientVersion': '6.41.0',
-                                       'deviceMake': 'Apple', 'deviceModel': 'iPhone16,2',
-                                       'gl': 'IN', 'hl': 'en'}},
-                'videoId': video_id,
-                'isAudioOnly': True, 'enablePersistentPlaylistPanel': True,
-            }
-            if pid:
-                body['playlistId'] = pid
-                body['params'] = 'wAEB'
-            r = RADIO_SESSION.post('https://www.youtube.com/youtubei/v1/next', json=body, timeout=4.5)
-            if r.status_code != 200:
-                print(f"[recs] ios next HTTP {r.status_code} ({video_id}, pid={pid!r})")
-                had_error = True
-                continue
-            panel = _find_playlist_panel(r.json())
-            out = _extract_panel_tracks((panel or {}).get('contents', []))
-            if len(out) > 5:
-                return out
-        except Exception as e:
-            had_error = True
-            print(f"[recs] ios next failed ({video_id}, pid={pid!r}): {type(e).__name__}: {e}")
-    if had_error:
+    try:
+        body = {
+            'context': {'client': {'clientName': 'IOS_MUSIC', 'clientVersion': '6.41.0',
+                                   'deviceMake': 'Apple', 'deviceModel': 'iPhone16,2',
+                                   'gl': 'IN', 'hl': 'en'}},
+            'videoId': video_id,
+            'playlistId': 'RDAMVM' + video_id,
+            'params': 'wAEB',
+            'isAudioOnly': True, 'enablePersistentPlaylistPanel': True,
+        }
+        r = RADIO_SESSION.post('https://www.youtube.com/youtubei/v1/next', json=body, timeout=3.5)
+        if r.status_code != 200:
+            print(f"[recs] ios next HTTP {r.status_code} ({video_id})")
+            _NEXT_COOLDOWNS["ios"] = time.time() + _NEXT_COOLDOWN_SECS
+            return []
+        panel = _find_playlist_panel(r.json())
+        out = _extract_panel_tracks((panel or {}).get('contents', []))
+        if len(out) > 5:
+            return out
+    except Exception as e:
+        print(f"[recs] ios next failed ({video_id}): {type(e).__name__}: {e}")
         _NEXT_COOLDOWNS["ios"] = time.time() + _NEXT_COOLDOWN_SECS
     return []
 
@@ -1490,69 +1485,78 @@ def _direct_ytmusic_radio_sync(video_id: str, use_guest: bool = False):
         except Exception as e:
             had_error = True
             print(f"[recs] direct next ({label}, pid={pid!r}) failed ({video_id}): {type(e).__name__}: {e}")
+            break
     if had_error and not tracks:
         _NEXT_COOLDOWNS[label] = time.time() + _NEXT_COOLDOWN_SECS
     return tracks, had_error
 
 
+def _all_next_cooled_down(is_authed: bool) -> bool:
+    now = time.time()
+    guest_down = now < _NEXT_COOLDOWNS["guest"]
+    ios_down = now < _NEXT_COOLDOWNS["ios"]
+    auth_down = (not is_authed) or (now < _NEXT_COOLDOWNS["auth"])
+    return auth_down and guest_down and ios_down
+
+
 async def _fetch_radio(video_id: str, title: str = "", artist: str = ""):
-    """YouTube Music genuine 'Up next' / radio engine with guest fallback and NO same-artist search dump."""
-    is_authed = os.path.exists(AUTH_FILE) and getattr(ytmusic, "auth_type", None) is not None and str(getattr(ytmusic, "auth_type", "")) != "AuthType.NONE"
+    """YouTube Music genuine 'Up next' / radio engine — probes auth, guest & ios in parallel
+    with a hard 4s budget so blocked datacenter IPs never stall AutoPlay into a client abort."""
+    is_authed = (
+        os.path.exists(AUTH_FILE)
+        and getattr(ytmusic, "auth_type", None) is not None
+        and str(getattr(ytmusic, "auth_type", "")) != "AuthType.NONE"
+    )
+    if not video_id or _all_next_cooled_down(is_authed):
+        return [], "none"
 
-    # 1) Direct Innertube Next endpoint (authenticated first if logged in)
-    if video_id:
+    now = time.time()
+    probes = []
+
+    async def _probe_direct(label: str, use_guest: bool):
         try:
-            tracks, had_err = await asyncio.wait_for(
-                asyncio.to_thread(_direct_ytmusic_radio_sync, video_id, not is_authed), timeout=5.0
+            tracks, _ = await asyncio.wait_for(
+                asyncio.to_thread(_direct_ytmusic_radio_sync, video_id, use_guest), timeout=4.0
             )
-            if len(tracks) > 5:
-                return tracks, "ytmusic_direct" if is_authed else "ytmusic_guest"
+            return label, tracks
+        except asyncio.TimeoutError:
+            _NEXT_COOLDOWNS["guest" if use_guest else "auth"] = time.time() + _NEXT_COOLDOWN_SECS
+            print(f"[recs] direct next ({label}) timed out ({video_id})")
+            return label, []
         except Exception as e:
-            print(f"[recs] direct next timeout/error ({video_id}): {e!r}")
-            had_err = True
+            print(f"[recs] direct next ({label}) error ({video_id}): {e!r}")
+            return label, []
 
-        # 1b) If authenticated /next failed (e.g. stale cookies / JSONDecodeError), retry cleanly as Guest
-        if is_authed:
-            try:
-                guest_tracks, _ = await asyncio.wait_for(
-                    asyncio.to_thread(_direct_ytmusic_radio_sync, video_id, True), timeout=5.0
-                )
-                if len(guest_tracks) > 5:
-                    return guest_tracks, "ytmusic_guest"
-            except Exception as e:
-                print(f"[recs] guest next failed ({video_id}): {e!r}")
-
-        # 2) IOS_MUSIC client fallback for the exact videoId
+    async def _probe_ios():
         try:
-            ios_tracks = await asyncio.wait_for(asyncio.to_thread(_ios_radio_sync, video_id), timeout=4.5)
-            if len(ios_tracks) > 5:
-                return ios_tracks, "ios"
+            tracks = await asyncio.wait_for(asyncio.to_thread(_ios_radio_sync, video_id), timeout=4.0)
+            return "ios", tracks
+        except asyncio.TimeoutError:
+            _NEXT_COOLDOWNS["ios"] = time.time() + _NEXT_COOLDOWN_SECS
+            print(f"[recs] ios next timed out ({video_id})")
+            return "ios", []
         except Exception as e:
-            print(f"[recs] ios radio failed ({video_id}): {e!r}")
+            print(f"[recs] ios next error ({video_id}): {e!r}")
+            return "ios", []
 
-    # 3) If video_id was empty/unofficial/re-upload AND /next is not globally in cooldown, resolve official song ID
-    next_available = (time.time() >= _NEXT_COOLDOWNS["guest"]) or (is_authed and time.time() >= _NEXT_COOLDOWNS["auth"])
-    if next_available and (title or artist):
-        try:
-            search_q = f"{title} {artist}".strip()
-            seed_norm = _norm_title(title, _extract_collab_artists(title, artist)) if title else ""
-            found = await asyncio.wait_for(asyncio.to_thread(ytmusic.search, search_q, filter="songs", limit=3), timeout=4.0)
-            for item in found or []:
-                alt_vid = item.get("videoId")
-                if not alt_vid or alt_vid == video_id:
-                    continue
-                if seed_norm:
-                    item_artists = [a.get("name", "") for a in (item.get("artists") or [])]
-                    if _norm_title(item.get("title", ""), item_artists) != seed_norm:
-                        continue
-                use_guest = (not is_authed) or (time.time() < _NEXT_COOLDOWNS["auth"])
-                alt_tracks, _ = await asyncio.wait_for(
-                    asyncio.to_thread(_direct_ytmusic_radio_sync, alt_vid, use_guest), timeout=4.5
-                )
-                if len(alt_tracks) > 5:
-                    return alt_tracks, "ytmusic_resolved_radio"
-        except Exception as e:
-            print(f"[recs] search-resolved radio failed: {e!r}")
+    if is_authed and now >= _NEXT_COOLDOWNS["auth"]:
+        probes.append(_probe_direct("ytmusic_direct", False))
+    if now >= _NEXT_COOLDOWNS["guest"]:
+        probes.append(_probe_direct("ytmusic_guest", True))
+    if now >= _NEXT_COOLDOWNS["ios"]:
+        probes.append(_probe_ios())
+
+    if probes:
+        results = await asyncio.gather(*probes, return_exceptions=True)
+        by_label = {}
+        for item in results:
+            if isinstance(item, tuple) and len(item) == 2:
+                lbl, trks = item
+                if len(trks) > 5:
+                    by_label[lbl] = trks
+        for preferred in ("ytmusic_direct", "ytmusic_guest", "ios"):
+            if preferred in by_label:
+                return by_label[preferred], preferred
 
     return [], "none"
 
@@ -1793,13 +1797,34 @@ async def get_recommendations(videoId: str = "", title: str = "", artist: str = 
         if not refresh and cache_key in API_CACHE and (now - API_CACHE[cache_key]['time']) < 120:
             return API_CACHE[cache_key]['data']
 
-        tracks, source = await _fetch_radio(videoId, title, artist)
+        is_authed = (
+            os.path.exists(AUTH_FILE)
+            and getattr(ytmusic, "auth_type", None) is not None
+            and str(getattr(ytmusic, "auth_type", "")) != "AuthType.NONE"
+        )
+        all_cooled = _all_next_cooled_down(is_authed)
+
+        if all_cooled:
+            tracks, source = [], "none"
+            recs = []
+            graph = await _artist_graph(artist, seed_title=title)
+        else:
+            radio_task = asyncio.create_task(_fetch_radio(videoId, title, artist))
+            graph_task = asyncio.create_task(_artist_graph(artist, seed_title=title)) if artist else None
+            tracks, source = await radio_task
+            recs = _clean_queue(tracks, videoId, title, artist, limit=50, is_fallback=False)
+            graph = None
+            if len(recs) >= 5:
+                if graph_task is not None:
+                    graph_task.add_done_callback(lambda t: t.exception() if not t.cancelled() else None)
+            else:
+                graph = await graph_task if graph_task is not None else []
+
         is_fallback = False
-        recs = _clean_queue(tracks, videoId, title, artist, limit=50, is_fallback=False)
 
         if len(recs) < 5:
             is_fallback = True
-            graph = await _artist_graph(artist, seed_title=title)
+            graph = graph if graph is not None else []
             combined = list(tracks) + list(graph)
             if graph:
                 source = f"{source}+artist_graph" if source != "none" else "artist_graph"

@@ -4342,22 +4342,33 @@ function onPlayerStateChange(event) {
                     if (targetTitle) params.set('title', targetTitle);
                     if (targetArtist) params.set('artist', targetArtist);
                     const controller = new AbortController();
-                    const timeoutId = setTimeout(() => controller.abort(), 20000);
+                    const timeoutId = setTimeout(() => controller.abort(), 25000);
                     try {
                         const res = await fetch(`/api/recommendations?${params.toString()}`, { signal: controller.signal });
                         clearTimeout(timeoutId);
-                        if (!res.ok) return [];
+                        if (!res.ok) return { items: [], transientError: res.status >= 500 };
                         const data = await res.json();
-                        return (data.status === 'success' && Array.isArray(data.recommendations)) ? data.recommendations : [];
+                        return {
+                            items: (data.status === 'success' && Array.isArray(data.recommendations)) ? data.recommendations : [],
+                            transientError: false
+                        };
                     } catch(e) {
                         clearTimeout(timeoutId);
-                        return [];
+                        console.warn('Queue recommendations fetch failed:', e?.name || e);
+                        return { items: [], transientError: true };
                     }
                 }
 
-                // Official YouTube Music Radio queue fetch (backend handles all fallback tiers internally)
-                const recs = await fetchRecs(vid, title, artist);
+                // Official YouTube Music Radio queue fetch (backend handles all fallback tiers in parallel)
+                let recRes = await fetchRecs(vid, title, artist);
                 if (myToken !== queuePopulationToken) return;
+                if ((!recRes.items || recRes.items.length === 0) && recRes.transientError) {
+                    await new Promise(r => setTimeout(r, 1200));
+                    if (myToken !== queuePopulationToken) return;
+                    recRes = await fetchRecs(vid, title, artist);
+                    if (myToken !== queuePopulationToken) return;
+                }
+                const recs = recRes.items || [];
 
                 if (recs && recs.length > 0) {
                     const existingIds = new Set(queueList.map(s => s.videoId || s.id).filter(Boolean));
