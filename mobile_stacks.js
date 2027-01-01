@@ -81,14 +81,14 @@
     }
 
     const FALLBACK_TRACKS = [
-        { videoId: '7Tst_QhP4lI', title: 'Dracula', artist: 'Tame Impala ft. JENNIE', cover: 'cover_dracula.jpg' },
-        { videoId: 'k0BWlvnBmIE', title: 'Wide Awake', artist: 'Katy Perry', cover: 'cover_wide_awake.jpg' },
-        { videoId: 'sQEgke1107Y', title: 'Harleys In Hawaii', artist: 'Katy Perry', cover: 'cover_harleys.jpg' },
-        { videoId: 'B6_iQ9MaNBo', title: '34+35', artist: 'Ariana Grande', cover: 'cover_34_35.jpg' },
-        { videoId: 'tcYodQoapMg', title: 'positions', artist: 'Ariana Grande', cover: 'cover_positions.jpg' },
-        { videoId: 'nfs8NYg7yQM', title: 'Attention', artist: 'Charlie Puth', cover: 'cover_attention.jpg' },
-        { videoId: '34Na4j8AVgA', title: 'Starboy', artist: 'The Weeknd ft. Daft Punk', cover: 'cover_starboy.jpg' },
-        { videoId: 'P1Z9s8yJ7g0', title: 'Something About You', artist: 'Eyedress, Dent May', cover: 'cover_something_about_you.jpg' },
+        { videoId: '7Tst_QhP4lI', title: 'Dracula', artist: 'Tame Impala ft. JENNIE', cover: 'https://i.ytimg.com/vi/7Tst_QhP4lI/hqdefault.jpg' },
+        { videoId: 'k0BWlvnBmIE', title: 'Wide Awake', artist: 'Katy Perry', cover: 'https://i.ytimg.com/vi/k0BWlvnBmIE/hqdefault.jpg' },
+        { videoId: 'sQEgke1107Y', title: 'Harleys In Hawaii', artist: 'Katy Perry', cover: 'https://i.ytimg.com/vi/sQEgke1107Y/hqdefault.jpg' },
+        { videoId: 'B6_iQ9MaNBo', title: '34+35', artist: 'Ariana Grande', cover: 'https://i.ytimg.com/vi/B6_iQ9MaNBo/hqdefault.jpg' },
+        { videoId: 'tcYodQoapMg', title: 'positions', artist: 'Ariana Grande', cover: 'https://i.ytimg.com/vi/tcYodQoapMg/hqdefault.jpg' },
+        { videoId: 'nfs8NYg7yQM', title: 'Attention', artist: 'Charlie Puth', cover: 'https://i.ytimg.com/vi/nfs8NYg7yQM/hqdefault.jpg' },
+        { videoId: '34Na4j8AVgA', title: 'Starboy', artist: 'The Weeknd ft. Daft Punk', cover: 'https://i.ytimg.com/vi/34Na4j8AVgA/hqdefault.jpg' },
+        { videoId: 'P1Z9s8yJ7g0', title: 'Something About You', artist: 'Eyedress, Dent May', cover: 'https://i.ytimg.com/vi/P1Z9s8yJ7g0/hqdefault.jpg' },
         { videoId: '4NRXx6U8ABQ', title: 'Blinding Lights', artist: 'The Weeknd', cover: 'https://i.ytimg.com/vi/4NRXx6U8ABQ/hqdefault.jpg' },
         { videoId: 'JGwWNGJdvx8', title: 'Shape of You', artist: 'Ed Sheeran', cover: 'https://i.ytimg.com/vi/JGwWNGJdvx8/hqdefault.jpg' },
         { videoId: 'XXYlFuWEuKI', title: 'Save Your Tears', artist: 'The Weeknd', cover: 'https://i.ytimg.com/vi/XXYlFuWEuKI/hqdefault.jpg' },
