@@ -4494,27 +4494,9 @@ function onPlayerStateChange(event) {
         }
 
         async function prefetchNextSong() {
-            if (queueList.length === 0 || currentQueueIndex >= queueList.length - 1) return;
-            const nextSong = queueList[currentQueueIndex + 1];
-            if (!nextSong) return;
-            if (nextSong.title && typeof fetchLyricsForQueueSong === 'function') {
-                try {
-                    fetchLyricsForQueueSong(nextSong.title, nextSong.artist, nextSong.videoId);
-                } catch(e) {}
-            }
-            const nextVid = nextSong.videoId || nextSong.id;
-            if (nextVid && !_prefetchedStreamIds.has(nextVid)) {
-                _prefetchedStreamIds.add(nextVid);
-                fetch(`/api/stream?id=${encodeURIComponent(nextVid)}&title=${encodeURIComponent(nextSong.title || '')}&artist=${encodeURIComponent(nextSong.artist || '')}`)
-                    .then(r => r.ok ? r.json() : null)
-                    .then(d => {
-                        if (d && d.url) {
-                            prefetchedStreamUrl = d.url;
-                            prefetchVideoId = nextVid;
-                        }
-                    })
-                    .catch(() => {});
-            }
+            // Playback uses YouTube Official IFrame Player directly; do not overwrite current lyrics
+            // or hit /api/stream (which 404s on cloud servers).
+            return;
         }
 
         // 🎵 CINEMATIC CARDS UPDATER 🎵
@@ -5249,7 +5231,17 @@ function onPlayerStateChange(event) {
         }
 
         // — Background Tasks for Queue Playback (Asynchronous to prevent autoplay blocks) —
+        let lyricsFetchToken = 0;
+        let lyricsAbortController = null;
+
         async function fetchLyricsForQueueSong(title, artist, videoId) {
+            const myLyricsToken = ++lyricsFetchToken;
+            if (lyricsAbortController) {
+                try { lyricsAbortController.abort(); } catch (_) {}
+            }
+            lyricsAbortController = new AbortController();
+            const lyricSignal = lyricsAbortController.signal;
+
             try {
                 if (currentVideoId !== videoId && videoId) return;
                 window._lyricsTimeOffset = 0.0;
@@ -5291,7 +5283,10 @@ function onPlayerStateChange(event) {
                     const betterKey = window.getBetterlyricsApiKey ? window.getBetterlyricsApiKey() : '';
                     const mxmKey = window.getMusixmatchApiKey ? window.getMusixmatchApiKey() : '';
 
-                    const ytRes = await fetch(`/api/lyrics?videoId=${encodeURIComponent(videoId || '')}&title=${encodeURIComponent(cleanTitle)}&artist=${encodeURIComponent(cleanArtist)}&order=${encodeURIComponent(order)}&prioritize_syllable=${prioritize}&paxsenix_key=${encodeURIComponent(paxKey)}&betterlyrics_key=${encodeURIComponent(betterKey)}&musixmatch_key=${encodeURIComponent(mxmKey)}`);
+                    const lyrTimeoutId = setTimeout(() => { try { lyricsAbortController?.abort(); } catch (_) {} }, 12000);
+                    const ytRes = await fetch(`/api/lyrics?videoId=${encodeURIComponent(videoId || '')}&title=${encodeURIComponent(cleanTitle)}&artist=${encodeURIComponent(cleanArtist)}&order=${encodeURIComponent(order)}&prioritize_syllable=${prioritize}&paxsenix_key=${encodeURIComponent(paxKey)}&betterlyrics_key=${encodeURIComponent(betterKey)}&musixmatch_key=${encodeURIComponent(mxmKey)}`, { signal: lyricSignal });
+                    clearTimeout(lyrTimeoutId);
+                    if (myLyricsToken !== lyricsFetchToken) return;
                     if (ytRes.ok) {
                         const ytData = await ytRes.json();
                         if (ytData.status === 'success') {
@@ -5389,7 +5384,7 @@ function onPlayerStateChange(event) {
                     } catch (lrcErr) { console.warn("LRCLIB fallback failed:", lrcErr); }
                 }
 
-                if (currentVideoId !== videoId && videoId) return;
+                if (myLyricsToken !== lyricsFetchToken || (currentVideoId !== videoId && videoId)) return;
 
                 if (fetchedLines && fetchedLines.length > 0) {
                     lyricsData = fetchedLines;

@@ -3368,10 +3368,18 @@ async def get_lyrics(
             elif p_key == "lrclib":
                 tasks.append(("lrclib", fetch_lrclib_lyrics(c_title, c_artist, client)))
 
-        # Also fetch YouTube Music official lyrics concurrently (supporting synchronized timestamps)
+        # Also fetch YouTube Music official lyrics concurrently (skip if /next is already cooled down on this host)
         yt_task = None
-        if ytmusic and (videoId or c_title or c_artist):
+        is_authed = (
+            os.path.exists(AUTH_FILE)
+            and getattr(ytmusic, "auth_type", None) is not None
+            and str(getattr(ytmusic, "auth_type", "")) != "AuthType.NONE"
+        )
+        if ytmusic and (videoId or c_title or c_artist) and not _all_next_cooled_down(is_authed):
             def fetch_yt_lyrics():
+                client = _get_guest_ytmusic() if (not is_authed or time.time() < _NEXT_COOLDOWNS["auth"]) else ytmusic
+                if not client:
+                    return None
                 target_ids = []
                 if videoId:
                     target_ids.append(videoId)
@@ -3379,7 +3387,7 @@ async def get_lyrics(
                     try:
                         q_search = f"{c_title} {c_artist}".strip()
                         if q_search:
-                            songs = ytmusic.search(q_search, filter="songs", limit=2)
+                            songs = client.search(q_search, filter="songs", limit=2)
                             for s in songs:
                                 sid = s.get("videoId")
                                 if sid and sid not in target_ids:
@@ -3388,7 +3396,7 @@ async def get_lyrics(
                         pass
                 for tid in target_ids:
                     try:
-                        res = ytmusic._send_request('next', {'videoId': tid, 'isAudioOnly': True})
+                        res = client._send_request('next', {'videoId': tid, 'isAudioOnly': True})
                         tabs = res.get('contents', {}).get('singleColumnMusicWatchNextResultsRenderer', {}).get('tabbedRenderer', {}).get('watchNextTabbedResultsRenderer', {}).get('tabs', [])
                         for t in tabs:
                             tr = t.get('tabRenderer', {})
@@ -3397,8 +3405,8 @@ async def get_lyrics(
                                 if browse_id:
                                     # 1. Attempt mobile request for synchronized timed lyrics
                                     try:
-                                        with ytmusic.as_mobile():
-                                            m_resp = ytmusic._send_request('browse', {'browseId': browse_id})
+                                        with client.as_mobile():
+                                            m_resp = client._send_request('browse', {'browseId': browse_id})
                                         from ytmusicapi.navigation import nav, TIMESTAMPED_LYRICS
                                         m_data = nav(m_resp, TIMESTAMPED_LYRICS, True)
                                         if m_data and 'timedLyricsData' in m_data:
@@ -3442,7 +3450,7 @@ async def get_lyrics(
 
                                     # 2. Fallback to standard desktop plain lyrics
                                     try:
-                                        lyr = ytmusic.get_lyrics(browse_id)
+                                        lyr = client.get_lyrics(browse_id)
                                         if lyr and lyr.get('lyrics'):
                                             return {
                                                 'type': 'plain_text',
@@ -3454,7 +3462,7 @@ async def get_lyrics(
                     except Exception:
                         continue
                 return None
-            yt_task = asyncio.wait_for(asyncio.to_thread(fetch_yt_lyrics), timeout=5.0)
+            yt_task = asyncio.wait_for(asyncio.to_thread(fetch_yt_lyrics), timeout=3.0)
 
         # Run all provider fetches concurrently
         coros = [t[1] for t in tasks]
